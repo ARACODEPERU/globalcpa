@@ -6,7 +6,7 @@
                     <div class="col-sm-3 pe-0">
                     </div>
                     <div class="col-sm-6 ps-0">
-                        <h1 class="ara_title">Formación que transforma tu talento en resultados reales</h1>
+                        <h1 class="ara_title">Cursos de NIIF, auditoría, tributación e IA para el profesional que quiere ser indispensable</h1>
                     </div>
                     <div class="col-sm-3 pe-0">
                     </div>

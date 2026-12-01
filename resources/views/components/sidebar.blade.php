@@ -257,22 +257,25 @@
             align-items: center;
             justify-content: center;
             border-radius: 14px;
-            background: #eef2f9;
-            border: 1px solid #e2e8f2;
-            color: #002060 !important; /* gana al 'span' blanco del tema (.compact-small) */
+            /* Tiles inactivos de la referencia: cuadro oscuro, apenas más claro
+               que el rail, con borde sutil e icono claro. */
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.92) !important; /* gana al 'span' blanco del tema (.compact-small) */
             font-size: 20px;
             transition: all 0.2s ease;
         }
-        .sidebar-list > a.sidebar-link:hover .sb-item { color: #ffc107 !important; }
+        /* Hover con el mismo rojo del estado activo */
+        .sidebar-list > a.sidebar-link:hover .sb-item { color: #ffffff !important; }
         /* El tema fuerza blanco sobre los <i>/<svg> del sidebar: el tile manda */
         .sidebar-wrapper .sidebar-list .sb-icon-box i,
         .sidebar-wrapper .sidebar-list .sb-icon-box svg { color: inherit !important; }
         .sidebar-list > a.sidebar-link:hover .sb-icon-box {
-            background: #ffc107;
-            border-color: #ffc107;
-            color: #ffffff;
+            background: #c7121b;
+            border-color: #c7121b;
+            color: #ffffff !important;
             transform: translateY(-3px);
-            box-shadow: 0 8px 18px rgba(255, 193, 7, 0.35);
+            box-shadow: 0 8px 18px rgba(199, 18, 27, 0.35);
         }
 
         /* Estado activo: rojo de la referencia con icono y texto en blanco */
@@ -308,16 +311,16 @@
         /* El rail mantiene su casi negro en ambos modos: mismo tratamiento */
         body.dark-only .sidebar-list .sb-item { color: rgba(255, 255, 255, 0.78) !important; }
         body.dark-only .sidebar-list .sb-icon-box {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: rgba(255, 255, 255, 0.15);
-            color: #ffc107 !important;
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.92) !important;
         }
-        body.dark-only .sidebar-list > a.sidebar-link:hover .sb-item { color: #ffc107 !important; }
+        body.dark-only .sidebar-list > a.sidebar-link:hover .sb-item { color: #ffffff !important; }
         body.dark-only .sidebar-list > a.sidebar-link:hover .sb-icon-box {
-            background: rgba(255, 193, 7, 0.15);
-            border-color: rgba(255, 193, 7, 0.45);
-            color: #ffc107 !important;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+            background: #c7121b;
+            border-color: #c7121b;
+            color: #ffffff !important;
+            box-shadow: 0 8px 18px rgba(199, 18, 27, 0.35);
         }
         body.dark-only .sidebar-list.is-active .sb-icon-box,
         body.dark-only .sidebar-list.is-active > a.sidebar-link:hover .sb-icon-box {
