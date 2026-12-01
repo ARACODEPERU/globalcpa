@@ -14,55 +14,144 @@
                    HERO DE CURSOS (estilo institucional del sitio)
                    ========================================= */
         .crs-hero {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
-            border-radius: 20px;
+            background: #e30613;
+            border-radius: 0;
             border: 0;
             overflow: hidden;
             position: relative;
+            padding: 30px 45px 45px;
         }
 
-        .crs-hero::after {
+        /* Retícula de líneas finas sobre el rojo */
+        .crs-hero::before {
             content: '';
             position: absolute;
-            top: -80px;
-            right: -80px;
-            width: 300px;
-            height: 300px;
-            background: radial-gradient(circle, rgba(227, 6, 19, 0.25) 0%, rgba(0, 32, 96, 0) 70%);
+            inset: 0;
+            background-image:
+                linear-gradient(to right, rgba(0, 0, 0, 0.07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+            background-size: 48px 48px;
             pointer-events: none;
+        }
+
+        .crs-hero>div {
+            position: relative;
+            z-index: 1;
+        }
+
+        .crs-hero-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 22px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        .crs-hero-breadcrumb a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: rgba(255, 255, 255, 0.65);
+            text-decoration: none;
+        }
+
+        .crs-hero-breadcrumb a:hover {
+            color: #ffffff;
+        }
+
+        .crs-hero-breadcrumb .crs-breadcrumb-current {
+            color: #ffffff;
+        }
+
+        .crs-hero-breadcrumb .crs-breadcrumb-sep {
+            font-size: 7px;
+            opacity: 0.7;
+        }
+
+        .crs-hero-title {
+            color: #ffffff;
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.5px;
+            margin: 0 0 16px;
+            max-width: 640px;
+        }
+
+        .crs-hero-title .crs-hero-title-dark {
+            color: #1d1d1b;
+        }
+
+        .crs-hero-text {
+            color: rgba(255, 255, 255, 0.92);
+            font-size: 1rem;
+            line-height: 1.55;
+            max-width: 540px;
+            margin-bottom: 22px;
+        }
+
+        .crs-hero-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-width: 470px;
+            margin-bottom: 22px;
         }
 
         .crs-hero-tag {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 8px 16px;
+            padding: 8px 15px;
             border-radius: 50px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
             color: #ffffff;
-            font-size: 14px;
+            font-size: 12.5px;
             font-weight: 600;
+        }
+
+        .crs-hero-tag i {
+            color: #1d1d1b;
+            font-size: 11px;
         }
 
         .crs-hero-btn {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 10px 22px;
+            padding: 10px 20px;
             border-radius: 50px;
-            background: #ffc107;
-            color: #002060;
-            font-weight: 700;
+            background: #ffffff;
+            color: #1d1d1b;
+            font-size: 13px;
+            font-weight: 600;
             border: 0;
             text-decoration: none;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            transition: transform 0.15s ease, background 0.15s ease;
         }
 
         .crs-hero-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(255, 193, 7, 0.35);
-            color: #002060;
+            background: #f3f3f3;
+            color: #1d1d1b;
+        }
+
+        /* El contenedor del contenido trae 35px de padding a los lados */
+        .crs-hero-bleed {
+            width: calc(100% + 70px) !important;
+            margin-left: -35px;
+            margin-right: -35px;
+        }
+
+        @media (max-width: 767.98px) {
+            .crs-hero {
+                padding: 24px 20px 30px;
+            }
         }
     </style>
 
@@ -92,56 +181,46 @@
             <!-- Page Sidebar Ends-->
             <div class="page-body">
                 <div class="container-fluid"></div>
-                <div class="container-fluid mt-5">
-                    <div class="card crs-hero shadow mb-4" data-aos="fade-in">
-                        <div class="card-body p-4 p-lg-5 position-relative">
-                            <div class="row align-items-center">
-                                <div class="col-lg-8">
-                                    <nav aria-label="breadcrumb" class="mb-3">
-                                        <ol class="breadcrumb mb-0">
-                                            <li class="breadcrumb-item">
-                                                <a href="{{ route('index_main') }}"
-                                                    class="text-white-50 text-decoration-none text-uppercase small fw-bold"
-                                                    style="letter-spacing: 1px;">
-                                                    <i class="fa fa-home me-1"></i> Inicio
-                                                </a>
-                                            </li>
-                                            <li class="breadcrumb-item active text-white text-uppercase small fw-bold"
-                                                style="letter-spacing: 1px;" aria-current="page">
-                                                Cursos
-                                            </li>
-                                        </ol>
-                                    </nav>
+                <div class="container-fluid px-0 mt-4 crs-hero-bleed">
+                    <div class="crs-hero mb-4" data-aos="fade-in">
+                        <div>
+                            <nav class="crs-hero-breadcrumb" aria-label="breadcrumb">
+                                <a href="{{ route('index_main') }}">
+                                    <i class="fa fa-home" aria-hidden="true"></i> Inicio
+                                </a>
+                                <span class="crs-breadcrumb-sep">&#9656;</span>
+                                <span class="crs-breadcrumb-current" aria-current="page">Cursos</span>
+                            </nav>
 
-                                    <h1 class="display-4 fw-bold text-white mb-3">
-                                        Explora nuestros <span class="text-warning">cursos</span>
-                                    </h1>
-                                    <p class="lead text-white-50 mb-4" style="max-width: 620px; line-height: 1.6;">
-                                        Especializaciones en tributación, NIIF, auditoría, finanzas y costos,
-                                        dictadas por docentes en ejercicio y con certificación con respaldo internacional.
-                                    </p>
+                            <h1 class="crs-hero-title">
+                                Cursos para profesionales que quieren
+                                <span class="crs-hero-title-dark">subir de nivel</span>
+                            </h1>
 
-                                    <div class="d-flex flex-wrap gap-3 mb-4">
-                                        <span class="crs-hero-tag">
-                                            <i class="fa fa-book text-warning"></i>
-                                            {{ $courses->count() }} programas disponibles
-                                        </span>
-                                        <span class="crs-hero-tag">
-                                            <i class="fa fa-user-tie text-warning"></i>
-                                            Docentes expertos en ejercicio
-                                        </span>
-                                        <span class="crs-hero-tag">
-                                            <i class="fa fa-certificate text-warning"></i>
-                                            Certificación con respaldo
-                                        </span>
-                                    </div>
+                            <p class="crs-hero-text">
+                                El curso para tu próximo cierre, fiscalización o ascenso. En vivo, grabado y con
+                                certificado verificable.
+                            </p>
 
-                                    <button type="button" class="crs-hero-btn"
-                                        onclick="document.querySelector('.dashboard_default').scrollIntoView({ behavior: 'smooth', block: 'start' });">
-                                        Explorar catálogo <i class="fa fa-arrow-down"></i>
-                                    </button>
-                                </div>
+                            <div class="crs-hero-tags">
+                                <span class="crs-hero-tag">
+                                    <i class="fa fa-video-camera" aria-hidden="true"></i>
+                                    Clases en vivo y grabadas
+                                </span>
+                                <span class="crs-hero-tag">
+                                    <i class="fa fa-user-tie" aria-hidden="true"></i>
+                                    Docentes en ejercicio
+                                </span>
+                                <span class="crs-hero-tag">
+                                    <i class="fa fa-qrcode" aria-hidden="true"></i>
+                                    Diploma verificable con QR
+                                </span>
                             </div>
+
+                            <button type="button" class="crs-hero-btn"
+                                onclick="document.querySelector('.dashboard_default').scrollIntoView({ behavior: 'smooth', block: 'start' });">
+                                Ver programas <i class="fa fa-arrow-down" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
