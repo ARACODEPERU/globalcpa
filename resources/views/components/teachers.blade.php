@@ -7,7 +7,7 @@
                     <div class="col-sm-3 pe-0">
                     </div>
                     <div class="col-sm-6 ps-0">
-                        <h1 class="ara_title">Aprende de quienes lideran en las firmas más reconocidas</h1>
+                        <h1 class="ara_title">Te enseñan quienes resolvieron esta semana el caso que tú enfrentarás mañana</h1>
                     </div>
                     <div class="col-sm-3 pe-0">
                     </div>
@@ -27,71 +27,75 @@
         .teacher-card-opt3 {
             position: relative;
             background: #fff;
-            border-radius: 15px;
-            padding: 20px;
-            padding-top: 100px;
+            border-radius: 12px;
+            padding: 18px;
+            padding-top: 78px;
             /* Espacio para la imagen que sobresale */
             text-align: center;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
             transition: all 0.4s ease;
             overflow: visible;
             /* Permitir que la imagen se salga */
-            margin-top: 80px;
+            margin-top: 62px;
             /* Margen para la imagen */
             cursor: pointer;
         }
 
         .teacher-card-opt3:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+            transform: translateY(-6px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
         }
 
         .teacher-img-wrapper-opt3 {
             position: absolute;
-            top: -80px;
+            top: -62px;
             /* Posicionar la imagen arriba */
             left: 50%;
             transform: translateX(-50%);
-            width: 160px;
-            height: 160px;
+            width: 124px;
+            height: 124px;
             border-radius: 50%;
-            padding: 7px;
-            /* Espacio para el borde degradado */
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
-            /* Degradado */
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            /* Anillo oscuro exterior + aro blanco interior (la foto queda dentro) */
+            padding: 4px;
+            background: #ffffff;
+            border: 5px solid #2f2f2f;
+            box-sizing: border-box;
             transition: all 0.4s ease;
         }
 
         .teacher-card-opt3:hover .teacher-img-wrapper-opt3 {
-            transform: translateX(-50%) translateY(-20px) scale(1.05);
+            transform: translateX(-50%) translateY(-8px) scale(1.03);
             /* Efecto hover para la imagen */
         }
 
+        /* La foto llega de la BD como PNG recortado con fondo transparente: se
+           compone sobre un degradado oscuro para que se vea como la referencia. */
         .teacher-img-opt3 {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
+            object-position: center bottom;
             border-radius: 50%;
-            border: 4px solid #fff;
-            /* Borde blanco interior */
+            border: 0;
+            background: radial-gradient(circle at 50% 32%, #454545 0%, #333333 45%, #1d1d1d 100%);
+            display: block;
         }
 
         .teacher-name-opt3 {
-            font-size: 1.3rem;
+            font-size: 1.15rem;
             font-weight: 700;
-            color: #2c3e50;
-            margin-top: 10px;
-            margin-bottom: 8px;
+            color: #111827;
+            margin-top: 6px;
+            margin-bottom: 6px;
         }
 
         .teacher-role-opt3 {
-            font-size: 0.8rem;
-            color: #e30613;
-            /* color: #575656; */
+            font-size: 0.75rem;
+            line-height: 1.45;
+            color: #6b7280;
             font-weight: 400;
-            text-transform: uppercase;
-            letter-spacing: 0.1px;
+            text-transform: none;
+            letter-spacing: 0;
         }
 
         .teachers-section-opt3 .row {

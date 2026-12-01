@@ -7,7 +7,7 @@
                     <div class="col-sm-3 pe-0">
                     </div>
                     <div class="col-sm-6 ps-0">
-                        <h1 class="ara_title">Formación que eleva tu potencial y el de tu equipo</h1>
+                        <h1 class="ara_title">Por qué más de 1,000 profesionales eligieron CPA Academy</h1>
                     </div>
                     <div class="col-sm-3 pe-0">
                     </div>
@@ -21,10 +21,11 @@
                     <div class="eleva-grid">
                         <div class="card eleva-card" style="padding: 20px; text-align:center;">
                             <div class="card-header pb-0">
-                                <h3>Alumnos en + de 10 países de LATAM</h3>
+                                <h3>+1,000 profesionales formados</h3>
                             </div>
                             <p>
-                                Talento que transforma empresas.
+                                Contadores, auditores y financieros de Perú y 10 países de Latinoamérica ya
+                                estudiaron aquí.
                             </p>
                             <div class="user-details customers">
                                 <div>
@@ -77,20 +78,21 @@
                         <div class="card eleva-card"
                             style="padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                             <div class="card-header pb-0">
-                                <h3>Expertos en acción</h3>
+                                <h3>Docentes en ejercicio</h3>
                             </div>
                             <p>
-                                Docentes de Big Four, banca y organismos internacionales.
+                                Socios y gerentes que hoy auditan, firman estados financieros y defienden casos
+                                ante SUNAT.
                             </p>
                             <i class="fa fa-university" aria-hidden="true" style="font-size: 60px;"></i>
                         </div>
                         <div class="card eleva-card"
                             style="padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                             <div class="card-header pb-0">
-                                <h3>Respaldo ACCA</h3>
+                                <h3>ACCA Silver Learning Partner</h3>
                             </div>
                             <p>
-                                Única escuela de negocios peruana reconocida oficialmente.
+                                Te preparamos para los exámenes de ACCA en NIIF y auditoría.
                             </p>
                             <img loading="lazy" decoding="async" style="width: 170px; text-align:center;" src="themes/webpage/images/acca.png"
                                 alt="">
@@ -98,10 +100,10 @@
                         <div class="card eleva-card"
                             style="padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                             <div class="card-header pb-0">
-                                <h3>Aprendizaje aplicable</h3>
+                                <h3>Aplicas lo aprendido al día siguiente</h3>
                             </div>
                             <p>
-                                Diseñado para generar impacto inmediato.
+                                Resuelves casos reales en clase y los llevas a tu trabajo.
                             </p>
                             <i class="fa fa-line-chart" aria-hidden="true" style="font-size: 60px;"></i>
                         </div>

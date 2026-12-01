@@ -1,26 +1,31 @@
 <div>
 
-    
+    @php
+        $featuredItems = $featuredTeacher?->item?->items;
+        $featuredPhoto = $featuredItems[3]->content ?? null;
+        $featuredName = $featuredItems[0]->content ?? 'Alex Cuzcano';
+    @endphp
+
 <!-- Propuesta de Diseño Moderno -->
 <style>
     .solutions-modern-section {
-        background-color: #2c3e50;
-        padding: 100px 0;
+        background: radial-gradient(circle at 50% 45%, #1c1517 0%, #111111 45%, #0b0b0b 100%);
+        padding: 90px 0;
         color: #ffffff;
         overflow: hidden;
         position: relative;
     }
 
-    /* Decoración de fondo */
+    /* Halo rojo detrás de la foto central */
     .solutions-modern-section::before {
         content: '';
         position: absolute;
-        top: 50%;
+        top: 52%;
         left: 50%;
         transform: translate(-50%, -50%);
-        width: 600px;
-        height: 600px;
-        background: radial-gradient(circle, rgba(227, 6, 19, 0.15) 0%, rgba(44, 62, 80, 0) 70%);
+        width: 720px;
+        height: 720px;
+        background: radial-gradient(circle, rgba(227, 6, 19, 0.22) 0%, rgba(227, 6, 19, 0.05) 45%, rgba(11, 11, 11, 0) 70%);
         z-index: 0;
         pointer-events: none;
     }
@@ -30,19 +35,19 @@
         font-weight: 800;
         color: #ffffff;
         margin-bottom: 1rem;
-        text-transform: uppercase;
         position: relative;
         z-index: 1;
-        letter-spacing: -1px;
+        letter-spacing: -0.5px;
     }
 
     .solutions-modern-subtitle {
-        font-size: 1.1rem;
-        color: #bdc3c7;
-        max-width: 700px;
-        margin: 0 auto 5rem auto;
+        font-size: 1.05rem;
+        color: #bdbdbd;
+        max-width: 720px;
+        margin: 0 auto 4.5rem auto;
         position: relative;
         z-index: 1;
+        line-height: 1.6;
     }
 
     .solutions-center-image {
@@ -55,69 +60,71 @@
 
     .solutions-center-image img {
         width: 100%;
-        max-width: 400px;
-        height: 400px;
-        object-fit: cover;
+        max-width: 420px;
+        aspect-ratio: 1 / 1;
+        height: auto;
+        object-fit: contain;
+        object-position: center bottom;
         border-radius: 50%;
-        border: 10px solid rgba(255, 255, 255, 0.05);
-        box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        border: 10px solid #1f1216;
+        background: radial-gradient(circle at 50% 30%, #ef1b25 0%, #c7121b 45%, #7d0a10 100%);
+        box-shadow: 0 0 60px rgba(227, 6, 19, 0.35);
         transition: all 0.5s ease;
     }
 
     .solutions-center-image:hover img {
         transform: scale(1.02);
-        border-color: rgba(227, 6, 19, 0.3);
-        box-shadow: 0 0 60px rgba(227, 6, 19, 0.2);
+        box-shadow: 0 0 75px rgba(227, 6, 19, 0.5);
+        border-color: #2a171c;
     }
 
     .solution-item-modern {
         display: flex;
         align-items: center;
         gap: 1.5rem;
-        padding: 1.5rem;
-        border-radius: 20px;
-        background-color: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        padding: 1.5rem 1.6rem;
+        border-radius: 16px;
+        background-color: #1c1c1c;
+        border: 1px solid #2b2b2b;
         transition: all 0.3s ease;
         position: relative;
         z-index: 1;
-        backdrop-filter: blur(10px);
         margin-bottom: 2rem;
     }
 
     .solution-item-modern:hover {
-        background-color: rgba(255, 255, 255, 0.1);
-        transform: translateY(-5px);
-        border-color: rgba(227, 6, 19, 0.5);
-        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        background-color: #232323;
+        transform: translateY(-4px);
+        border-color: rgba(227, 6, 19, 0.55);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
 
     .solution-icon-modern {
         flex-shrink: 0;
-        width: 60px;
-        height: 60px;
+        width: 54px;
+        height: 54px;
         display: flex;
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: linear-gradient(135deg, #e30613 0%, #a0040d 100%);
+        background: #e30613;
         color: #ffffff;
-        font-size: 24px;
-        box-shadow: 0 5px 15px rgba(227, 6, 19, 0.4);
+        font-size: 22px;
+        box-shadow: 0 0 18px rgba(227, 6, 19, 0.45);
     }
 
     .solution-text-modern h3 {
-        font-size: 1.25rem;
+        font-size: 1.15rem;
         font-weight: 700;
         color: #ffffff;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.4rem;
     }
 
     .solution-text-modern p {
-        font-size: 0.95rem;
-        color: #bdc3c7;
+        font-size: 0.9rem;
+        color: #bdbdbd;
         margin-bottom: 0;
-        line-height: 1.5;
+        line-height: 1.55;
     }
 
     /* Estilos específicos para escritorio */
@@ -126,40 +133,15 @@
             flex-direction: row-reverse;
             text-align: right;
         }
-        
-        /* Conectores visuales (líneas) hacia la imagen central */
-        .solution-item-modern::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            width: 50px;
-            height: 1px;
-            background: linear-gradient(90deg, rgba(255,255,255,0.2), transparent);
-            pointer-events: none;
-            transition: width 0.3s ease;
+    }
+
+    @media (max-width: 991.98px) {
+        .solutions-center-image img {
+            max-width: 320px;
         }
 
-        .solution-item-left::after {
-            right: -50px;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2));
-        }
-        
-        .solution-item-right::after {
-            left: -50px;
-        }
-
-        .solution-item-modern:hover::after {
-            width: 80px;
-            background: linear-gradient(90deg, rgba(227, 6, 19, 0.5), transparent);
-        }
-        
-        .solution-item-left:hover::after {
-            right: -80px;
-            background: linear-gradient(90deg, transparent, rgba(227, 6, 19, 0.5));
-        }
-        
-        .solution-item-right:hover::after {
-            left: -80px;
+        .solutions-modern-subtitle {
+            margin-bottom: 2.5rem;
         }
     }
 </style>
@@ -168,8 +150,8 @@
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-10 text-center">
-                <h2 class="solutions-modern-title">Soluciones que transforman tu equipo</h2>
-                <p class="solutions-modern-subtitle">Desde formación con estándares globales hasta consultoría a medida, te convertimos en un líder estratégico.</p>
+                <h2 class="solutions-modern-title">Elige cómo quieres crecer este año</h2>
+                <p class="solutions-modern-subtitle">Un programa para resolver lo urgente, la suscripción para no volver a quedarte atrás o un plan in company para que todo tu equipo cierre sin observaciones.</p>
             </div>
         </div>
 
@@ -181,16 +163,16 @@
                     <div class="solution-item-modern solution-item-left" data-aos="fade-right" data-aos-delay="100">
                         <div class="solution-icon-modern"><i class="fa fa-globe" aria-hidden="true"></i></div>
                         <div class="solution-text-modern">
-                            <h3>Formación Global</h3>
-                            <p>Estándares internacionales para contadores, financieros y auditores.</p>
+                            <h3>Programas especializados</h3>
+                            <p>Clases en vivo después del trabajo, con grabaciones y casos reales que aplicas al día siguiente.</p>
                         </div>
                     </div>
                     <!-- Item 2 -->
                     <div class="solution-item-modern solution-item-left" data-aos="fade-right" data-aos-delay="200">
                         <div class="solution-icon-modern"><i class="fa fa-refresh" aria-hidden="true"></i></div>
                         <div class="solution-text-modern">
-                            <h3>Suscripciones Flexibles</h3>
-                            <p>Asesoría especializada y formación continua escalable.</p>
+                            <h3>Suscripción anual</h3>
+                            <p>Todo un año de cursos en vivo, videoteca, consultas con especialistas y agentes de IA por una sola inversión.</p>
                         </div>
                     </div>
                 </div>
@@ -199,7 +181,9 @@
             <!-- Columna Central (Imagen) -->
             <div class="col-lg-4 order-1 order-lg-2 mb-5 mb-lg-0">
                 <div class="solutions-center-image" data-aos="zoom-in">
-                    <img loading="lazy" decoding="async" src="{{ asset('themes/webpage/images/soluciones-equipo.jpg') }}" alt="Equipo de profesionales colaborando">
+                    <img loading="lazy" decoding="async"
+                        src="{{ $featuredPhoto ? asset('storage/' . $featuredPhoto) : asset('themes/webpage/images/soluciones-equipo.jpg') }}"
+                        alt="{{ $featuredName }}">
                 </div>
             </div>
 
@@ -210,16 +194,16 @@
                     <div class="solution-item-modern solution-item-right" data-aos="fade-left" data-aos-delay="100">
                         <div class="solution-icon-modern"><i class="fa fa-handshake" aria-hidden="true"></i></div>
                         <div class="solution-text-modern">
-                            <h3>Certificación ACCA</h3>
-                            <p>Único Approved Learning Partner en Perú para tu preparación.</p>
+                            <h3>Ruta a la certificación ACCA</h3>
+                            <p>En NIIF y auditoría: preparación para los exámenes de ACCA con un Approved Learning Partner.</p>
                         </div>
                     </div>
                     <!-- Item 4 -->
                     <div class="solution-item-modern solution-item-right" data-aos="fade-left" data-aos-delay="200">
                         <div class="solution-icon-modern"><i class="fa fa-users" aria-hidden="true"></i></div>
                         <div class="solution-text-modern">
-                            <h3>In-Company</h3>
-                            <p>Capacitación diseñada a medida para los objetivos de tu empresa.</p>
+                            <h3>In company</h3>
+                            <p>Tu equipo actualizado con casos de tu industria, en tus horarios, presencial en Lima o virtual.</p>
                         </div>
                     </div>
                 </div>
