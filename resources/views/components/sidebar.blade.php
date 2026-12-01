@@ -1,3 +1,12 @@
+@php
+    $isHome = request()->routeIs('index_main', 'index_main_home');
+    $isFormacion = request()->routeIs('web_courses', 'web_search_courses', 'web_course_description', 'course_url_slug')
+        || request()->is('cursos', 'cursos/*', 'curso/*', 'buscar-cursos');
+    $isSuscripciones = request()->routeIs('web_subscriptions') || request()->is('planes-de-suscripcion');
+    $isBlog = request()->routeIs('blog_principal', 'blog_article_by_url', 'blog_stories_article_by_url', 'blog_stories_policies')
+        || request()->is('blog', 'blog/*', 'article/*', 'stories/*');
+    $isPublicacion = request()->routeIs('web_book_amauta') || request()->is('el-amauta-de-las-niif');
+@endphp
 <div>
     <div class="sidebar-wrapper" data-layout="stroke-svg">
         <div>
@@ -19,15 +28,15 @@
                         <li class="sidebar-main-title">
                             <div></div>
                         </li>
-                        <li class="sidebar-list" style="padding: 15px 0px;">
-                            <a class="sidebar-link sidebar-title" href="{{ route('index_main') }}">
+                        <li class="sidebar-list {{ $isHome ? 'is-active' : '' }}" style="padding: 15px 0px;">
+                            <a class="sidebar-link sidebar-title" href="{{ route('index_main') }}" @if ($isHome) aria-current="page" @endif>
                                 <span class="sb-item">
                                     <span class="sb-icon-box"><i class="fa fa-home" aria-hidden="true" style="font-size: 20px;" ></i></span>
                                     Home
                                 </span>
                             </a>
                         </li>
-                        <li class="sidebar-list" style="padding: 15px 0px;">
+                        <li class="sidebar-list {{ $isFormacion ? 'is-active' : '' }}" style="padding: 15px 0px;">
                             <a class="sidebar-link sidebar-title" href="javascript:void(0)">
                                 <span class="sb-item">
                                     <span class="sb-icon-box"><i class="fa fa-graduation-cap" aria-hidden="true" style="font-size: 20px;" ></i></span>
@@ -94,8 +103,8 @@
 
                             </ul>
                         </li>
-                        <li class="sidebar-list" style="padding: 15px 0px;">
-                            <a class="sidebar-link sidebar-title" href="{{ route('web_subscriptions') }}">
+                        <li class="sidebar-list {{ $isSuscripciones ? 'is-active' : '' }}" style="padding: 15px 0px;">
+                            <a class="sidebar-link sidebar-title" href="{{ route('web_subscriptions') }}" @if ($isSuscripciones) aria-current="page" @endif>
                                 <span class="sb-item">
                                     <span class="sb-icon-box"><i class="fa fa-id-card" aria-hidden="true" style="font-size: 20px;" ></i></span>
                                     Suscripciones
@@ -114,16 +123,16 @@
                                 </span>
                             </a>
                         </li> --}}
-                        <li class="sidebar-list" style="padding: 15px 0px;">
-                            <a class="sidebar-link sidebar-title" href="{{ route('blog_principal') }}">
+                        <li class="sidebar-list {{ $isBlog ? 'is-active' : '' }}" style="padding: 15px 0px;">
+                            <a class="sidebar-link sidebar-title" href="{{ route('blog_principal') }}" @if ($isBlog) aria-current="page" @endif>
                                 <span class="sb-item">
                                     <span class="sb-icon-box"><i class="fa fa-blog" aria-hidden="true" style="font-size: 20px;" ></i></span>
                                     Blog
                                 </span>
                             </a>
                         </li>
-                        <li class="sidebar-list" style="padding: 15px 0px;">
-                            <a class="sidebar-link sidebar-title" href="{{ route('web_book_amauta') }}">
+                        <li class="sidebar-list {{ $isPublicacion ? 'is-active' : '' }}" style="padding: 15px 0px;">
+                            <a class="sidebar-link sidebar-title" href="{{ route('web_book_amauta') }}" @if ($isPublicacion) aria-current="page" @endif>
                                 <span class="sb-item">
                                     <span class="sb-icon-box"><i class="fa fa-book" aria-hidden="true" style="font-size: 20px;" ></i></span>
                                     Publicación
@@ -198,6 +207,21 @@
             font-weight: 400 !important;
         }
         .sidebar-list > a.sidebar-link { text-decoration: none !important; }
+        /* Fondo del rail: el casi negro (#1d1d1b) de la referencia. El tema
+           pinta cada .sidebar-list de navy (#1f2f3e) en compact-small. */
+        .page-wrapper .page-body-wrapper div.sidebar-wrapper,
+        .page-wrapper .page-body-wrapper div.sidebar-wrapper .sidebar-main .sidebar-links .sidebar-list {
+            background-color: #1d1d1b !important;
+        }
+        /* La franja del isotipo y el resto del rail (simplebar) también traen
+           navy del tema: se igualan al fondo oscuro. */
+        .page-wrapper .sidebar-wrapper .logo-wrapper,
+        .page-wrapper.compact-sidebar .simplebar-wrapper .simplebar-mask .simplebar-content-wrapper .simplebar-content {
+            background-color: #1d1d1b !important;
+        }
+        .page-wrapper.compact-small .sidebar-list {
+            border-top-color: rgba(255, 255, 255, 0.07);
+        }
         /* El tema (compact-sidebar) deja el enlace y el span como block: se
            fuerza el bloque (tile + texto) a ocupar todo el ancho del rail. */
         .sidebar-list > a.sidebar-link {
@@ -219,7 +243,7 @@
             font-size: 12.5px;
             font-weight: 600;
             letter-spacing: 0.2px;
-            color: rgba(255, 255, 255, 0.78) !important; /* el rail es navy en ambos modos */
+            color: rgba(255, 255, 255, 0.78) !important; /* el rail es casi negro en ambos modos */
             transition: color 0.2s ease;
         }
         .sidebar-list .sb-icon-box {
@@ -251,7 +275,37 @@
             box-shadow: 0 8px 18px rgba(255, 193, 7, 0.35);
         }
 
-        /* El rail mantiene su navy en ambos modos: mismo tratamiento */
+        /* Estado activo: rojo de la referencia con icono y texto en blanco */
+        .sidebar-list.is-active > a.sidebar-link { position: relative; }
+        .sidebar-list.is-active > a.sidebar-link::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: #c7121b;
+        }
+        .sidebar-list.is-active .sb-icon-box {
+            background: #c7121b;
+            border-color: #c7121b;
+            color: #ffffff !important;
+            box-shadow: 0 8px 18px rgba(199, 18, 27, 0.35);
+        }
+        .sidebar-list.is-active .sb-item,
+        .sidebar-list.is-active > a.sidebar-link:hover .sb-item {
+            color: #ffffff !important;
+        }
+        .sidebar-list.is-active > a.sidebar-link:hover .sb-icon-box {
+            background: #c7121b;
+            border-color: #c7121b;
+            color: #ffffff !important;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(199, 18, 27, 0.42);
+        }
+
+        /* El rail mantiene su casi negro en ambos modos: mismo tratamiento */
         body.dark-only .sidebar-list .sb-item { color: rgba(255, 255, 255, 0.78) !important; }
         body.dark-only .sidebar-list .sb-icon-box {
             background: rgba(255, 255, 255, 0.08);
@@ -264,6 +318,16 @@
             border-color: rgba(255, 193, 7, 0.45);
             color: #ffc107 !important;
             box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+        }
+        body.dark-only .sidebar-list.is-active .sb-icon-box,
+        body.dark-only .sidebar-list.is-active > a.sidebar-link:hover .sb-icon-box {
+            background: #c7121b;
+            border-color: #c7121b;
+            color: #ffffff !important;
+        }
+        body.dark-only .sidebar-list.is-active .sb-item,
+        body.dark-only .sidebar-list.is-active > a.sidebar-link:hover .sb-item {
+            color: #ffffff !important;
         }
     </style>
     <script>
