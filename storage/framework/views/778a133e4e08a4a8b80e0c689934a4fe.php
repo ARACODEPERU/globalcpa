@@ -131,7 +131,7 @@
     @media (min-width: 992px) {
         .solution-item-left {
             flex-direction: row-reverse;
-            text-align: right;
+            text-align: left;
         }
     }
 

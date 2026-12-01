@@ -9,20 +9,22 @@
         }
 
         .clients-modern-title {
-            font-size: 2.1rem;
+            font-size: 1.9rem;
             font-weight: 700;
-            color: #2c3e50;
-            margin-bottom: 1rem;
-            text-transform: uppercase;
+            color: #111111;
+            letter-spacing: -0.2px;
+            margin-bottom: 0.9rem;
+            text-transform: none;
         }
 
         .clients-modern-subtitle {
-            font-size: 1.1rem;
-            color: #7f8c8d;
+            font-size: 1rem;
+            color: #6b7280;
             margin-bottom: 3rem;
-            max-width: 700px;
+            max-width: 640px;
             margin-left: auto;
             margin-right: auto;
+            line-height: 1.6;
         }
 
         .clients-grid-wrapper {
@@ -101,7 +103,7 @@
     <section class="clients-modern-section">
         <div class="container">
             <div class="text-center">
-                <h2 class="clients-modern-title">Profesionales de empresas líderes confían en CPA Academy</h2>
+                <h2 class="clients-modern-title">Nuestros alumnos trabajan en estas empresas</h2>
                 <p class="clients-modern-subtitle">Impulsando el crecimiento y la excelencia en las organizaciones más
                     importantes del país.</p>
             </div>
