@@ -51,6 +51,7 @@ Route::post('/blog/{url}/vista', [WebPageController::class, 'blog_article_view']
     
 Route::get('/el-amauta-de-las-niif', [WebPageController::class, 'bookamauta'])->name('web_book_amauta');
 Route::get('/planes-de-suscripcion', [WebPageController::class, 'subscriptions'])->name('web_subscriptions');
+Route::get('/capacitacion-in-company', [WebPageController::class, 'inCompany'])->name('web_in_company');
 
 Route::post('/planes-de-suscripcion/tracking', [WebPageController::class, 'trackSubscription'])
     ->middleware('throttle:120,1')

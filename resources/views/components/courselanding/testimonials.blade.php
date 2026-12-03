@@ -2,8 +2,18 @@
 
 @if (filled($landing->testimonials_section ?? null))
     <style>
-        .text-navy-custom { color: #002060 !important; }
-        :is(.dark, .dark-only) .text-navy-custom { color: #f6f7fb !important; }
+        .testimonial-section .text-navy-custom { color: #111111 !important; }
+        :is(.dark, .dark-only) .testimonial-section .text-navy-custom { color: #f6f7fb !important; }
+
+        .testimonial-section .bg-badge-custom {
+            background-color: #f7f7f8 !important;
+            border-color: #e7e7e9 !important;
+        }
+
+        :is(.dark, .dark-only) .testimonial-section .bg-badge-custom {
+            background-color: #1d273a !important;
+            border-color: #374558 !important;
+        }
 
         .bg-item-custom { background-color: #ffffff !important; }
         :is(.dark, .dark-only) .bg-item-custom {
@@ -17,7 +27,7 @@
         }
     </style>
 
-    <div class="container-fluid card border-0 shadow-sm aos-animate mt-5" data-aos="fade-up">
+    <div class="testimonial-section container-fluid card border-0 shadow-sm aos-animate mt-5" data-aos="fade-up">
         <div class="row">
             <div class="col-md-12">
                 <div class="card-body p-4 p-lg-5">
@@ -117,12 +127,12 @@
                             border-radius: 50%;
                             object-fit: cover;
                             margin-right: 15px;
-                            border: 3px solid #007bff;
+                            border: 3px solid #111111;
                         }
 
                         .testimonial-name {
                             font-weight: 700;
-                            color: #002060;
+                            color: #111111;
                             font-size: 1rem;
                         }
                         

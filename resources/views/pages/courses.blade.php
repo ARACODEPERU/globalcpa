@@ -141,13 +141,6 @@
             color: #1d1d1b;
         }
 
-        /* El contenedor del contenido trae 35px de padding a los lados */
-        .crs-hero-bleed {
-            width: calc(100% + 70px) !important;
-            margin-left: -35px;
-            margin-right: -35px;
-        }
-
         @media (max-width: 767.98px) {
             .crs-hero {
                 padding: 24px 20px 30px;
@@ -181,7 +174,7 @@
             <!-- Page Sidebar Ends-->
             <div class="page-body">
                 <div class="container-fluid"></div>
-                <div class="container-fluid px-0 mt-4 crs-hero-bleed">
+                <div class="container-fluid mt-4">
                     <div class="crs-hero mb-4" data-aos="fade-in">
                         <div>
                             <nav class="crs-hero-breadcrumb" aria-label="breadcrumb">

@@ -111,7 +111,7 @@
     }
 </style>
 
-<div class="container-fluid px-0 mt-4">
+<div class="container-fluid mt-4">
     <div class="lnd-hero mb-4" data-aos="fade-in">
         <div class="row align-items-center g-4">
 

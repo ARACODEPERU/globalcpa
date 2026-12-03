@@ -585,6 +585,14 @@ class WebPageController extends Controller
     }
 
     /**
+     * Pagina publica de capacitacion in company. Por ahora solo la portada.
+     */
+    public function inCompany()
+    {
+        return view('pages/in-company');
+    }
+
+    /**
      * Registra una vista o un clic en un plan de la pagina publica de
      * suscripciones, con la atribucion de trafico (UTM, referer, canal).
      */

@@ -43,62 +43,46 @@
             <div class="col-md-12">
                 <div class="card-body p-4 p-lg-5">
                     <!-- Header de Sección -->
-                    <div class="text-center mb-4">
-                        <span class="badge rounded-pill bg-badge-custom text-navy-custom px-3 py-2 mb-3 shadow-sm border"
-                            style="font-size: 14px; font-weight: 600;">
-                            <i class="fa-solid fa-users me-1"></i> {{ $landing->staff_section['name'] }}
+                    <div class="text-center lp-header">
+                        <span class="lp-badge">
+                            <i class="fa-solid fa-users"></i> {{ $landing->staff_section['name'] }}
                         </span>
-                        <h2 class="fw-bold display-6 text-navy-custom dark:text-white">
-                            {{ $landing->staff_section['title'] }}</h2>
-                        <p class="text-gray-600 dark:text-gray-400 fs-5 mx-auto" style="max-width: 800px;">
-                            {{ $landing->staff_section['description'] }}
-                        </p>
+                        <h2 class="lp-title">{{ $landing->staff_section['title'] }}</h2>
+                        <p class="lp-text">{{ $landing->staff_section['description'] }}</p>
                     </div>
 
+                    @php
+                        $teacherCount = count($teachersPremium);
+                        // Con más de 4 docentes el track se duplica para que el bucle sea continuo.
+                        $teachersToShow = $teacherCount > 4
+                            ? array_merge($teachersPremium, $teachersPremium)
+                            : $teachersPremium;
+                    @endphp
 
-                    <div class="carousel-viewport" style="padding: 40px 0;">
-                        <div class="carousel-track" id="carouselTrack" style="animation-duration: 50s;">
-                            {{-- Se duplica el contenido solo si hay menos de 6 docentes --}}
-                            @php
-                            $teachersToShow = count($teachersPremium) < 6
-                                ? $teachersPremium
-                                : array_merge($teachersPremium, $teachersPremium);
-                            @endphp
-
-                            @if (filled($teachersPremium))
+                    @if (filled($teachersPremium))
+                    <div class="carousel-viewport">
+                        <div class="carousel-track {{ $teacherCount > 4 ? 'is-carousel' : 'is-static' }}"
+                            id="carouselTrack"
+                            @if ($teacherCount > 4) style="animation-duration: {{ 8 * $teacherCount }}s;" @endif>
                             @foreach ($teachersToShow as $index => $teacher)
-                                <div class="teacher-carousel-item w-[280px]">
-                                    <div class="card teacher-card border shadow-sm h-full transition-all rounded-4 overflow-hidden bg-item-custom mx-2 cursor-pointer"
+                                <div class="teacher-carousel-item">
+                                    <div class="lp-teacher-card"
                                         data-teacher="{{ base64_encode(json_encode($teacher)) }}"
                                         onclick="openTeacherModal(this)">
-
-                                        <div style="height: 240px; overflow: hidden; position: relative;">
+                                        <div class="lp-teacher-media">
                                             <img loading="lazy" decoding="async" src="{{ $teacher['img'] }}"
-                                                class="card-img-top h-100 w-100"
-                                                style="object-fit: cover;"
                                                 alt="{{ $teacher['name'] }}">
-
-                                            <div class="position-absolute bottom-0 start-0 w-100 p-3"
-                                                style="background: linear-gradient(transparent, rgba(0,32,96,0.8));">
-                                                <p class="text-white small mb-0 fw-light">{{ "" }}</p>
-                                            </div>
                                         </div>
-
-                                        <div class="card-body text-center p-3">
-                                            <h5 class="fw-bold mb-1 text-navy-custom" style="font-size: 1.1rem;">
-                                                {{ $teacher['name'] }}
-                                            </h5>
-
-                                            <p class="text-[#f8aa4b] small fw-bold mb-0" style="font-size: 15px;">
-                                                {{ $teacher['role'] }}
-                                            </p>
+                                        <div class="lp-teacher-body">
+                                            <h5 class="lp-teacher-name">{{ $teacher['name'] }}</h5>
+                                            <p class="lp-teacher-role">{{ $teacher['role'] }}</p>
                                         </div>
                                     </div>
                                 </div>
                             @endforeach
-                            @endif
                         </div>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -136,45 +120,138 @@
 
     <style>
         #teacherDetailsModal.opacity-100 .modal-content-custom { transform: translateY(0); opacity: 1; }
-        .carousel-viewport { overflow: hidden; padding: 40px 0; position: relative; width: 100%; }
-        .carousel-track { display: flex; gap: 30px; width: max-content; animation: scroll-infinite 50s linear infinite; }
-        .carousel-track:hover { animation-play-state: paused; }
-        @keyframes scroll-infinite { 0% { transform: translateX(0); } 100% { transform: translateX(calc(-50% - 15px)); } }
-        .teacher-carousel-item { flex-shrink: 0; }
+        /* Cabecera de la sección */
+        .lp-header { margin-bottom: 8px; }
 
-        /* Modo centrado cuando los items caben en el viewport */
-        .carousel-track.carousel-centered {
-            width: 100% !important;
-            justify-content: center !important;
-            animation: none !important;
+        .lp-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fdeaea;
+            border: 1px solid #f9d9db;
+            color: #c7121b;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            line-height: 1;
+            padding: 7px 14px;
+            border-radius: 999px;
+            margin-bottom: 18px;
         }
-        .carousel-track.carousel-centered:hover {
-            animation-play-state: running;
+
+        .lp-title {
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #111111;
+            text-transform: none;
+            letter-spacing: normal;
+            margin: 0 0 10px;
+        }
+
+        .lp-text {
+            font-size: 13.8px;
+            line-height: 1.65;
+            color: #6b7280;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        /* Tarjeta de docente */
+        .lp-teacher-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #ececec;
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .lp-teacher-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.09);
+        }
+
+        .lp-teacher-media { padding: 10px 10px 0; }
+
+        .lp-teacher-media img {
+            display: block;
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            object-position: center top;
+            border-radius: 10px;
+            background: #f3f4f6;
+        }
+
+        .lp-teacher-body {
+            flex: 1;
+            padding: 14px 16px 18px;
+            text-align: center;
+        }
+
+        .lp-teacher-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            line-height: 1.35;
+            color: #111111;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin: 0 0 6px;
+        }
+
+        .lp-teacher-role {
+            font-size: 12.5px;
+            font-weight: 500;
+            line-height: 1.55;
+            color: #4b5563;
+            margin: 0;
+        }
+
+        :is(.dark, .dark-only) .lp-title { color: #f6f7fb; }
+        :is(.dark, .dark-only) .lp-text { color: #b4b7c5; }
+        :is(.dark, .dark-only) .lp-teacher-card { background: #1d273a; border-color: #374558; }
+        :is(.dark, .dark-only) .lp-teacher-name { color: #f6f7fb; }
+        :is(.dark, .dark-only) .lp-teacher-role { color: #cbd5e1; }
+
+        /* Carrusel: solo con más de 4 docentes */
+        .carousel-viewport { overflow: hidden; padding: 26px 0 34px; position: relative; width: 100%; }
+        .carousel-track { display: flex; gap: 24px; }
+        .carousel-track.is-carousel {
+            width: max-content;
+            animation: scroll-infinite 50s linear infinite;
+        }
+        .carousel-track.is-carousel:hover { animation-play-state: paused; }
+        @keyframes scroll-infinite { 0% { transform: translateX(0); } 100% { transform: translateX(calc(-50% - 12px)); } }
+
+        /* 1 a 4 docentes: sin animación y siempre centrados */
+        .carousel-track.is-static {
+            width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: none;
+        }
+
+        .teacher-carousel-item { flex: 0 0 260px; }
+
+        /* En modo estático las tarjetas se ajustan para caber centradas en una fila */
+        .carousel-track.is-static .teacher-carousel-item {
+            flex: 1 1 0;
+            min-width: 0;
+            max-width: 260px;
+        }
+
+        @media (max-width: 991.98px) {
+            .carousel-track.is-static .teacher-carousel-item { flex: 1 1 220px; }
         }
     </style>
 
     <script>
-        // Detectar si los items caben en el viewport y centrarlos si es así
-        function checkCarouselFit() {
-            const track = document.getElementById('carouselTrack');
-            if (!track) return;
-
-            const viewport = track.parentElement;
-            const viewportWidth = viewport.offsetWidth;
-            const trackWidth = track.scrollWidth;
-
-            // Si el ancho total del track cabe en el viewport, centrar y sin animación
-            if (trackWidth <= viewportWidth) {
-                track.classList.add('carousel-centered');
-            } else {
-                track.classList.remove('carousel-centered');
-            }
-        }
-
-        // Ejecutar al cargar y al redimensionar
-        document.addEventListener('DOMContentLoaded', checkCarouselFit);
-        window.addEventListener('resize', checkCarouselFit);
-
         function openTeacherModal(element) {
             const teacherData = JSON.parse(atob(element.getAttribute('data-teacher')));
             showTeacherDetails(teacherData);
