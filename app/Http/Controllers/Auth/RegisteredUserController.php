@@ -23,6 +23,14 @@ class RegisteredUserController extends Controller
      */
     public function create(Request $request): Response
     {
+        // Destino al que se vuelve despues de registrarse (por ejemplo, el
+        // articulo del blog desde el que se pidio descargar un archivo).
+        // Solo se aceptan rutas internas del sitio.
+        $redirectTo = (string) $request->query('redirect', '');
+        if ($redirectTo !== '' && str_starts_with($redirectTo, '/') && ! str_starts_with($redirectTo, '//')) {
+            $request->session()->put('register_redirect', $redirectTo);
+        }
+
         return Inertia::render('Auth/Register', [
             'countries' => Country::where('status', true)
                 ->orderBy('description')
@@ -64,6 +72,8 @@ class RegisteredUserController extends Controller
             report($e);
         }
 
-        return redirect(RouteServiceProvider::HOME);
+        $redirectTo = $request->session()->pull('register_redirect');
+
+        return redirect($redirectTo ?: RouteServiceProvider::HOME);
     }
 }

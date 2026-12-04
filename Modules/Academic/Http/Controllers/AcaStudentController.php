@@ -547,7 +547,7 @@ class AcaStudentController extends Controller
         // roles superiores que no sea alumno pueden ver todos los curso
         if ($user->hasAnyRole(['admin', 'Docente', 'Administrador'])) {
             $mycourses = AcaCourse::with('modules.themes.contents')
-                ->with('teacher.person')->where('status', true)
+                ->with($this->courseTeacherRelations())->where('status', true)
                 ->with('category')
                 ->with('modality')
                 ->orderBy('id', 'DESC')
@@ -648,12 +648,11 @@ class AcaStudentController extends Controller
                             ->whereDate('aca_cap_registrations.date_end', '>=', $today);
                     });
             })
-            ->with([
+            ->with(array_merge([
                 'course.modules.themes.contents',
                 'course.modality',
-                'course.teacher.person',
                 'course.category',
-            ])
+            ], $this->courseTeacherRelations('course.teacher')))
             // Varias filas para el mismo curso (reintentos de pago) se muestran
             // como una sola tarjeta: primero la matricula ilimitada, luego la
             // que vence mas tarde y por ultimo la mas reciente.
@@ -724,6 +723,24 @@ class AcaStudentController extends Controller
         ]);
     }
 
+    /**
+     * Docente con los unicos datos que necesita "Mis cursos".
+     *
+     * La tarjeta del curso solo puede mostrar la foto y el nombre del docente,
+     * asi que no se envian al navegador el DNI, correo, telefono, direccion,
+     * fecha de nacimiento, ubigeo ni redes sociales de la persona. Con estas
+     * columnas el accessor formatted_name sigue calculandose en el modelo.
+     *
+     * @return array<int, string>
+     */
+    private function courseTeacherRelations(string $prefix = 'teacher'): array
+    {
+        return [
+            $prefix . ':id,person_id',
+            $prefix . '.person:id,names,father_lastname,mother_lastname,full_name,presentacion,image',
+        ];
+    }
+
     public function getAllCoursesWithAccessStatus()
     {
         $user = Auth::user();
@@ -761,7 +778,7 @@ class AcaStudentController extends Controller
         // 4. Obtener todos los cursos disponibles
         $allCourses = AcaCourse::with('modules.themes.contents')
                 ->with('modality')
-                ->with('teacher.person')
+                ->with($this->courseTeacherRelations())
                 ->with('landing:id,course_id,url_slug,is_published')
                 ->orderBy('id', 'DESC')
                 ->get();

@@ -346,78 +346,11 @@
             }
         }
 
-        /* Bloqueo de contenido para invitados (el HTML se carga completo y se oculta con CSS) */
         .article-body-wrap {
             position: relative;
         }
 
-        .article-body-wrap.is-locked {
-            max-height: 28rem;
-            overflow: hidden;
-        }
-
-        .article-lock-fade {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 9rem;
-            background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, #fff 85%);
-            pointer-events: none;
-        }
-
-        .article-lock-box {
-            position: relative;
-            z-index: 2;
-        }
-
-        .article-lock-box.is-overlap {
-            margin-top: -2.5rem;
-        }
-
-        .article-lock-icon {
-            display: inline-block;
-            width: 72px;
-            height: 72px;
-            opacity: 0.95;
-        }
-
-        .article-lock-actions {
-            display: flex;
-            justify-content: center;
-            align-items: stretch;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .article-lock-actions .btn {
-            min-width: 170px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            white-space: nowrap;
-            line-height: 1.2;
-            text-decoration: none !important;
-        }
-
         @media (max-width: 575.98px) {
-            .article-body-wrap.is-locked {
-                max-height: 24rem;
-            }
-
-            .article-lock-fade {
-                height: 8rem;
-            }
-
-            .article-lock-actions {
-                flex-direction: column;
-            }
-
-            .article-lock-actions .btn {
-                width: 100%;
-            }
-
             .article-content .article-meta .author-block {
                 flex-basis: 100%;
             }
@@ -569,15 +502,6 @@
             border-color: #374558;
         }
 
-        body.dark-only .article-lock-fade {
-            background: linear-gradient(to bottom, rgba(31, 41, 55, 0) 0%, #1f2937 85%);
-        }
-
-        body.dark-only .article-lock-icon {
-            filter: brightness(0) invert(1);
-            opacity: 0.85;
-        }
-
         body.dark-only .sidebar-box {
             background: #111827;
             border-color: #374558;
@@ -606,20 +530,6 @@
 
         body.dark-only .related-card .rc-body h6 {
             color: #f3f4f6;
-        }
-
-        body.dark-only .article-lock-box h3 {
-            color: #f3f4f6 !important;
-        }
-
-        body.dark-only .article-lock-box .text-muted {
-            color: #9ca3af !important;
-        }
-
-        body.dark-only .article-lock-box .btn-outline-primary {
-            color: #7dd3fc !important;
-            border-color: #7dd3fc !important;
-            background-color: transparent !important;
         }
 
         /* Contenido del articulo (TinyMCE) en modo oscuro */
@@ -711,35 +621,48 @@
 
     </style>
 
+    @php
+        // El contenido del articulo es publico: el archivo adjunto es lo unico
+        // que exige sesion. El visitante sin sesion ve el boton y, al pulsarlo,
+        // se le pide iniciar sesion o registrarse.
+        $pdfAvailable = ! empty($article->pdf_path) && Storage::disk('public')->exists($article->pdf_path);
+        $pdfRequiresLogin = $pdfAvailable && ! Auth::check();
+        $pdfLabel = null;
+
+        if ($pdfAvailable) {
+            $pdfBytes = Storage::disk('public')->size($article->pdf_path);
+            $pdfLabel = $pdfBytes >= 1048576
+                ? number_format($pdfBytes / 1048576, 1) . ' MB'
+                : max(1, (int) round($pdfBytes / 1024)) . ' KB';
+        }
+
+        // A donde vuelve el visitante despues de iniciar sesion o registrarse:
+        // este mismo articulo, con la descarga lista para dispararse.
+        $articleReturnUrl = route('blog_article_by_url', $article->url) . '?descargar=1';
+    @endphp
+
     <div class="page-wrapper" id="pageWrapper">
         <x-header />
 
-        @auth
-            @if (!empty($article->pdf_path) && Storage::disk('public')->exists($article->pdf_path))
-                @php
-                    $pdfBytes = Storage::disk('public')->size($article->pdf_path);
-                    $pdfLabel = $pdfBytes >= 1048576
-                        ? number_format($pdfBytes / 1048576, 1) . ' MB'
-                        : max(1, (int) round($pdfBytes / 1024)) . ' KB';
-                @endphp
-                <div class="article-pdf-float" id="articlePdfFloat" hidden>
-                    <a href="{{ route('blog_article_pdf', $article->url) }}"
-                        class="article-pdf-float__link"
-                        title="Descargar el PDF de este artículo"
-                        aria-label="Descargar el PDF de este artículo">
-                        <span class="article-pdf-float__icon"><i class="fa fa-file-pdf-o" aria-hidden="true"></i></span>
-                        <span class="article-pdf-float__label">
-                            <strong>Descargar PDF</strong>
-                            <small>Documento · {{ $pdfLabel }}</small>
-                        </span>
-                    </a>
-                </div>
-                <div class="article-pdf-hint" id="articlePdfHint" aria-hidden="true">
-                    <span class="article-pdf-hint__text">Descargar PDF</span>
-                    <i class="fa fa-arrow-right article-pdf-hint__arrow" aria-hidden="true"></i>
-                </div>
-            @endif
-        @endauth
+        @if ($pdfAvailable)
+            <div class="article-pdf-float" id="articlePdfFloat" hidden>
+                <a href="{{ $pdfRequiresLogin ? '#loginModalArticle' : route('blog_article_pdf', $article->url) }}"
+                    @if ($pdfRequiresLogin) role="button" data-bs-toggle="modal" data-bs-target="#loginModalArticle" @endif
+                    class="article-pdf-float__link"
+                    title="{{ $pdfRequiresLogin ? 'Inicia sesión o regístrate para descargar el PDF' : 'Descargar el PDF de este artículo' }}"
+                    aria-label="{{ $pdfRequiresLogin ? 'Inicia sesión o regístrate para descargar el PDF' : 'Descargar el PDF de este artículo' }}">
+                    <span class="article-pdf-float__icon"><i class="fa fa-file-pdf-o" aria-hidden="true"></i></span>
+                    <span class="article-pdf-float__label">
+                        <strong>Descargar PDF</strong>
+                        <small>Documento · {{ $pdfLabel }}</small>
+                    </span>
+                </a>
+            </div>
+            <div class="article-pdf-hint" id="articlePdfHint" aria-hidden="true">
+                <span class="article-pdf-hint__text">Descargar PDF</span>
+                <i class="fa fa-arrow-right article-pdf-hint__arrow" aria-hidden="true"></i>
+            </div>
+        @endif
 
         <div class="article-scroll-nav" id="articleScrollNav">
             <button type="button" class="article-scroll-nav__btn" id="articleScrollTop"
@@ -798,39 +721,11 @@
                                             data-url="{{ route('blog_article_view', $article->url) }}">{{ $article->views }}</span> vistas</span>
                                 </div>
 
-                                @php
-                                    $plainText = trim(strip_tags(html_entity_decode((string) ($article->content_text ?? ''), ENT_QUOTES, 'UTF-8')));
-                                    $isGuestLocked = !Auth::check() && mb_strlen($plainText, 'UTF-8') > 1200;
-                                @endphp
-
-                                <div class="article-body-wrap {{ $isGuestLocked ? 'is-locked' : '' }}">
+                                <div class="article-body-wrap">
                                     <div class="article-body">
                                         {!! \App\Support\LazyContent::process($article->content_html) !!}
                                     </div>
-                                    @if ($isGuestLocked)
-                                        <div class="article-lock-fade" aria-hidden="true"></div>
-                                    @endif
                                 </div>
-
-                                @if (!Auth::check())
-                                    <div class="text-center p-4 article-lock-box {{ $isGuestLocked ? 'is-overlap' : '' }}">
-                                        <img loading="lazy" decoding="async" src="{{ asset('img/svg/book-open.svg') }}" alt="" width="72" height="72"
-                                            class="article-lock-icon mb-3">
-                                        <h3 class="fw-bold text-navy-custom mb-3">¿Quieres leer el artículo completo?</h3>
-                                        <p class="text-muted mb-4">Si quieres leer esta información completa debes loguearte. Si no tienes una cuenta, regístrate.</p>
-                                        <div class="article-lock-actions">
-                                            <button type="button" class="btn btn-primary"
-                                                data-bs-toggle="modal" data-bs-target="#loginModalArticle"
-                                                style="background-color: #002060; border-color: #002060; border-radius: 8px;">
-                                                <i class="fa fa-sign-in-alt"></i>Iniciar Sesión
-                                            </button>
-                                            <a href="{{ url('/register') }}" class="btn btn-outline-primary"
-                                                style="color: #002060; border-color: #002060; border-radius: 8px;">
-                                                <i class="fa fa-user-plus"></i>Registrarse
-                                            </a>
-                                        </div>
-                                    </div>
-                                @endif
 
                                 @if ($article->keywords && is_array($article->keywords) && count($article->keywords) > 0)
                                     <div class="mt-4 pt-3 border-top">
@@ -960,6 +855,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" style="padding: 24px;">
+                <div class="alert alert-info small mb-3" role="status">
+                    <i class="fa fa-file-pdf-o me-2"></i>Para descargar el documento de este artículo necesitas iniciar sesión o
+                    registrarte. Al terminar volverás a esta misma página para completar la descarga.
+                </div>
                 <div id="loginErrorArticle" class="alert alert-danger d-none" role="alert"></div>
                 <form id="loginFormArticle" method="POST" action="{{ url('/login') }}">
                     @csrf
@@ -990,7 +889,8 @@
                 </form>
                 <div class="text-center mt-3">
                     <span class="text-muted">No tienes cuenta?</span>
-                    <a href="{{ url('/register') }}" style="color: #002060; font-weight: 600;">Registrate aqui</a>
+                    <a href="{{ url('/register') }}?redirect={{ urlencode($articleReturnUrl) }}"
+                        style="color: #002060; font-weight: 600;">Registrate aqui</a>
                 </div>
             </div>
         </div>
@@ -1019,7 +919,8 @@ document.getElementById('loginFormArticle').addEventListener('submit', function(
     })
     .then(function(response) {
         if (response.ok) {
-            window.location.reload();
+            // Vuelve al articulo con la descarga pendiente ya autorizada.
+            window.location.href = @json($articleReturnUrl);
         } else {
             return response.json().then(function(data) {
                 throw new Error(data.message || 'Credenciales incorrectas');
@@ -1056,6 +957,30 @@ function toggleVerMas(btn, catId, total) {
 
 @section('javascripts')
     <script>
+        @auth
+            @if ($pdfAvailable)
+                // Se llega aca desde el boton de descarga despues de iniciar sesion o
+                // registrarse (?descargar=1): se dispara la descarga una sola vez y se
+                // limpia la URL para que recargar la pagina no vuelva a descargar.
+                (function() {
+                    var params = new URLSearchParams(window.location.search);
+                    if (!params.has('descargar')) return;
+
+                    params.delete('descargar');
+                    var query = params.toString();
+                    window.history.replaceState({}, '', window.location.pathname +
+                        (query ? '?' + query : '') + window.location.hash);
+
+                    var link = document.createElement('a');
+                    link.href = @json(route('blog_article_pdf', $article->url));
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                })();
+            @endif
+        @endauth
+
         $(document).ready(function() {
             if (window.AOS !== undefined) {
                 AOS.init({
