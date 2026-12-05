@@ -2,6 +2,209 @@
 
 @section('content')
 
+    <style>
+        .book-hero {
+            background-color: #c7121b;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+            background-size: 62px 62px;
+            border-radius: 18px;
+            border: 0;
+            overflow: hidden;
+            position: relative;
+            color: #ffffff;
+            padding: 30px 40px 34px;
+            text-align: center;
+        }
+
+        .book-hero h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.01em;
+            color: #ffffff;
+            margin: 0 auto 10px;
+            max-width: 960px;
+        }
+
+        .book-hero p {
+            font-size: 0.95rem;
+            line-height: 1.55;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.92);
+            max-width: 660px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 767.98px) {
+            .book-hero { padding: 24px 22px 26px; }
+            .book-hero h1 { font-size: 1.85rem; }
+            .book-hero p { font-size: 0.9rem; }
+        }
+
+        .book-buy-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding-top: 16px;
+        }
+
+        .book-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 20px;
+            border: 0;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .book-btn:hover {
+            color: #ffffff;
+            text-decoration: none;
+            transform: translateY(-2px);
+        }
+
+        .book-btn i {
+            font-size: 0.95rem;
+            line-height: 1;
+        }
+
+        .book-btn--dark {
+            background: #1d1d1b;
+            box-shadow: 0 8px 18px rgba(29, 29, 27, 0.22);
+        }
+
+        .book-btn--red {
+            background: #c7121b;
+            background-image: linear-gradient(180deg, #d81a22 0%, #c7121b 100%);
+            box-shadow: 0 8px 18px rgba(199, 18, 27, 0.28);
+        }
+
+        @media (max-width: 575.98px) {
+            .book-buy-row { flex-direction: column; align-items: stretch; }
+            .book-btn { justify-content: center; }
+        }
+
+        .book-editions-wrap {
+            background: #f7f8f9;
+            padding: 40px 0 44px;
+            margin-top: 40px;
+        }
+
+        .book-editions-title {
+            text-align: center;
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #1d1d1b;
+            margin: 0 0 28px;
+        }
+
+        .book-editions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 26px;
+        }
+
+        .book-edition {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .book-edition-cover {
+            width: 100%;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 18px 18px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .book-edition-cover img {
+            display: block;
+            width: 100%;
+            height: 280px;
+            object-fit: contain;
+        }
+
+        .book-edition h3 {
+            font-size: 0.88rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: #1d1d1b;
+            text-align: center;
+            margin: 16px 0 4px;
+        }
+
+        .book-edition p {
+            font-size: 0.75rem;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: #6f7276;
+            text-align: center;
+            margin: 0 0 16px;
+        }
+
+        .book-edition-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: #1d1d1b;
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            line-height: 1;
+            text-decoration: none;
+            transition: background 0.2s ease;
+        }
+
+        .book-edition-btn:hover {
+            background: #000000;
+            color: #ffffff;
+            text-decoration: none;
+        }
+
+        .book-edition-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+            flex: 0 0 auto;
+        }
+
+        @media (max-width: 991.98px) {
+            .book-editions { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 767.98px) {
+            .book-editions { grid-template-columns: 1fr; }
+            .book-edition-cover img { height: 240px; }
+        }
+
+        .book-tabs .tabs-list .btn.tab-active {
+            background: #c7121b;
+            background-image: linear-gradient(180deg, #d81a22 0%, #c7121b 100%);
+            color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 6px 16px rgba(199, 18, 27, 0.28);
+        }
+    </style>
+
     <!-- Loader starts-->
     <!-- Loader ends-->
     <!-- tap on top starts-->
@@ -20,14 +223,13 @@
             <x-sidebar />
 
             <!-- Page Sidebar Ends-->
-            <div class="page-body" style="padding: 80px 0px;">
+            <div class="page-body" style="padding: 0 0 80px;">
 
-                <div class="container mt-5 mb-5">
-                    <div class="text-center">
-                        <h2 class="clients-modern-title">LAS NIIF COMO NUNCA TE LO EXPLICARON</h2>
-                        <p class="clients-modern-subtitle">
-                            Domina la normativa internacional con un enfoque visual, práctico y directo al grano.
-                        </p>
+                <div class="container-fluid mt-5">
+                    <div class="book-hero mb-4">
+                        <h1>Las NIIF como nunca te las explicaron</h1>
+                        <p>El Amauta de las NIIF, de Alex Cuzcano: cada norma explicada con su lógica financiera,
+                            ejemplos resueltos y lenguaje claro. La obra de consulta que tendrás abierta en cada cierre.</p>
                     </div>
                 </div>
 
@@ -58,34 +260,34 @@
                                 </div>
                                 <div class="p-4 sm:p-5">
 
-                                    <div x-data="{ activeTab: 'tabHome' }" class="tabs flex flex-col">
+                                    <div x-data="{ activeTab: 'tabHome' }" class="book-tabs tabs flex flex-col">
                                         <div
                                             class="is-scrollbar-hidden overflow-x-auto rounded-lg bg-slate-200 dark:bg-slate-200 text-slate-600">
                                             <div class="tabs-list flex px-1.5 py-1">
                                                 <button @click="activeTab = 'tabHome'"
                                                     :class="activeTab === 'tabHome' ?
-                                                        'bg-white text-slate-900 shadow dark:bg-slate-100 dark:text-slate-950' :
+                                                        'tab-active' :
                                                         'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-red-600'"
                                                     class="btn shrink-0 px-3 py-1.5 font-medium transition-colors">
                                                     Obligación
                                                 </button>
                                                 <button @click="activeTab = 'tabProfile'"
                                                     :class="activeTab === 'tabProfile' ?
-                                                        'bg-white text-slate-900 shadow dark:bg-slate-100 dark:text-slate-950' :
+                                                        'tab-active' :
                                                         'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-red-600'"
                                                     class="btn shrink-0 px-3 py-1.5 font-medium transition-colors">
                                                     ¿Qué hace a esta obra única y útil?
                                                 </button>
                                                 <button @click="activeTab = 'tabMessages'"
                                                     :class="activeTab === 'tabMessages' ?
-                                                        'bg-white text-slate-900 shadow dark:bg-slate-100 dark:text-slate-950' :
+                                                        'tab-active' :
                                                         'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-red-600'"
                                                     class="btn shrink-0 px-3 py-1.5 font-medium transition-colors">
                                                     Sobre su autor
                                                 </button>
                                                 <button @click="activeTab = 'tabSettings'"
                                                     :class="activeTab === 'tabSettings' ?
-                                                        'bg-white text-slate-900 shadow dark:bg-slate-100 dark:text-slate-950' :
+                                                        'tab-active' :
                                                         'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-red-600'"
                                                     class="btn shrink-0 px-3 py-1.5 font-medium transition-colors">
                                                     Estructura de la obra
@@ -475,35 +677,18 @@
                                     </div>
                                     <div class="my-7 h-px bg-slate-200 dark:bg-navy-500"></div>
 
-                                    <div class="flex items-center justify-between pt-4">
-                                        <a href="{{ asset('themes/webpage/El_Amauta_de_las_NIIF.pdf') }}"
+                                    <div class="book-buy-row">
+                                        <a class="book-btn book-btn--dark"
+                                            href="{{ asset('themes/webpage/El_Amauta_de_las_NIIF.pdf') }}"
                                             download="El_Amauta_de_las_NIIF">
-                                            <button class="boton-degradado-courses">
-                                                <b style="font-size: 15px;">
-                                                    <i class="fa fa-download" aria-hidden="true"
-                                                        style="font-size: 20px;"></i>
-                                                    &nbsp; Descargar Brochure
-                                                </b>
-                                            </button>
+                                            <i class="fa fa-download" aria-hidden="true"></i>
+                                            Descargar Brochure
                                         </a>
-                                        <a href="https://wa.link/3aaore" target="_blank">
-                                            <button class="boton-degradado-courses">
-                                                <b style="font-size: 15px;">
-                                                    <i class="fa fa-cart-plus" aria-hidden="true"
-                                                        style="font-size: 20px;"></i>
-                                                    &nbsp; Comprar versión impresa
-                                                </b>
-                                            </button>
-                                        </a>
-                                        <a href="https://www.amazon.com/-/es/dp/B0DVTBXPCF?binding=kindle_edition&ref=dbs_dp_rwt_sb_pc_tkin"
-                                            target="_blank">
-                                            <button class="boton-degradado-courses">
-                                                <b style="font-size: 15px;">
-                                                    <i class="fa fa-cart-plus" aria-hidden="true"
-                                                        style="font-size: 20px;"></i>
-                                                    &nbsp; Comprar ebook
-                                                </b>
-                                            </button>
+                                        <a class="book-btn book-btn--red"
+                                            href="https://www.amazon.com/-/es/dp/B0DVTBXPCF?binding=kindle_edition&ref=dbs_dp_rwt_sb_pc_tkin"
+                                            target="_blank" rel="noopener">
+                                            <i class="fa fa-shopping-cart" aria-hidden="true"></i>
+                                            Comprar ebook
                                         </a>
                                     </div>
                                 </div>
@@ -511,77 +696,60 @@
                         </div>
                     </div>
                 </div>
-                <div class="container-fluid" style="padding: 40px 0px 20px 0px;">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <h1 class="title_aracode" style="font-size: 45px; line-height: 1.1; font-weight: 700;">
-                                EDICIONES ANTERIORES
-                            </h1>
-                        </div>
-                    </div>
-
-                    <br>
-
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6 xl:grid-cols-3">
-                        <div class="card">
-                            <div class="flex grow flex-col items-center px-4 pb-4 sm:px-5">
-                                <img loading="lazy" decoding="async" style="width: 100%; margin-top: 20px;"
-                                    src="{{ asset('themes/webpage/images/amauta_2020.jpg') }}" alt="">
-                                <h3 class="pt-3 text-lg font-medium text-slate-700 dark:text-navy-100">
-                                    EL AMAUTA DE LAS NIIF
-                                </h3>
-                                <p class="text-xs+">EDICIÓN 2020</p>
-                                <div class="mt-6 grid w-full grid-cols-1 gap-1">
-                                    <a href="https://isbn.bnp.gob.pe/catalogo.php?mode=busqueda_menu&id_autor=64814&pagina=2"
-                                        target="_blank">
-                                        <button class="boton-degradado-courses">
-                                            <b style="font-size: 15px;">
-                                                <i class="fa fa-book" aria-hidden="true" style="font-size: 20px;"></i>
-                                                &nbsp; Información
-                                            </b>
-                                        </button>
-                                    </a>
+                <div class="book-editions-wrap">
+                    <div class="container">
+                        <h2 class="book-editions-title">Ediciones anteriores</h2>
+                        <div class="book-editions">
+                            <div class="book-edition">
+                                <div class="book-edition-cover">
+                                    <img loading="lazy" decoding="async"
+                                        src="{{ asset('themes/webpage/images/amauta_2020.jpg') }}"
+                                        alt="El Amauta de las NIIF, edición 2020">
                                 </div>
+                                <h3>EL AMAUTA DE LAS NIIF</h3>
+                                <p>EDICIÓN 2020</p>
+                                <a class="book-edition-btn"
+                                    href="https://isbn.bnp.gob.pe/catalogo.php?mode=busqueda_menu&id_autor=64814&pagina=2"
+                                    target="_blank" rel="noopener">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M5 3a2 2 0 0 1 2-2h7l5 5v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3Zm9 0v5h5l-5-5Z" />
+                                    </svg>
+                                    Información
+                                </a>
                             </div>
-                        </div>
-                        <div class="card">
-                            <div class="flex grow flex-col items-center px-4 pb-4 sm:px-5">
-                                <img loading="lazy" decoding="async" style="width: 100%; margin-top: 20px;"
-                                    src="{{ asset('themes/webpage/images/amauta_2021.jpg') }}" alt="">
-                                <h3 class="pt-3 text-lg font-medium text-slate-700 dark:text-navy-100">
-                                    EL AMAUTA DE LAS NIIF
-                                </h3>
-                                <p class="text-xs+">EDICIÓN 2021</p>
-                                <div class="mt-6 grid w-full grid-cols-1 gap-1">
-                                    <a href="https://isbn.bnp.gob.pe/catalogo.php?mode=detalle&nt=122583" target="_blank">
-                                        <button class="boton-degradado-courses">
-                                            <b style="font-size: 15px;">
-                                                <i class="fa fa-book" aria-hidden="true" style="font-size: 20px;"></i>
-                                                &nbsp; Información
-                                            </b>
-                                        </button>
-                                    </a>
+                            <div class="book-edition">
+                                <div class="book-edition-cover">
+                                    <img loading="lazy" decoding="async"
+                                        src="{{ asset('themes/webpage/images/amauta_2021.jpg') }}"
+                                        alt="El Amauta de las NIIF, edición 2021">
                                 </div>
+                                <h3>EL AMAUTA DE LAS NIIF</h3>
+                                <p>EDICIÓN 2021</p>
+                                <a class="book-edition-btn"
+                                    href="https://isbn.bnp.gob.pe/catalogo.php?mode=detalle&nt=122583" target="_blank"
+                                    rel="noopener">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M5 3a2 2 0 0 1 2-2h7l5 5v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3Zm9 0v5h5l-5-5Z" />
+                                    </svg>
+                                    Información
+                                </a>
                             </div>
-                        </div>
-                        <div class="card">
-                            <div class="flex grow flex-col items-center px-4 pb-4 sm:px-5">
-                                <img loading="lazy" decoding="async" style="width: 100%; margin-top: 20px;"
-                                    src="{{ asset('themes/webpage/images/amauta_2023.jpg') }}" alt="">
-                                <h3 class="pt-3 text-lg font-medium text-slate-700 dark:text-navy-100">
-                                    EL AMAUTA DE LAS NIIF
-                                </h3>
-                                <p class="text-xs+">EDICIÓN 2023</p>
-                                <div class="mt-6 grid w-full grid-cols-1 gap-1">
-                                    <a href="https://isbn.bnp.gob.pe/catalogo.php?mode=detalle&nt=131181" target="_blank">
-                                        <button class="boton-degradado-courses">
-                                            <b style="font-size: 15px;">
-                                                <i class="fa fa-book" aria-hidden="true" style="font-size: 20px;"></i>
-                                                &nbsp; Información
-                                            </b>
-                                        </button>
-                                    </a>
+                            <div class="book-edition">
+                                <div class="book-edition-cover">
+                                    <img loading="lazy" decoding="async"
+                                        src="{{ asset('themes/webpage/images/amauta_2023.jpg') }}"
+                                        alt="El Amauta de las NIIF, edición 2023">
                                 </div>
+                                <h3>EL AMAUTA DE LAS NIIF</h3>
+                                <p>EDICIÓN 2023</p>
+                                <a class="book-edition-btn"
+                                    href="https://isbn.bnp.gob.pe/catalogo.php?mode=detalle&nt=131181" target="_blank"
+                                    rel="noopener">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M5 3a2 2 0 0 1 2-2h7l5 5v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3Zm9 0v5h5l-5-5Z" />
+                                    </svg>
+                                    Información
+                                </a>
                             </div>
                         </div>
                     </div>

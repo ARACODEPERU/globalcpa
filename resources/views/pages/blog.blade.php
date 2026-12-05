@@ -90,72 +90,105 @@
             }
         }
 
+        /* --- Hero (banda roja con grilla) --- */
         .blog-hero {
-            background: linear-gradient(135deg, #002060 0%, #1a3a7a 100%);
-            color: #fff;
-            padding: 60px 0 40px;
+            background-color: #c7121b;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+            background-size: 62px 62px;
+            border-radius: 18px;
+            border: 0;
+            overflow: hidden;
+            position: relative;
+            color: #ffffff;
+            padding: 30px 40px 34px;
             text-align: center;
         }
+
         .blog-hero h1 {
             font-size: 2.2rem;
             font-weight: 700;
-            text-transform: uppercase;
+            line-height: 1.15;
+            letter-spacing: -0.01em;
             text-align: center;
-            color: #fff;
-        } 
+            color: #ffffff;
+            margin: 0 auto 8px;
+            max-width: 960px;
+        }
 
         .blog-hero p {
             font-size: 1.1rem;
-            opacity: 0.85;
+            line-height: 1.5;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.92);
+            max-width: 660px;
+            margin: 0 auto;
         }
 
+        @media (max-width: 767.98px) {
+            .blog-hero { padding: 24px 22px 26px; }
+            .blog-hero h1 { font-size: 1.85rem; }
+            .blog-hero p { font-size: 1rem; }
+        }
+
+        /* --- Tarjetas de artículos --- */
         .blog-card {
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #f0f1f2;
+            border-radius: 14px;
             overflow: hidden;
-            transition: all 0.3s ease;
-            background: #fff;
             height: 100%;
             display: flex;
             flex-direction: column;
+            box-shadow: 0 10px 26px rgba(29, 29, 27, 0.06);
+            transition: box-shadow 0.25s ease, transform 0.25s ease;
         }
 
         .blog-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+            transform: translateY(-3px);
+            box-shadow: 0 16px 34px rgba(29, 29, 27, 0.11);
+        }
+
+        .blog-card > a {
+            display: block;
         }
 
         .blog-card .card-img {
             width: 100%;
-            height: 200px;
+            height: 190px;
             object-fit: cover;
+            display: block;
         }
 
         .blog-card .card-body {
-            padding: 20px;
+            padding: 16px 18px 14px;
             flex: 1;
             display: flex;
             flex-direction: column;
         }
 
         .blog-card .card-category {
+            align-self: flex-start;
             display: inline-block;
-            background: #eef2ff;
-            color: #4338ca;
-            font-size: 0.75rem;
-            font-weight: 600;
-            padding: 3px 10px;
-            border-radius: 20px;
+            background: #fdecec;
+            color: #c7121b;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            line-height: 1.2;
+            padding: 4px 10px;
+            border-radius: 4px;
             margin-bottom: 10px;
             text-transform: uppercase;
         }
 
         .blog-card .card-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: #1f2937;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1d1d1b;
             margin-bottom: 8px;
-            line-height: 1.4;
+            line-height: 1.35;
         }
 
         .blog-card .card-title a {
@@ -164,47 +197,82 @@
         }
 
         .blog-card .card-title a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .blog-card .card-desc {
-            font-size: 0.9rem;
-            color: #6b7280;
-            line-height: 1.5;
+            font-size: 0.85rem;
+            color: #6f7276;
+            line-height: 1.6;
+            margin-bottom: 14px;
             flex: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
 
         .blog-card .card-meta {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 15px;
+            gap: 10px;
+            margin-top: auto;
             padding-top: 12px;
-            border-top: 1px solid #f3f4f6;
-            font-size: 0.8rem;
-            color: #9ca3af;
+            border-top: 1px solid #f1f3f5;
+            font-size: 0.72rem;
+            color: #8b8f94;
         }
 
         .blog-card .card-meta .author {
-            font-weight: 500;
-            color: #374151;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #4b5054;
+        }
+
+        .blog-card .card-meta .date {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .blog-card .card-meta svg {
+            width: 12px;
+            height: 12px;
+            fill: currentColor;
+            flex: 0 0 auto;
         }
 
         .blog-sidebar-box {
-            background: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
+            background: #ffffff;
+            border: 1px solid #eef0f2;
+            border-radius: 14px;
+            padding: 0 18px 6px;
+            margin-bottom: 22px;
+            box-shadow: 0 10px 26px rgba(29, 29, 27, 0.05);
         }
 
         .blog-sidebar-box h5 {
-            font-size: 1rem;
-            font-weight: 600;
-            color: #1f2937;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #e30613;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1d1d1b;
+            margin: 0 -18px;
+            padding: 16px 18px 14px;
+            border-bottom: 1px solid #fbdcde;
+        }
+
+        .blog-sidebar-box h5 svg {
+            width: 16px;
+            height: 16px;
+            fill: #c7121b;
+            flex: 0 0 auto;
         }
 
         .blog-sidebar-box ul {
@@ -231,34 +299,46 @@
         .blog-latest-item {
             display: flex;
             gap: 12px;
-            margin-bottom: 12px;
-            align-items: center;
+            align-items: flex-start;
+            padding: 12px 0;
+            margin: 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+
+        .blog-latest-item:last-child {
+            border-bottom: 0;
+            padding-bottom: 14px;
         }
 
         .blog-latest-item img {
-            width: 60px;
-            height: 60px;
+            width: 46px;
+            height: 58px;
             object-fit: cover;
-            border-radius: 8px;
+            border-radius: 4px;
             flex-shrink: 0;
         }
 
         .blog-latest-item .latest-info a {
-            font-size: 0.85rem;
-            font-weight: 500;
-            color: #1f2937;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #1d1d1b;
             text-decoration: none;
-            line-height: 1.3;
-            display: block;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
 
         .blog-latest-item .latest-info a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .blog-latest-item .latest-info span {
-            font-size: 0.75rem;
-            color: #9ca3af;
+            display: block;
+            margin-top: 5px;
+            font-size: 0.66rem;
+            color: #9aa0a6;
         }
 
         .blog-pagination .pagination {
@@ -341,9 +421,6 @@
             color: #d1d5db;
         }
 
-        body.dark-only .blog-hero {
-            background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
-        }
     </style>
 
     <!-- Loader -->
@@ -364,17 +441,16 @@
             <x-sidebar />
 
             <div class="page-body">
-                <br>
-
                 <!-- Hero Banner -->
-                <div class="blog-hero" data-aos="fade-in">
-                    <div class="container">
-                        <h1>Blog CPA Academy</h1>
-                        <p>Artículos, noticias y recursos para tu formación profesional</p>
+                <div class="container-fluid mt-5">
+                    <div class="blog-hero mb-4" data-aos="fade-in">
+                        <h1>Blog de NIIF, Auditoría, Legislación Tributaria y Laboral</h1>
+                        <p>Guías prácticas y novedades normativas para profesionales contables y financieros, escritas
+                            por docentes en ejercicio. Lee hoy lo que tendrás que aplicar mañana.</p>
                     </div>
                 </div>
 
-                <div class="container mt-5">
+                <div class="container">
                     <div class="row g-4">
                         <!-- Columna Principal: Artículos -->
                         <div class="col-lg-8 col-md-8">
@@ -399,13 +475,16 @@
                                                 </p>
                                                 <div class="card-meta">
                                                     <span class="author">
-                                                        @if ($article->author)
-                                                            <i class="fa fa-user me-1"></i>{{ $article->author->name }}
-                                                        @endif
+                                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z" />
+                                                        </svg>
+                                                        CPA Academy
                                                     </span>
-                                                    <span>
-                                                        <i
-                                                            class="fa fa-calendar me-1"></i>{{ \Carbon\Carbon::parse($article->created_at)->format('d M Y') }}
+                                                    <span class="date">
+                                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path d="M7 2h2v2h6V2h2v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3V2Zm13 8H4v10h16V10Z" />
+                                                        </svg>
+                                                        {{ \Carbon\Carbon::parse($article->created_at)->format('d M Y') }}
                                                     </span>
                                                 </div>
                                             </div>
@@ -448,22 +527,32 @@
 
                             <!-- Categorías -->
                             <div class="blog-sidebar-box" data-aos="fade-up">
-                                <h5><i class="fa fa-folder-open me-2"></i>Categorías</h5>
+                                <h5>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2Z" />
+                                    </svg>
+                                    Categorías
+                                </h5>
                                 <style>
                                     details.blog-cat {
-                                        border-bottom: 1px solid #f3f4f6;
+                                        border-bottom: 1px solid #f1f3f5;
+                                    }
+
+                                    details.blog-cat:last-of-type {
+                                        border-bottom: 0;
                                     }
 
                                     details.blog-cat summary {
                                         cursor: pointer;
-                                        padding: 10px 0;
-                                        font-size: 0.9rem;
+                                        padding: 13px 0;
+                                        font-size: 0.85rem;
                                         font-weight: 600;
-                                        color: #1f2937;
+                                        color: #3f4245;
                                         list-style: none;
                                         display: flex;
                                         align-items: center;
                                         justify-content: space-between;
+                                        gap: 10px;
                                     }
 
                                     details.blog-cat summary::-webkit-details-marker {
@@ -471,14 +560,11 @@
                                     }
 
                                     details.blog-cat summary::after {
-                                        content: "\25B6";
-                                        font-size: 0.6rem;
-                                        color: #9ca3af;
-                                        transition: transform 0.2s;
+                                        display: none;
                                     }
 
-                                    details.blog-cat[open] summary::after {
-                                        transform: rotate(90deg);
+                                    details.blog-cat summary>span:first-child {
+                                        flex: 1;
                                     }
 
                                     details.blog-cat .cat-articles {
@@ -535,13 +621,18 @@
                                     }
 
                                     details.blog-cat .cat-badge {
-                                        font-size: 0.7rem;
-                                        min-width: 22px;
-                                        text-align: center;
-                                        background: #e30613;
-                                        color: #fff;
+                                        display: inline-flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        min-width: 20px;
+                                        height: 20px;
+                                        padding: 0 6px;
                                         border-radius: 10px;
-                                        padding: 1px 6px;
+                                        background: #c7121b;
+                                        color: #fff;
+                                        font-size: 0.62rem;
+                                        font-weight: 700;
+                                        line-height: 1;
                                     }
                                 </style>
                                 @foreach ($categories as $category)
@@ -581,7 +672,12 @@
 
                             <!-- Últimos Artículos -->
                             <div class="blog-sidebar-box" data-aos="fade-up" data-aos-delay="100">
-                                <h5><i class="fa fa-clock me-2"></i>Últimos Artículos</h5>
+                                <h5>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5h-2v6l5 3 1-1.7-4-2.3V7Z" />
+                                    </svg>
+                                    Últimos Artículos
+                                </h5>
                                 @foreach ($latest_articles as $latest)
                                     <div class="blog-latest-item">
                                         <a href="{{ route('blog_article_by_url', $latest->url) }}">
