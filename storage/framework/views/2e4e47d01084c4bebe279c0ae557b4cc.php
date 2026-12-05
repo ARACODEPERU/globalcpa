@@ -772,7 +772,10 @@
             ?>
             <script type="application/ld+json">
                 <?php echo json_encode([
-                    '@context' => 'https://schema.org',
+                    '<?php $__contextArgs = [];
+if (context()->has($__contextArgs[0])) :
+if (isset($value)) { $__contextPrevious[] = $value; }
+$value = context()->get($__contextArgs[0]); ?>' => 'https://schema.org',
                     '@type' => 'BreadcrumbList',
                     'itemListElement' => $breadcrumbSchema,
                 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>

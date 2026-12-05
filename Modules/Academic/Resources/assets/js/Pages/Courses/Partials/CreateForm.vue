@@ -10,6 +10,7 @@ import Keypad from '@/Components/Keypad.vue';
 import Swal2 from 'sweetalert2';
 import { ref, watch } from 'vue';
 import ImageCompressorjs from '@/Components/ImageCompressorjs.vue';
+import BaseTextVisibility from './BaseTextVisibility.vue';
 
 const props = defineProps({
     modalities: {
@@ -31,14 +32,29 @@ const props = defineProps({
     P000018: {
         type: Boolean,
         default: false,
+    },
+    // Visibilidad de los textos base en el curso: qué bloques se pueden
+    // configurar y el valor por defecto de cada uno.
+    base_text_settings: {
+        type: Object,
+        default: () => ({}),
     }
 });
+
+// En el alta todo arranca visible; el curso puede apagar cada bloque permitido.
+const baseTextsInitial = Object.fromEntries([
+    ...(props.base_text_settings.blocks ?? []).map((block) => [block.code, block.value !== false]),
+    ...(props.base_text_settings.options ?? []).map((option) => [option.key, option.value !== false]),
+]);
 
 const form = useForm({
     status: true,
     description: null,
     usine: '',
     course_date: null,
+    // Datos de calendario que muestra la ficha de negociacion.
+    course_end_date: null,
+    sessions_count: null,
     category_id: null,
     image: null,
     image_preview: null,
@@ -51,7 +67,9 @@ const form = useForm({
     discount: 0,
     discount_applies: '02',
     auto_certificate: false,
-    round_grades: false
+    round_grades: false,
+    // Visibilidad de los textos base en este curso.
+    base_texts: baseTextsInitial
 });
 
 // image_preview solo alimenta la vista previa local: se enviaba tambien al
@@ -190,6 +208,25 @@ const handleImageCompressed = (file) => {
                 />
                 <InputError :message="form.errors.course_date" class="mt-2" />
             </div>
+            <div class="col-span-6 sm:col-span-3">
+                <InputLabel for="course_end_date" value="Fecha Fin" />
+                <TextInput
+                    id="course_end_date"
+                    v-model="form.course_end_date"
+                    type="date"
+                />
+                <InputError :message="form.errors.course_end_date" class="mt-2" />
+            </div>
+            <div class="col-span-6 sm:col-span-3">
+                <InputLabel for="sessions_count" value="N.° de sesiones en vivo" />
+                <TextInput
+                    id="sessions_count"
+                    v-model="form.sessions_count"
+                    type="number"
+                    min="0"
+                />
+                <InputError :message="form.errors.sessions_count" class="mt-2" />
+            </div>
             <div class="col-span-6 sm:col-span-3 ">
                 <InputLabel for="price" value="Precio *" />
                 <TextInput
@@ -293,6 +330,11 @@ const handleImageCompressed = (file) => {
                     </div>
                 </div>
             </div>
+
+            <BaseTextVisibility
+                v-model="form.base_texts"
+                :settings="base_text_settings"
+            />
         </template>
 
         <template #actions>

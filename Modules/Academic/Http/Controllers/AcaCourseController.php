@@ -23,6 +23,8 @@ use Modules\Academic\Entities\AcaStudentAttendance;
 use Modules\Academic\Entities\AcaStudentParticipation;
 use Modules\Academic\Entities\AcaTeacher;
 use Modules\Academic\Entities\AcaTeacherCourse;
+use Modules\Security\Entities\SecurityBaseText;
+use Modules\Security\Entities\SecurityBaseTextCourse;
 
 class AcaCourseController extends Controller
 {
@@ -141,6 +143,8 @@ class AcaCourseController extends Controller
             'types' => $types,
             'sectors' => $sectors,
             'P000018' => $this->P000018,
+            // Visibilidad de los textos base: en el alta todo arranca visible.
+            'base_text_settings' => SecurityBaseText::courseSettings(),
         ]);
     }
 
@@ -156,11 +160,17 @@ class AcaCourseController extends Controller
             [
                 'description' => 'required',
                 'course_date' => 'required',
+                // Datos de calendario que usa la ficha de negociacion: son opcionales.
+                'course_end_date' => 'nullable|date|after_or_equal:course_date',
+                'sessions_count' => 'nullable|integer|min:0|max:32767',
                 'category_id' => 'required',
                 'image' => 'required',
                 'modality_id' => 'required',
                 'type_description' => 'required',
                 'certificate_title' => $this->certificateDataEnabled() ? 'required' : 'nullable',
+                // Visibilidad de los textos base que el curso eligio (los checks
+                // no pueden bloquear el guardado del curso).
+                'base_texts' => 'nullable|array',
             ]
         );
 
@@ -173,6 +183,8 @@ class AcaCourseController extends Controller
             'course_day' => date('d', $timestamp),
             'course_month' => date('m', $timestamp),
             'course_year' => date('Y', $timestamp),
+            'course_end_date' => $request->filled('course_end_date') ? $request->get('course_end_date') : null,
+            'sessions_count' => $request->filled('sessions_count') ? (int) $request->get('sessions_count') : null,
             'category_id' => $request->get('category_id'),
             'modality_id' => $request->get('modality_id'),
             'type_description' => $request->get('type_description'),
@@ -216,6 +228,10 @@ class AcaCourseController extends Controller
                 $courseNew->save();
             }
         }
+
+        // Visibilidad de los textos base en este curso: solo se guardan las
+        // claves que Textos base permite configurar.
+        SecurityBaseTextCourse::syncFromRequest($courseNew->id, (array) $request->input('base_texts', []));
 
         return redirect()->route('aca_courses_information', $courseNew->id)
             ->with('message', 'Curso creado con éxito, registrar informacion del curso');
@@ -263,6 +279,8 @@ class AcaCourseController extends Controller
             'types' => $types,
             'sectors' => $sectors,
             'P000018' => $this->P000018,
+            // Visibilidad de los textos base guardada para este curso.
+            'base_text_settings' => SecurityBaseText::courseSettings((int) $id),
         ]);
     }
 
@@ -281,10 +299,16 @@ class AcaCourseController extends Controller
             [
                 'description' => 'required',
                 'course_date' => 'required',
+                // Datos de calendario que usa la ficha de negociacion: son opcionales.
+                'course_end_date' => 'nullable|date|after_or_equal:course_date',
+                'sessions_count' => 'nullable|integer|min:0|max:32767',
                 'category_id' => 'required',
                 'modality_id' => 'required',
                 'type_description' => 'required',
                 'certificate_title' => $this->certificateDataEnabled() ? 'required' : 'nullable',
+                // Visibilidad de los textos base que el curso eligio (los checks
+                // no pueden bloquear el guardado del curso).
+                'base_texts' => 'nullable|array',
             ]
         );
 
@@ -298,6 +322,8 @@ class AcaCourseController extends Controller
         $course->course_day = date('d', $timestamp);
         $course->course_month = date('m', $timestamp);
         $course->course_year = date('Y', $timestamp);
+        $course->course_end_date = $request->filled('course_end_date') ? $request->get('course_end_date') : null;
+        $course->sessions_count = $request->filled('sessions_count') ? (int) $request->get('sessions_count') : null;
         $course->category_id = $request->get('category_id');
         $course->modality_id = $request->get('modality_id');
         $course->type_description = $request->get('type_description');
@@ -339,6 +365,10 @@ class AcaCourseController extends Controller
         }
 
         $course->save();
+
+        // Visibilidad de los textos base en este curso: solo se guardan las
+        // claves que Textos base permite configurar.
+        SecurityBaseTextCourse::syncFromRequest($course->id, (array) $request->input('base_texts', []));
     }
 
     /**

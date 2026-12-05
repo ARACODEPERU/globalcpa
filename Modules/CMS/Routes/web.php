@@ -24,6 +24,7 @@ use Modules\CMS\Http\Controllers\CmsTestimonyController;
 use Modules\CMS\Http\Controllers\OneFreeCourseController;
 use Modules\CMS\Http\Controllers\OneFreeCoursePublicController;
 use Modules\CMS\Http\Controllers\CmsContactMessageController;
+use Modules\CMS\Http\Controllers\CmsLegalDocumentController;
 use Modules\CMS\Http\Controllers\CmsBlogSubscribersController;
 
 Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('cms')->group(function () {
@@ -94,6 +95,26 @@ Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('cms')->gro
     Route::middleware(['permission:cms_testimonios_editar'])->post('testimonies/ia/correct', [CmsTestimonyController::class, 'correctWithIa'])->name('cms_testimonies_ia_correct');
     Route::middleware(['permission:cms_testimonios_editar'])->post('testimonies/admin-update', [CmsTestimonyController::class, 'adminUpdate'])->name('cms_testimonies_admin_update');
 
+    // Documentos legales del sitio: Términos y Condiciones, Política de
+    // Devoluciones, Reembolsos y Transferencias, y Política de Privacidad.
+    // Cada tipo guarda sus propias versiones y solo una puede estar vigente.
+    Route::middleware(['permission:cms_documentos_legales'])
+        ->get('legal-documents', [CmsLegalDocumentController::class, 'index'])->name('cms_legal_documents_list');
+    Route::middleware(['permission:cms_documentos_legales_nuevo'])
+        ->get('legal-documents/create', [CmsLegalDocumentController::class, 'create'])->name('cms_legal_documents_create');
+    Route::middleware(['permission:cms_documentos_legales_nuevo'])
+        ->post('legal-documents/store', [CmsLegalDocumentController::class, 'store'])->name('cms_legal_documents_store');
+    Route::middleware(['permission:cms_documentos_legales_editar'])
+        ->get('legal-documents/edit/{id}', [CmsLegalDocumentController::class, 'edit'])->name('cms_legal_documents_edit');
+    Route::middleware(['permission:cms_documentos_legales_editar'])
+        ->put('legal-documents/update/{id}', [CmsLegalDocumentController::class, 'update'])->name('cms_legal_documents_update');
+    Route::middleware(['permission:cms_documentos_legales_publicar'])
+        ->post('legal-documents/activate/{id}', [CmsLegalDocumentController::class, 'activate'])->name('cms_legal_documents_activate');
+    Route::middleware(['permission:cms_documentos_legales_nuevo'])
+        ->post('legal-documents/duplicate/{id}', [CmsLegalDocumentController::class, 'duplicate'])->name('cms_legal_documents_duplicate');
+    Route::middleware(['permission:cms_documentos_legales_eliminar'])
+        ->delete('legal-documents/destroy/{id}', [CmsLegalDocumentController::class, 'destroy'])->name('cms_legal_documents_destroy');
+
     Route::middleware(['permission:cms_publicidad'])->get('advertising', [CmsAdvertisingController::class, 'index'])->name('cms_advertising_list');
     Route::middleware(['permission:cms_publicidad'])->get('advertising/create', [CmsAdvertisingController::class, 'create'])->name('cms_advertising_create');
 
@@ -106,7 +127,7 @@ Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('cms')->gro
 
     // Vista previa del landing publico: mismo diseno, sin guardar formularios.
     Route::middleware(['permission:cms_landing_curso_gratis'])
-        ->get('one/free/course/{menu_id}/preview', [\App\Http\Controllers\WebPageController::class, 'freeCourseLandingPreview'])
+        ->get('one/free/course/{menu_id}/preview', [OneFreeCoursePublicController::class, 'preview'])
         ->name('cms_landing_course_free_preview');
 
     // Enlaces UTM del landing y atribucion de los leads del formulario.
@@ -158,10 +179,3 @@ Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('cms')->gro
 
 
 Route::post('subscriber', 'CmsSubscriberController@store')->name('subscriber_public');
-
-// Landing publica de cursos gratis: es la misma vista publica del sitio
-// (WebPageController@landing). El panel de CMS genera con este nombre el enlace
-// publico y los enlaces UTM del landing de /cms/one/free/course/{menu_id}.
-Route::get('/landing/{menu_id}', [\App\Http\Controllers\WebPageController::class, 'landing'])
-    ->middleware('throttle:60,1')
-    ->name('cms_free_course_landing');

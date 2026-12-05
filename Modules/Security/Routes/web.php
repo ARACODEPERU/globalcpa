@@ -3,6 +3,7 @@
 use App\Http\Controllers\PersonController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Modules\Security\Http\Controllers\BaseTextController;
 use Modules\Security\Http\Controllers\ErrorLogController;
 use Modules\Security\Http\Controllers\PermissionController;
 use Modules\Security\Http\Controllers\RolesController;
@@ -76,6 +77,25 @@ Route::middleware(['auth','user_activity_log'])->prefix('security')->group(funct
         Route::get('/', [ErrorLogController::class, 'index'])->name('security_errors');
         Route::get('data', [ErrorLogController::class, 'data'])->name('security_errors_data');
         Route::get('{id}', [ErrorLogController::class, 'show'])->whereNumber('id')->name('security_errors_show');
+    });
+
+    /*
+    |----------------------------------------------------------------------
+    | Textos base (Configuraciones)
+    |----------------------------------------------------------------------
+    | Bloques A a F que usan las pantallas comerciales (landings, ficha de
+    | negociacion y carrito). Cada bloque se guarda por separado; un texto
+    | vacio deja el bloque oculto en la pantalla que lo usa.
+    */
+    Route::middleware('permission:conf_textos')->prefix('textos')->group(function () {
+        Route::get('/', [BaseTextController::class, 'index'])->name('security_base_texts');
+        Route::put('{code}', [BaseTextController::class, 'update'])
+            ->where('code', '[A-Fa-f]')
+            ->name('security_base_texts_update');
+        // Casillas legales del bloque F: texto, enlace y visibilidad por separado.
+        Route::put('casillas/{key}', [BaseTextController::class, 'updateOption'])
+            ->where('key', '[a-z_]+')
+            ->name('security_base_text_options_update');
     });
 
     Route::middleware('permission:conf_errores_eliminar')->prefix('errors')->group(function () {
