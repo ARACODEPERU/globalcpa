@@ -862,56 +862,102 @@
 
         /* --- CTA final --- */
         .tst-cta {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
-            border-radius: 24px;
-            padding: 55px 40px;
-            color: #ffffff;
             position: relative;
             overflow: hidden;
+            border-radius: 16px;
+            padding: 42px 32px 44px;
+            color: #ffffff;
+            background-color: #232220;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+            background-size: 62px 62px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
         }
 
         .tst-cta::before {
             content: '';
             position: absolute;
-            bottom: -100px;
-            left: -100px;
-            width: 350px;
-            height: 350px;
-            background: radial-gradient(circle, rgba(227, 6, 19, 0.2) 0%, rgba(0, 32, 96, 0) 70%);
+            left: -140px;
+            bottom: -190px;
+            width: 460px;
+            height: 460px;
+            background: radial-gradient(circle, rgba(211, 18, 29, 0.35) 0%, rgba(211, 18, 29, 0) 70%);
             pointer-events: none;
+        }
+
+        .tst-cta-title {
+            position: relative;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .tst-cta-title span {
+            color: #e5242c;
+        }
+
+        .tst-cta-sub {
+            position: relative;
+            margin: 0 auto 22px;
+            max-width: 640px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #b9b6b1;
+        }
+
+        .tst-cta-actions {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .tst-cta .btn-cta-white,
+        .tst-cta .btn-cta-wa {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            border-radius: 50px;
+            border: none;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.25s ease;
         }
 
         .tst-cta .btn-cta-white {
             background: #ffffff;
-            color: #002060;
-            font-weight: 700;
-            padding: 12px 30px;
-            border-radius: 50px;
-            border: none;
-            transition: all 0.3s ease;
+            color: #1d1d1b;
         }
 
         .tst-cta .btn-cta-white:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-            color: #e30613;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            color: #1d1d1b;
         }
 
         .tst-cta .btn-cta-wa {
-            background: #25d366;
+            background: #34c97a;
             color: #ffffff;
-            font-weight: 700;
-            padding: 12px 30px;
-            border-radius: 50px;
-            border: none;
-            transition: all 0.3s ease;
         }
 
         .tst-cta .btn-cta-wa:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(37, 211, 102, 0.35);
-            background: #1fb959;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(52, 201, 122, 0.35);
+            background: #2bb96d;
             color: #ffffff;
+        }
+
+        .tst-cta .btn-cta-white svg,
+        .tst-cta .btn-cta-wa svg {
+            width: 14px;
+            height: 14px;
+            flex: 0 0 auto;
         }
 
         @media (max-width: 767.98px) {
@@ -1345,20 +1391,24 @@
                 <section class="tst-section pt-0">
                     <div class="container">
                         <div class="tst-cta text-center" data-aos="fade-up">
-                            <h2 class="fw-bold text-white mb-3" style="font-size: 2.2rem;">
-                                Tu historia puede ser la <span class="text-warning">próxima</span>
-                            </h2>
-                            <p class="text-white-50 mx-auto mb-4" style="max-width: 640px;">
-                                Miles de profesionales ya transformaron su carrera con CPA Academy.
-                                Empieza hoy el tuyo.
-                            </p>
-                            <div class="d-flex flex-wrap justify-content-center gap-3">
-                                <a href="{{ route('web_courses') }}" class="btn-cta-white text-decoration-none">
-                                    <i class="fa fa-graduation-cap me-2"></i>Ver programas
+                            <h2 class="tst-cta-title">Tu historia puede ser la <span>próxima</span></h2>
+                            <p class="tst-cta-sub">Más de 1.000 profesionales ya transformaron su carrera con CPA
+                                Academy. Empieza hoy la tuya.</p>
+                            <div class="tst-cta-actions">
+                                <a href="{{ route('web_courses') }}" class="btn-cta-white">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path>
+                                        <path d="M8 7h7"></path>
+                                    </svg>
+                                    Ver programas
                                 </a>
-                                <a href="https://wa.link/3aaore" target="_blank"
-                                    class="btn-cta-wa text-decoration-none">
-                                    <i class="fa-brands fa-whatsapp me-2"></i>Hablar con un experto
+                                <a href="https://wa.link/3aaore" target="_blank" class="btn-cta-wa">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.4 8.7 8.7 0 0 1-3.7-.8L3 21l1.9-5.4a8.3 8.3 0 0 1-.9-3.9A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"></path>
+                                    </svg>
+                                    Hablar con un asesor
                                 </a>
                             </div>
                         </div>

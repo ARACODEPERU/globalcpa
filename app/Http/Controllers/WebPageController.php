@@ -395,7 +395,7 @@ class WebPageController extends Controller
             'photo' => $testimony->image ? asset('storage/' . $testimony->image) : null,
             'cover' => $cover,
             'video' => $this->cleanIframe($testimony->video),
-            'avatar' => 'https://ui-avatars.com/api/?name=' . urlencode($author) . '&size=140&rounded=true&background=002060&color=ffffff&bold=true',
+            'avatar' => 'https://ui-avatars.com/api/?name=' . urlencode($author) . '&size=140&rounded=true&background=1d1d1b&color=ffffff&bold=true',
             'date' => optional($testimony->created_at)->format('d/m/Y'),
             'created_at_iso' => optional($testimony->created_at)->toIso8601String(),
         ];
