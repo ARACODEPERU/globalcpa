@@ -1,20 +1,34 @@
 
 <div>    
-    <section style="padding: 10px 0px;">
-        <div class="container-fluid">
-            <div class="page-title">
-                <div class="row">
-                    <div class="col-sm-3 pe-0">
-                    </div>
-                    <div class="col-sm-6 ps-0">
-                        <h1 class="ara_title">Te enseñan quienes resolvieron esta semana el caso que tú enfrentarás mañana</h1>
-                    </div>
-                    <div class="col-sm-3 pe-0">
-                    </div>
-                </div>
-            </div>
+    <section class="teachers-head">
+        <div class="container">
+            <h1 class="ara_title">Te enseñan quienes resolvieron esta semana el caso que tú enfrentarás mañana</h1>
         </div>
     </section>
+
+    <style>
+        .teachers-head {
+            padding: 10px 0 0;
+        }
+        .teachers-head .ara_title {
+            max-width: 940px;
+            margin: 0 auto;
+            padding: 0 0 25px;
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1.25;
+            letter-spacing: -0.01em;
+            color: inherit;
+            text-align: center;
+        }
+        @media (max-width: 767.98px) {
+            .teachers-head .ara_title {
+                font-size: 23px;
+                line-height: 1.3;
+                padding: 0 6px 20px;
+            }
+        }
+    </style>
 
     <!-- Propuesta de Diseño Moderno Opción 3 -->
     <style>
