@@ -22,7 +22,7 @@
                ========================================= */
 
         .text-navy-custom {
-            color: #002060 !important;
+            color: #1d1d1b !important;
         }
 
         :is(.dark, .dark-only) .text-navy-custom {
@@ -59,57 +59,136 @@
             background-color: #111827;
         }
 
-        /* --- Hero --- */
+        /* --- Hero (mismo estilo que /por-que-cpa-academy) --- */
         .tst-hero {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
-            border-radius: 20px;
-            border: 0;
-            overflow: hidden;
             position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            background-color: #c7121b;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+            background-size: 62px 62px;
+            color: #ffffff;
+            padding: 32px 40px 40px;
         }
 
-        .tst-hero::after {
-            content: '';
-            position: absolute;
-            top: -80px;
-            right: -80px;
-            width: 300px;
-            height: 300px;
-            background: radial-gradient(circle, rgba(227, 6, 19, 0.25) 0%, rgba(0, 32, 96, 0) 70%);
-            pointer-events: none;
+        .tst-hero-crumb {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.2;
         }
 
-        .tst-hero-tag {
+        .tst-hero-crumb a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .tst-hero-crumb a:hover {
+            color: #ffffff;
+        }
+
+        .tst-hero-crumb svg {
+            width: 11px;
+            height: 11px;
+            fill: currentColor;
+            flex: 0 0 auto;
+        }
+
+        .tst-hero-crumb .tst-hero-sep {
+            color: rgba(255, 255, 255, 0.75);
+            font-weight: 600;
+        }
+
+        .tst-hero-title {
+            margin: 22px 0 16px;
+            max-width: 520px;
+            font-size: clamp(1.85rem, 4.4vw, 3.25rem);
+            font-weight: 700;
+            line-height: 1.06;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+        }
+
+        .tst-hero-title span {
+            display: block;
+            color: #1d1d1b;
+        }
+
+        .tst-hero-text {
+            margin: 0 0 28px;
+            max-width: 520px;
+            font-size: 13.5px;
+            line-height: 1.65;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .tst-hero-pills {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tst-hero-pill {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 8px 16px;
-            border-radius: 50px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 7px 14px;
+            border-radius: 9px;
+            background: rgba(0, 0, 0, 0.16);
             color: #ffffff;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .tst-hero-pill svg {
+            width: 13px;
+            height: 13px;
+            fill: currentColor;
+            flex: 0 0 auto;
+        }
+
+        @media (max-width: 767.98px) {
+            .tst-hero {
+                padding: 24px 22px 28px;
+            }
+
+            .tst-hero-title {
+                margin: 16px 0 12px;
+            }
+
+            .tst-hero-text {
+                margin-bottom: 22px;
+            }
         }
 
         /* --- Franja de estadísticas --- */
         .tst-stats-band {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
-            border-radius: 24px;
-            padding: 45px 30px;
+            background: #1d1d1b;
+            border-radius: 16px;
+            padding: 22px;
             position: relative;
             overflow: hidden;
         }
 
-        .tst-stats-band::before {
-            content: '';
-            position: absolute;
-            bottom: -100px;
-            right: -100px;
-            width: 350px;
-            height: 350px;
-            background: radial-gradient(circle, rgba(227, 6, 19, 0.2) 0%, rgba(0, 32, 96, 0) 70%);
-            pointer-events: none;
+        .tst-stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 10px 10px 22px;
         }
 
         .tst-stat {
@@ -117,55 +196,156 @@
             color: #ffffff;
         }
 
-        .tst-stat i {
-            font-size: 28px;
-            color: #ffc107;
-            margin-bottom: 10px;
+        .tst-stat svg {
+            width: 20px;
+            height: 20px;
+            fill: #f0b429;
             display: block;
+            margin: 0 auto 8px;
         }
 
         .tst-stat strong {
             display: block;
-            font-size: 2.2rem;
+            font-size: 1.7rem;
             font-weight: 800;
             line-height: 1.1;
+            color: #ffffff;
         }
 
         .tst-stat span {
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.75);
+            font-size: 11px;
+            color: #b9b6b1;
             font-weight: 600;
+        }
+
+        .tst-band-cta {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #2a2927;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .tst-band-cta::before {
+            content: '';
+            position: absolute;
+            left: -60px;
+            bottom: -110px;
+            width: 340px;
+            height: 230px;
+            background: radial-gradient(closest-side, rgba(199, 18, 27, 0.6), rgba(199, 18, 27, 0));
+            pointer-events: none;
+        }
+
+        .tst-band-btn {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            color: #1d1d1b;
+            border-radius: 22px;
+            padding: 9px 20px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
+        }
+
+        .tst-band-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+            flex: 0 0 auto;
+        }
+
+        .tst-band-btn:hover {
+            background: #f2f2f2;
+            color: #1d1d1b;
         }
 
         /* --- Testimonio destacado --- */
         .tst-featured {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
-            border-radius: 24px;
-            padding: 50px 45px;
-            color: #ffffff;
             position: relative;
             overflow: hidden;
+            border-radius: 16px;
+            padding: 26px 34px 30px;
+            color: #ffffff;
+            background-color: #1d1d1b;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+            background-size: 62px 62px;
         }
 
         .tst-featured::before {
             content: '\201C';
             position: absolute;
-            top: -30px;
-            left: 15px;
-            font-size: 14rem;
+            top: -8px;
+            left: 16px;
+            font-size: 5.5rem;
             font-weight: 800;
-            color: rgba(255, 255, 255, 0.07);
+            color: rgba(255, 255, 255, 0.18);
             font-family: Georgia, serif;
             line-height: 1;
             pointer-events: none;
         }
 
+        .tst-featured::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 32%;
+            height: 100%;
+            background: #d3121d;
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+            pointer-events: none;
+        }
+
+        .tst-featured-inner {
+            position: relative;
+            z-index: 1;
+            max-width: 660px;
+            padding-left: 14px;
+        }
+
+        .tst-featured-program {
+            margin: 30px 0 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.55;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .tst-featured-stars {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 16px;
+            color: #e5242c;
+        }
+
+        .tst-featured-stars svg {
+            width: 11px;
+            height: 11px;
+            fill: currentColor;
+        }
+
+        .tst-featured-stars svg.is-off {
+            fill: rgba(255, 255, 255, 0.2);
+        }
+
         .tst-featured blockquote {
-            font-size: 1.35rem;
-            line-height: 1.7;
+            font-size: 13.5px;
+            line-height: 1.95;
             font-weight: 500;
             font-style: italic;
-            margin-bottom: 25px;
+            margin-bottom: 22px;
             position: relative;
             z-index: 1;
             /* Reset del estilo de blockquote del tema */
@@ -176,40 +356,31 @@
             color: #ffffff;
         }
 
+        .tst-featured-author {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
         .tst-featured-avatar {
-            width: 70px;
-            height: 70px;
+            width: 44px;
+            height: 44px;
             border-radius: 50%;
             object-fit: cover;
-            border: 3px solid #ffc107;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            flex: 0 0 auto;
         }
 
         .tst-featured-name {
             font-weight: 700;
-            font-size: 1.1rem;
+            font-size: 12.5px;
             margin-bottom: 2px;
+            color: #ffffff;
         }
 
         .tst-featured-role {
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.7);
-        }
-
-        .tst-featured-stars {
-            color: #ffc107;
-            font-size: 1rem;
-        }
-
-        .tst-featured-program {
-            font-size: 1.05rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: #ffc107;
-            margin-bottom: 12px;
-            position: relative;
-            z-index: 1;
+            font-size: 11px;
+            color: #a8a5a0;
         }
 
         /* --- Muro de testimonios --- */
@@ -286,7 +457,7 @@
             font-size: 1.02rem;
             font-weight: 800;
             line-height: 1.35;
-            color: #002060;
+            color: #1d1d1b;
             margin-bottom: 14px;
         }
 
@@ -298,7 +469,7 @@
             font-weight: 700;
             font-size: 0.82rem;
             line-height: 1.3;
-            color: #002060;
+            color: #1d1d1b;
             margin-bottom: 8px;
         }
 
@@ -609,31 +780,63 @@
             background-color: #1d273a !important;
         }
 
+        /* --- Cabecera del muro --- */
+        .tst-wall-title {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #1d1d1b;
+            margin-bottom: 6px;
+        }
+
+        .tst-wall-sub {
+            margin: 0;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #8a8a8a;
+        }
+
         /* --- Filtros --- */
         .tst-filter-chip {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 7px 16px;
+            padding: 8px 18px;
             border-radius: 50px;
-            border: 1px solid rgba(128, 128, 128, 0.3);
+            border: 1px solid #e4e4e4;
             background: #ffffff;
-            color: #4b5563;
-            font-size: 0.85rem;
-            font-weight: 600;
+            color: #6f6f6f;
+            font-size: 12px;
+            font-weight: 700;
             text-decoration: none;
             transition: all 0.25s ease;
         }
 
         .tst-filter-chip:hover {
-            border-color: #002060;
-            color: #002060;
+            border-color: #d3121d;
+            color: #d3121d;
         }
 
         .tst-filter-chip.is-active {
-            background: #002060;
-            border-color: #002060;
+            background: #d3121d;
+            border-color: #d3121d;
             color: #ffffff;
+            box-shadow: 0 6px 16px rgba(211, 18, 29, 0.35);
+        }
+
+        .tst-filter-chip.is-active:hover {
+            color: #ffffff;
+        }
+
+        .tst-course-select {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 12.5px;
+            color: #8a8a8a;
+            background-color: #ffffff;
+            border: 1px solid #e4e4e4;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
         }
 
         :is(.dark, .dark-only) .tst-filter-chip {
@@ -721,15 +924,27 @@
             }
 
             .tst-featured {
-                padding: 35px 25px;
+                padding: 22px 20px 26px;
+            }
+
+            .tst-featured::after {
+                width: 45%;
+            }
+
+            .tst-featured-inner {
+                padding-left: 0;
+            }
+
+            .tst-featured-program {
+                margin-top: 26px;
             }
 
             .tst-featured blockquote {
-                font-size: 1.1rem;
+                font-size: 12.5px;
             }
 
             .tst-stat strong {
-                font-size: 1.7rem;
+                font-size: 1.5rem;
             }
         }
     </style>
@@ -756,49 +971,35 @@
                 {{-- 1. HERO --}}
                 {{-- ============================================ --}}
                 <div class="container-fluid mt-5">
-                    <div class="card tst-hero shadow mb-4" data-aos="fade-in">
-                        <div class="card-body p-4 p-lg-5 position-relative">
-                            <div class="row align-items-center">
-                                <div class="col-lg-8">
-                                    <nav aria-label="breadcrumb" class="mb-3">
-                                        <ol class="breadcrumb mb-0">
-                                            <li class="breadcrumb-item">
-                                                <a href="{{ route('index_main') }}"
-                                                    class="text-white-50 text-decoration-none text-uppercase small fw-bold"
-                                                    style="letter-spacing: 1px;">
-                                                    <i class="fa fa-home me-1"></i> Inicio
-                                                </a>
-                                            </li>
-                                            <li class="breadcrumb-item active text-white text-uppercase small fw-bold"
-                                                style="letter-spacing: 1px;" aria-current="page">
-                                                Testimonios
-                                            </li>
-                                        </ol>
-                                    </nav>
+                    <div class="tst-hero mb-4" data-aos="fade-in">
+                        <nav class="tst-hero-crumb" aria-label="breadcrumb">
+                            <a href="{{ route('index_main') }}">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v9h6v-6h2v6h6v-9h3L12 3Z"/></svg>
+                                Inicio
+                            </a>
+                            <span class="tst-hero-sep" aria-hidden="true">/</span>
+                            <span aria-current="page">Testimonios</span>
+                        </nav>
 
-                                    <h1 class="display-4 fw-bold text-white mb-3">
-                                        Historias que <span class="text-warning">inspiran</span>
-                                    </h1>
-                                    <p class="lead text-white-50 mb-4" style="max-width: 620px; line-height: 1.6;">
-                                        Profesionales de Latinoamérica transformaron su carrera con CPA Academy.
-                                        Estos son sus relatos, en sus propias palabras.
-                                    </p>
+                        <h1 class="tst-hero-title">
+                            Resultados que
+                            <span>se notan</span>
+                        </h1>
 
-                                    <div class="d-flex flex-wrap gap-3">
-                                        <span class="tst-hero-tag">
-                                            <i class="fa fa-star text-warning"></i>
-                                            {{ $stats['total'] }} testimonios
-                                        </span>
-                                        {{-- <span class="tst-hero-tag">
-                                            <i class="fa fa-graduation-cap text-warning"></i>
-                                            {{ $stats['courses'] }} cursos opinados
-                                        </span> --}}
-                                        <span class="tst-hero-tag">
-                                            <i class="fa fa-globe text-warning"></i> +10 países de LATAM
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+                        <p class="tst-hero-text">
+                            Ascensos, exámenes de ACCA aprobados y equipos que cerraron sin observaciones.
+                            Lo cuentan nuestros egresados, con nombre y cargo.
+                        </p>
+
+                        <div class="tst-hero-pills">
+                            <span class="tst-hero-pill">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.6-4-4 1.5-1.5 2.5 2.5 5.1-5.1 1.5 1.5-6.6 6.6Z"/></svg>
+                                {{ $stats['total'] }} testimonios
+                            </span>
+                            <span class="tst-hero-pill">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 9h-3a15.6 15.6 0 0 0-1.2-5.1A8 8 0 0 1 18.9 11ZM12 4.1c.8 1.1 1.7 3.1 1.9 6.9h-3.8c.2-3.8 1.1-5.8 1.9-6.9ZM4.3 13h3a15.6 15.6 0 0 0 1.2 5.1A8 8 0 0 1 4.3 13Zm3-2h-3a8 8 0 0 1 4.2-5.1A15.6 15.6 0 0 0 7.3 11ZM12 19.9c-.8-1.1-1.7-3.1-1.9-6.9h3.8c-.2 3.8-1.1 5.8-1.9 6.9Zm2.7-.8A15.6 15.6 0 0 0 15.9 13h3a8 8 0 0 1-4.2 6.1Z"/></svg>
+                                +10 países de LATAM
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -809,36 +1010,28 @@
                 <section class="tst-section pt-0">
                     <div class="container">
                         <div class="tst-stats-band shadow" data-aos="fade-up">
-                            <div class="row  g-4 position-relative">
-                                <div class="col-4 tst-stat">
-                                    <i class="fa fa-thumbs-up"></i>
-                                    <strong>{{ $stats['recommend'] }}%</strong>
-                                    <span>Nos recomiendan</span>
+                            <div class="tst-stats-row">
+                                <div class="tst-stat">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h2V9H2v11Zm20-10.5c0-.8-.7-1.5-1.5-1.5h-5.4l.8-3.9v-.3c0-.3-.1-.6-.3-.8L14.8 2 9.4 7.6c-.3.3-.4.6-.4 1V18c0 .8.7 1.5 1.5 1.5h6.8c.6 0 1.1-.4 1.3-1l2.3-5.5c.1-.2.1-.4.1-.5v-3Z"/></svg>
+                                    <strong>+1,000</strong>
+                                    <span>Profesionales formados</span>
                                 </div>
-                                <div class="col-4 tst-stat">
-                                    <i class="fa fa-comments"></i>
-                                    <strong>{{ number_format($stats['total']) }}</strong>
-                                    <span>Testimonios publicados</span>
+                                <div class="tst-stat">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Zm-2 14H8v-2h8v2Zm0-4H8v-2h8v2Zm0-4H8V6h8v2Z"/></svg>
+                                    <strong>+50</strong>
+                                    <span>Programas de especialización</span>
                                 </div>
-                                <div class="col-4 tst-stat">
-                                    <i class="fa fa-star"></i>
-                                    <strong>{{ $stats['average'] ?: '—' }}/5</strong>
-                                    <span>Puntuación promedio</span>
+                                <div class="tst-stat">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2Z"/></svg>
+                                    <strong>+10</strong>
+                                    <span>Países de LATAM</span>
                                 </div>
-                                {{-- <div class="col tst-stat">
-                                    <i class="fa fa-briefcase"></i>
-                                    <strong>{{ number_format($stats['courses']) }}</strong>
-                                    <span>Cursos con opiniones</span>
-                                </div> --}}
                             </div>
-                            <div class="row">
-                                <div class="tst-cta text-center" data-aos="fade-up">
-                                    <div class="d-flex flex-wrap justify-content-center gap-3">
-                                        <a href="{{ route('web_courses') }}" class="btn-cta-white text-decoration-none">
-                                            <i class="fa fa-graduation-cap me-2"></i>Ver programas
-                                        </a>
-                                    </div>
-                                </div>
+                            <div class="tst-band-cta">
+                                <a href="{{ route('web_courses') }}" class="tst-band-btn">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3Zm-7 9.2V17c0 2 3.1 3.5 7 3.5s7-1.5 7-3.5v-4.8l-7 3.8-7-3.8Z"/></svg>
+                                    Ver programas
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -851,22 +1044,23 @@
                     <section class="tst-section pt-0">
                         <div class="container">
                             <div class="tst-featured shadow" data-aos="zoom-in">
-                                <div class="row align-items-center position-relative">
-                                    <div class="col-lg-9">
+                                <div class="tst-featured-inner">
                                         @if ($featured['program'])
                                             <p class="tst-featured-program">
                                                 {{ \Illuminate\Support\Str::limit($featured['program'], 90) }}
                                             </p>
                                         @endif
-                                        <div class="tst-featured-stars mb-3">
+                                        <div class="tst-featured-stars" role="img"
+                                            aria-label="Calificación: {{ $featured['rating'] }} de 5">
                                             @for ($i = 1; $i <= 5; $i++)
-                                                <i class="fa fa-star{{ $i <= $featured['rating'] ? '' : '-o' }}"></i>
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"
+                                                    class="{{ $i <= $featured['rating'] ? '' : 'is-off' }}"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2Z"/></svg>
                                             @endfor
                                         </div>
                                         <blockquote>
                                             "{{ $featured['quote'] }}"
                                         </blockquote>
-                                        <div class="d-flex align-items-center gap-3">
+                                        <div class="tst-featured-author">
                                             <img decoding="async" src="{{ $featured['photo'] ?: $featured['avatar'] }}"
                                                 alt="{{ $featured['author'] }}" class="tst-featured-avatar">
                                             <div>
@@ -887,10 +1081,6 @@
                                                 </button>
                                             </div>
                                         @endif
-                                    </div>
-                                    <div class="col-lg-3 text-center d-none d-lg-block">
-                                        <i class="fa fa-quote-right" style="font-size: 7rem; opacity: 0.15;"></i>
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -902,17 +1092,10 @@
                 {{-- ============================================ --}}
                 <section class="tst-section tst-section-alt">
                     <div class="container">
-                        <div class="text-center mb-4" data-aos="fade-up">
-                            <h2 class="fw-bold text-navy-custom">Lo que dicen nuestros egresados</h2>
-                            <p class="text-muted-custom mx-auto" style="max-width: 700px;">
-                                @if ($total > 0)
-                                    {{ number_format($total) }}
-                                    {{ \Illuminate\Support\Str::plural('testimonio', $total) }} de profesionales que
-                                    confiaron en CPA Academy para dar el siguiente paso.
-                                @else
-                                    Muy pronto verás aquí las opiniones de nuestros egresados.
-                                @endif
-                            </p>
+                        <div class="tst-wall-head text-center mb-4" data-aos="fade-up">
+                            <h2 class="tst-wall-title">Egresados que ya aplican lo aprendido</h2>
+                            <p class="tst-wall-sub">Lee sus historias e imagina dónde podrías estar tú dentro de seis
+                                meses.</p>
                         </div>
 
                         @if ($categoryOptions->count() > 0)
@@ -931,11 +1114,11 @@
 
                             @if ($courseOptions->count() > 0)
                                 <form method="GET" action="{{ route('web_testimonials') }}"
-                                    class="d-flex justify-content-center mb-4" data-aos="fade-up">
+                                    class="mb-4" data-aos="fade-up">
                                     @if ($filters['categoria'])
                                         <input type="hidden" name="categoria" value="{{ $filters['categoria'] }}">
                                     @endif
-                                    <select name="curso" class="form-select w-auto" onchange="this.form.submit()">
+                                    <select name="curso" class="form-select tst-course-select" onchange="this.form.submit()">
                                         <option value="">Todos los cursos</option>
                                         @foreach ($courseOptions as $option)
                                             @if ($option->slug)

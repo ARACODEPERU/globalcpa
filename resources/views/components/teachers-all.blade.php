@@ -39,9 +39,8 @@
             height: 160px;
             border-radius: 50%;
             padding: 7px;
-            /* Espacio para el borde degradado */
-            background: linear-gradient(45deg,  #1f2f3e 0%, #000000 100%);
-            /* Degradado */
+            /* Anillo negro del avatar */
+            background: #141414;
             box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
             transition: all 0.4s ease;
         }
@@ -63,15 +62,14 @@
         .teacher-name-opt3 {
             font-size: 1.3rem;
             font-weight: 700;
-            color: #2c3e50;
+            color: #1d1d1b;
             margin-top: 10px;
             margin-bottom: 8px;
         }
 
         .teacher-role-opt3 {
             font-size: 0.8rem;
-            color: #e30613;
-            /* color: #575656; */
+            color: #1d1d1b;
             font-weight: 400;
             text-transform: uppercase;
             letter-spacing: 0.1px;
