@@ -31,7 +31,7 @@
            ========================================= */
 
         /* Texto navy institucional (compatible modo oscuro) */
-        .text-navy-custom { color: #002060 !important; }
+        .text-navy-custom { color: #1d1d1b !important; }
         :is(.dark, .dark-only) .text-navy-custom { color: #f6f7fb !important; }
 
         .text-muted-custom { color: #6b7280; }
@@ -56,35 +56,106 @@
             background-color: #111827;
         }
 
-        /* --- Hero --- */
+        /* --- Hero (banda roja con grilla) --- */
         .nos-hero {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
-            border-radius: 20px;
-            border: 0;
-            overflow: hidden;
             position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            border: 0;
+            background-color: #c7121b;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+            background-size: 62px 62px;
+            color: #ffffff;
+            padding: 26px 40px 30px;
         }
-        .nos-hero::after {
-            content: '';
-            position: absolute;
-            top: -80px;
-            right: -80px;
-            width: 300px;
-            height: 300px;
-            background: radial-gradient(circle, rgba(227, 6, 19, 0.25) 0%, rgba(0, 32, 96, 0) 70%);
-            pointer-events: none;
+        .nos-hero-grid {
+            display: flex;
+            align-items: center;
+            gap: 32px;
         }
-        .nos-hero-tag {
+        .nos-hero-copy {
+            flex: 1 1 auto;
+        }
+        .nos-hero-crumb {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.2;
+        }
+        .nos-hero-crumb a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: inherit;
+            text-decoration: none;
+        }
+        .nos-hero-crumb a:hover { color: #ffffff; }
+        .nos-hero-crumb svg { width: 11px; height: 11px; fill: currentColor; flex: 0 0 auto; }
+        .nos-hero-crumb .nos-hero-sep { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
+        .nos-hero-title {
+            margin: 16px 0 14px;
+            max-width: 470px;
+            font-size: clamp(1.9rem, 4.1vw, 3.1rem);
+            font-weight: 700;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+        }
+        .nos-hero-title span { color: #1d1d1b; }
+        .nos-hero-text {
+            margin: 0;
+            max-width: 480px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.96);
+        }
+        .nos-hero-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+            max-width: 520px;
+        }
+        .nos-hero-badge {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 8px 16px;
+            padding: 8px 14px;
             border-radius: 50px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #ffffff;
-            font-size: 14px;
-            font-weight: 600;
+            background: rgba(60, 0, 4, 0.28);
+            color: #ffecec;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            line-height: 1.2;
+        }
+        .nos-hero-badge svg { width: 14px; height: 14px; fill: currentColor; opacity: 0.85; flex: 0 0 auto; }
+        .nos-hero-logo {
+            flex: 0 0 300px;
+            max-width: 300px;
+            text-align: center;
+        }
+        .nos-hero-logo img {
+            max-width: 100%;
+            height: auto;
+            opacity: 0.97;
+        }
+        @media (max-width: 991.98px) {
+            .nos-hero-grid { display: block; }
+            .nos-hero-logo { display: none; }
+        }
+        @media (max-width: 767.98px) {
+            .nos-hero { padding: 22px 22px 26px; }
+            .nos-hero-title { font-size: 1.85rem; }
         }
 
         /* --- Quiénes somos: tarjeta flotante de datos --- */
@@ -172,17 +243,24 @@
             margin-bottom: 0;
         }
 
-        /* --- CPA en números --- */
+                /* --- CPA Academy en cifras --- */
         .nos-counter {
             text-align: center;
-            padding: 25px 10px;
-            border-radius: 18px;
+            padding: 22px 12px 20px;
+            border-radius: 14px;
             height: 100%;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
         }
-        .nos-counter i {
-            font-size: 30px;
+        .nos-counter svg {
+            width: 30px;
+            height: 30px;
             margin-bottom: 12px;
-            display: block;
+            display: inline-block;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
         .nos-counter strong {
             display: block;
@@ -191,11 +269,13 @@
             line-height: 1.1;
         }
         .nos-counter span {
+            display: block;
             font-size: 0.9rem;
             font-weight: 600;
         }
-        .nos-counter.red { color: #e30613; }
-        .nos-counter.navy { color: #002060; }
+
+        .nos-counter.red { color: #c7121b; }
+        .nos-counter.navy { color: #1d1d1b; }
         :is(.dark, .dark-only) .nos-counter.navy { color: #f6f7fb; }
 
         /* --- Banda ACCA --- */
@@ -213,7 +293,7 @@
 
         /* --- CTA final --- */
         .nos-cta {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
+            background: #1d1d1b;
             border-radius: 24px;
             padding: 55px 40px;
             color: #ffffff;
@@ -227,12 +307,15 @@
             left: -100px;
             width: 350px;
             height: 350px;
-            background: radial-gradient(circle, rgba(227, 6, 19, 0.2) 0%, rgba(0, 32, 96, 0) 70%);
+            background: radial-gradient(circle, rgba(199, 18, 27, 0.35) 0%, rgba(29, 29, 27, 0) 70%);
             pointer-events: none;
+        }
+        .nos-cta h2 span {
+            color: #e5242c;
         }
         .nos-cta .btn-cta-white {
             background: #ffffff;
-            color: #002060;
+            color: #1d1d1b;
             font-weight: 700;
             padding: 12px 30px;
             border-radius: 50px;
@@ -327,52 +410,55 @@
                 
                 
                 <div class="container-fluid mt-5">
-                    <div class="card nos-hero shadow mb-4" data-aos="fade-in">
-                        <div class="card-body p-4 p-lg-5 position-relative">
-                            <div class="row align-items-center">
-                                <div class="col-lg-7">
-                                    <nav aria-label="breadcrumb" class="mb-3">
-                                        <ol class="breadcrumb mb-0">
-                                            <li class="breadcrumb-item">
-                                                <a href="<?php echo e(route('index_main')); ?>"
-                                                    class="text-white-50 text-decoration-none text-uppercase small fw-bold"
-                                                    style="letter-spacing: 1px;">
-                                                    <i class="fa fa-home me-1"></i> Inicio
-                                                </a>
-                                            </li>
-                                            <li class="breadcrumb-item active text-white text-uppercase small fw-bold"
-                                                style="letter-spacing: 1px;" aria-current="page">
-                                                Nosotros
-                                            </li>
-                                        </ol>
-                                    </nav>
+                    <div class="nos-hero" data-aos="fade-in">
+                        <div class="nos-hero-grid">
+                            <div class="nos-hero-copy">
+                                <nav class="nos-hero-crumb" aria-label="breadcrumb">
+                                    <a href="<?php echo e(route('index_main')); ?>">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 3 2 12h3v9h6v-6h2v6h6v-9h3L12 3Z" />
+                                        </svg>
+                                        Inicio
+                                    </a>
+                                    <span class="nos-hero-sep" aria-hidden="true">/</span>
+                                    <span aria-current="page">Nosotros</span>
+                                </nav>
 
-                                    <h1 class="display-4 fw-bold text-white mb-3">
-                                        Somos <span class="text-warning">CPA Academy</span>
-                                    </h1>
-                                    <p class="lead text-white-50 mb-4" style="max-width: 600px; line-height: 1.6;">
-                                        Aceleramos tu carrera profesional. Especialízate en contabilidad, finanzas y auditoría con 
-                                        estándares globales y metodologías 100% prácticas que puedes aplicar desde 
-                                        tu primer día.
-                                    </p>
+                                <h1 class="nos-hero-title">
+                                    Formamos al profesional que las empresas <span>quieren retener</span>
+                                </h1>
 
-                                    <div class="d-flex flex-wrap gap-3">
-                                        <span class="nos-hero-tag">
-                                            <i class="fa fa-certificate text-warning"></i> Respaldo ACCA
-                                        </span>
-                                        <span class="nos-hero-tag">
-                                            <i class="fa fa-globe text-warning"></i> Alumnos en +10 países de LATAM
-                                        </span>
-                                        <span class="nos-hero-tag">
-                                            <i class="fa fa-users text-warning"></i> Docentes expertos
-                                        </span>
-                                    </div>
+                                <p class="nos-hero-text">
+                                    Somos una escuela de formación contable, financiera y tributaria con sede en Lima.
+                                    Socios y gerentes en ejercicio preparan aquí a profesionales de Perú y Latinoamérica
+                                    para asumir más responsabilidad, y ser mejor reconocidos por ello.
+                                </p>
+
+                                <div class="nos-hero-badges">
+                                    <span class="nos-hero-badge">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5l-8-3Zm-1.2 13.4-3-3 1.5-1.5 1.5 1.5 4.4-4.4 1.5 1.5-5.9 5.9Z" />
+                                        </svg>
+                                        ACCA Silver Learning Partner
+                                    </span>
+                                    <span class="nos-hero-badge">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-8 1a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.7 0-6 1.3-6 4v3h8v-3c0-1.2.6-2.3 1.6-3.1A11 11 0 0 0 8 14Zm8 0c-3.3 0-7 1.6-7 4.6V22h14v-3.4c0-3-3.7-4.6-7-4.6Z" />
+                                        </svg>
+                                        +1,900 profesionales formados
+                                    </span>
+                                    <span class="nos-hero-badge">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 3V7.5l-4 3Z" />
+                                        </svg>
+                                        Acceso en vivo y a las grabaciones
+                                    </span>
                                 </div>
+                            </div>
 
-                                <div class="col-lg-5 d-none d-lg-block text-center">
-                                    <img loading="lazy" decoding="async" src="<?php echo e(asset('themes/webpage/images/Logo_cpa_blanco.png')); ?>"
-                                        alt="CPA Academy" class="img-fluid" style="max-width: 320px; opacity: 0.95;">
-                                </div>
+                            <div class="nos-hero-logo">
+                                <img loading="lazy" decoding="async"
+                                    src="<?php echo e(asset('themes/webpage/images/Logo_cpa_blanco.png')); ?>" alt="CPA Academy">
                             </div>
                         </div>
                     </div>
@@ -386,17 +472,15 @@
                         <div class="row align-items-center g-5">
                             <div class="col-lg-6" data-aos="fade-right">
                                 <h2 class="fw-bold text-navy-custom mb-4">
-                                    Formamos al talento que transforma empresas
+                                    Lo que aprendes el martes, lo aplicas el miércoles
                                 </h2>
                                 <p class="text-muted-custom" style="line-height: 1.8; font-size: 1.02rem;">
-                                    Impulsamos tu carrera con conocimiento 100% aplicable. Aprenderás de líderes 
-                                    activos en las Big Four y la banca mediante metodologías diseñadas para resolver 
-                                    retos del mundo real.
+                                    Aquí no estudias teoría para un examen: aprendes lo que un socio de auditoría o un
+                                    gerente tributario resolvió esta semana, y lo llevas a tu empresa al día siguiente.
                                 </p>
                                 <p class="text-muted-custom" style="line-height: 1.8; font-size: 1.02rem;">
-                                    Estudia con la garantía de ser la <b> única escuela peruana reconocida como Approved Learning Partner 
-                                    por la ACCA, </b>y únete a una red de profesionales en más de 10 países. Prepárate para 
-                                    liderar las áreas financieras de las corporaciones más exigentes.
+                                    En NIIF y auditoría te preparas con un <b>ACCA Silver Learning Partner</b>, junto a
+                                    profesionales de más de 10 países.
                                 </p>
                             </div>
                             <div class="col-lg-6" data-aos="fade-left">
@@ -421,33 +505,51 @@
                 <section class="nos-section">
                     <div class="container">
                         <div class="text-center mb-5" data-aos="fade-up">
-                            <h2 class="fw-bold text-navy-custom">CPA en números</h2>
+                            <h2 class="fw-bold text-navy-custom">CPA Academy en cifras</h2>
                         </div>
                         <div class="row row-cols-2 row-cols-lg-4 g-4">
                             <div class="col" data-aos="zoom-in" data-aos-delay="100">
-                                <div class="nos-counter bg-card-custom shadow-sm red">
-                                    <i class="fa fa-graduation-cap"></i>
+                                <div class="nos-counter bg-card-custom red">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 4 2 8.6l10 4.6 8-3.7V16" />
+                                        <path d="M6 11.4v4.3c0 1.9 2.7 3.3 6 3.3s6-1.4 6-3.3v-4.3" />
+                                    </svg>
                                     <strong>+1,000</strong>
                                     <span class="text-muted-custom">Alumnos formados</span>
                                 </div>
                             </div>
                             <div class="col" data-aos="zoom-in" data-aos-delay="200">
-                                <div class="nos-counter bg-card-custom shadow-sm navy">
-                                    <i class="fa fa-globe-americas"></i>
+                                <div class="nos-counter bg-card-custom navy">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9" />
+                                        <ellipse cx="12" cy="12" rx="4" ry="9" />
+                                        <path d="M3.5 9h17M3.5 15h17" />
+                                    </svg>
                                     <strong>+10</strong>
                                     <span class="text-muted-custom">Países en LATAM</span>
                                 </div>
                             </div>
                             <div class="col" data-aos="zoom-in" data-aos-delay="300">
-                                <div class="nos-counter bg-card-custom shadow-sm red">
-                                    <i class="fa fa-chalkboard-teacher"></i>
-                                    <strong>+40</strong>
-                                    <span class="text-muted-custom">Docentes referentes</span>
+                                <div class="nos-counter bg-card-custom red">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="2.5" y="4" width="19" height="12.5" rx="2" />
+                                        <path d="M9 20.5h6M12 16.5v4" />
+                                        <circle cx="15.5" cy="10.2" r="2.6" />
+                                        <path d="M15.5 8.9v1.4l1 .7" />
+                                        <circle cx="9" cy="9.4" r="1.6" />
+                                        <path d="M6.4 13.2c0-1.3 1.2-2.2 2.6-2.2s2.6.9 2.6 2.2" />
+                                    </svg>
+                                    <strong>24/7</strong>
+                                    <span class="text-muted-custom">Acceso a tus clases grabadas</span>
                                 </div>
                             </div>
                             <div class="col" data-aos="zoom-in" data-aos-delay="400">
-                                <div class="nos-counter bg-card-custom shadow-sm navy">
-                                    <i class="fa fa-book-open"></i>
+                                <div class="nos-counter bg-card-custom navy">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M3 7.5h5V19H4a1 1 0 0 1-1-1z" />
+                                        <path d="M9 4.5h5V19H9z" />
+                                        <path d="M15 9h4.2a.8.8 0 0 1 .8.8V19h-5z" />
+                                    </svg>
                                     <strong>+50</strong>
                                     <span class="text-muted-custom">Programas académicos</span>
                                 </div>
@@ -494,13 +596,13 @@
                             <div>
                                 <h3 class="fw-bold text-navy-custom mb-2">
                                     
-                                    Respaldo ACCA
+                                    ACCA Silver Learning Partner
                                 </h3>
                                 <p class="text-muted-custom mb-0" style="line-height: 1.7;">
-                                    Somos la única escuela de negocios peruana reconocida oficialmente por la
-                                    <strong>Association of Chartered Certified Accountants (ACCA)</strong> como
-                                    <em>Approved Learning Partner</em>, el respaldo internacional más importante
-                                    para la formación contable y financiera.
+                                    Somos ACCA Silver Learning Partner: la
+                                    <strong>Association of Chartered Certified Accountants (ACCA)</strong>
+                                    nos reconoce para preparar a sus estudiantes. En NIIF y auditoría te
+                                    preparamos para sus exámenes.
                                 </p>
                             </div>
                         </div>
@@ -535,11 +637,11 @@
                     <div class="container">
                         <div class="nos-cta text-center" data-aos="fade-up">
                             <h2 class="fw-bold text-white mb-3" style="font-size: 2.2rem;">
-                                Impulsa tu carrera con <span class="text-warning">CPA Academy</span>
+                                Impulsa tu carrera con <span>CPA Academy</span>
                             </h2>
                             <p class="text-white-50 mx-auto mb-4" style="max-width: 640px;">
-                                Únete a la comunidad de profesionales que están transformando su futuro con
-                                programas de especialización de estándares internacionales.
+                                Únete a los profesionales que se actualizan con nosotros en NIIF, auditoría,
+                                tributación, finanzas e IA.
                             </p>
                             <div class="d-flex flex-wrap justify-content-center gap-3">
                                 <a href="<?php echo e(route('web_courses')); ?>" class="btn-cta-white text-decoration-none">
@@ -547,7 +649,7 @@
                                 </a>
                                 <a href="https://wa.link/3aaore" target="_blank"
                                     class="btn-cta-wa text-decoration-none">
-                                    <i class="fa-brands fa-whatsapp me-2"></i>Hablar con un experto
+                                    <i class="fa-brands fa-whatsapp me-2"></i>Hablar con un asesor
                                 </a>
                             </div>
                         </div>

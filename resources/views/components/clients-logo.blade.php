@@ -11,7 +11,7 @@
         .clients-modern-title {
             font-size: 1.9rem;
             font-weight: 700;
-            color: #111111;
+            color: #1d1d1b;
             letter-spacing: -0.2px;
             margin-bottom: 0.9rem;
             text-transform: none;
