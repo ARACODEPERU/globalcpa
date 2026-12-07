@@ -80,18 +80,6 @@ class BaseTexts
     }
 
     /**
-     * Textos de la landing publica de un solo curso. Mismas reglas de
-     * visibilidad que la ficha de negociacion: es el mismo curso el que define
-     * el check y no hay que unir la configuracion de varios.
-     *
-     * @return array<string, string>
-     */
-    public static function forCourse(int $courseId): array
-    {
-        return self::forNegotiation([$courseId]);
-    }
-
-    /**
      * Reemplaza los marcadores del bloque D con los datos del curso.
      *
      * @param  array{inicio: ?string, fin: ?string, sesiones: ?int}  $dates

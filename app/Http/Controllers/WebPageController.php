@@ -47,9 +47,6 @@ use Modules\Onlineshop\Entities\OnliCarritoAbandonado;
 use Modules\Onlineshop\Entities\OnliPaymentProblem;
 use Modules\Blog\Entities\BlogArticle;
 use Modules\Blog\Entities\BlogCategory;
-use Modules\Academic\Support\CourseSchedule;
-use Modules\Commercial\Support\BaseTexts;
-use Modules\Security\Entities\SecurityBaseText;
 use Spatie\Permission\Models\Role;
 
 class WebPageController extends Controller
@@ -826,72 +823,6 @@ class WebPageController extends Controller
 
     }
 
-    /**
-     * Textos base que muestra la landing publica de un curso (bloques A, B y D
-     * de Configuraciones → Textos base), con el nombre del bloque y el bloque D
-     * ya rellenado con las fechas del curso. Se respetan las reglas de
-     * visibilidad de la ficha de negociacion: bloque oculto, bloque sin texto y
-     * la configuracion del propio curso.
-     *
-     * @param  array{inicio: ?string, fin: ?string, sesiones: ?int}  $dates
-     * @return array<int, array{code: string, name: ?string, body: string}>
-     */
-    private function courseLandingBaseTexts(?AcaCourse $course, array $dates): array
-    {
-        if (! $course) {
-            return [];
-        }
-
-        $texts = BaseTexts::forCourse((int) $course->id);
-
-        if ($texts === []) {
-            return [];
-        }
-
-        if (isset($texts['D'])) {
-            $texts['D'] = BaseTexts::fillDates($texts['D'], $dates);
-        }
-
-        $names = SecurityBaseText::query()
-            ->whereIn('code', array_keys($texts))
-            ->pluck('name', 'code')
-            ->all();
-        $blocks = [];
-
-        // Orden de la landing: fechas, vigencia del acceso y al final el titular.
-        foreach (['D', 'B', 'A'] as $code) {
-            if (! isset($texts[$code])) {
-                continue;
-            }
-
-            $blocks[] = [
-                'code' => $code,
-                'name' => $names[$code] ?? null,
-                'body' => $texts[$code],
-            ];
-        }
-
-        return $blocks;
-    }
-
-    /**
-     * Pregunta fija de las preguntas frecuentes de la landing. La respuesta se
-     * calcula con la duracion del curso y su numero de sesiones en vivo, no se
-     * guarda en faq_section: siempre se ve y se actualiza sola si cambian las
-     * fechas del curso.
-     *
-     * @param  array{sesiones: ?int, duracion: ?string}  $dates
-     * @return array{question: string, answer: string}|null
-     */
-    private function courseLandingDurationFaq(array $dates): ?array
-    {
-        $answer = CourseSchedule::durationAnswer($dates['sesiones'] ?? null, $dates['duracion'] ?? null);
-
-        return $answer === null
-            ? null
-            : ['question' => CourseSchedule::DURATION_QUESTION, 'answer' => $answer];
-    }
-
     public function course_url_slug($id){
         $landing = AcaCourseLanding::with('course')
             ->with('course.category')
@@ -966,9 +897,6 @@ class WebPageController extends Controller
         // Schema markup del curso, con su valoracion agregada y resenas cuando las tiene.
         $courseSchema = $this->publicCourseSchema($landing, $courseTestimonials);
 
-        // Fechas, sesiones y duracion (hero + bloque D + pregunta fija del FAQ).
-        $courseDates = CourseSchedule::forLanding($landing);
-
         return view ('pages.course-landing', [
             'landing' => $landing,
             'teachers_premium' => $teachersPremium,
@@ -976,9 +904,6 @@ class WebPageController extends Controller
             'onli_item_id' => $onliItem ? $onliItem->id : null,
             'course_testimonials' => $courseTestimonials,
             'course_schema' => $courseSchema,
-            'base_texts' => $this->courseLandingBaseTexts($landing?->course, $courseDates),
-            'course_dates' => $courseDates,
-            'duration_faq' => $this->courseLandingDurationFaq($courseDates),
         ]);
     }
 
@@ -1051,9 +976,6 @@ class WebPageController extends Controller
 
         $previewTestimonials = $this->publicCourseTestimonials($landing?->course);
 
-        // Fechas, sesiones y duracion (hero + bloque D + pregunta fija del FAQ).
-        $courseDates = CourseSchedule::forLanding($landing);
-
         return view ('pages.course-landing', [
             'landing' => $landing,
             'teachers_premium' => $teachersPremium,
@@ -1061,9 +983,6 @@ class WebPageController extends Controller
             'onli_item_id' => $onliItem ? $onliItem->id : null,
             'course_testimonials' => $previewTestimonials,
             'course_schema' => $this->publicCourseSchema($landing, $previewTestimonials),
-            'base_texts' => $this->courseLandingBaseTexts($landing?->course, $courseDates),
-            'course_dates' => $courseDates,
-            'duration_faq' => $this->courseLandingDurationFaq($courseDates),
         ]);
     }
 

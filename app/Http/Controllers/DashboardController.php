@@ -9,15 +9,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Modules\Academic\Entities\AcaCapRegistration;
+use Modules\Academic\Entities\AcaContent;
 use Modules\Academic\Entities\AcaCourse;
 use Modules\Academic\Entities\AcaStudent;
+use Modules\Academic\Entities\AcaStudentHistory;
 use Modules\Academic\Entities\AcaStudentSubscription;
 use Modules\Academic\Entities\AcaThemeComment;
 use Modules\Blog\Entities\BlogArticle;
 use Modules\Blog\Entities\BlogCategory;
 use Modules\Onlineshop\Entities\OnliItem;
 use Modules\Academic\Services\CourseAccessService;
-use Modules\Academic\Services\CourseProgressService;
 
 class DashboardController extends Controller
 {
@@ -165,15 +166,15 @@ class DashboardController extends Controller
             if ($lastCourse->course && isset($lastCourse->course->id)) {
                 $courseId = $lastCourse->course->id;
 
-                // Progreso con el mismo criterio de la tarjeta y el módulo:
-                // contenidos presentes, no exámenes y visibles para el alumno.
-                $progress = app(CourseProgressService::class)->forCourse(
-                    $lastCourse->course,
-                    $student_id,
-                    Auth::user()->person_id
-                );
-                $lastCourse->total_contents = $progress['total'];
-                $lastCourse->total_activity = $progress['viewed'];
+                // Total de contenidos
+                $lastCourse->total_contents = AcaContent::whereHas('theme.module.course', function ($query) use ($courseId) {
+                    $query->where('id', $courseId);
+                })->count();
+
+                // Total de actividades del estudiante
+                $lastCourse->total_activity = AcaStudentHistory::where('person_id', Auth::user()->person_id)
+                    ->where('course_id', $courseId)
+                    ->count('content_id');
 
                 // Total de comentarios del usuario
                 $lastCourse->total_coments = AcaThemeComment::where('course_id', $courseId)

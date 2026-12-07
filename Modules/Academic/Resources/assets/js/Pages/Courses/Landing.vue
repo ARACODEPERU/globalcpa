@@ -52,10 +52,6 @@ const props = defineProps({
         type: Object,
         default: () => ({ all: 0, pending: 0, approved: 0, rejected: 0 }),
     },
-    durationFaq: {
-        type: Object,
-        default: () => ({}),
-    },
 });
 
 const activeTab = ref('banner');
@@ -420,7 +416,6 @@ const formatIconForVue = (iconName) => {
                         <LandingFaq
                             :course="course"
                             :landing="landing"
-                            :duration-faq="durationFaq"
                         />
                     </div>
 

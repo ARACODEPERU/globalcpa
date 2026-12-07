@@ -1,32 +1,6 @@
-@props(['landing', 'durationFaq' => null])
+@props(['landing'])
 
-@php
-    $faqSection = $landing->faq_section ?? null;
-
-    // Pregunta fija de la landing: la respuesta se calcula con la duracion del curso
-    // y sus sesiones en vivo, no se guarda en faq_section. Va siempre arriba.
-    $faqs = [];
-
-    if (filled($durationFaq['answer'] ?? null)) {
-        $faqs[] = [
-            'question' => $durationFaq['question'],
-            'answer' => $durationFaq['answer'],
-        ];
-    }
-
-    foreach ($faqSection['items'] ?? [] as $faq) {
-        if (! (bool) ($faq['visible'] ?? false)) {
-            continue;
-        }
-
-        $faqs[] = [
-            'question' => $faq['question'] ?? '',
-            'answer' => $faq['answer'] ?? '',
-        ];
-    }
-@endphp
-
-@if (filled($faqSection) || filled($faqs))
+@if (filled($landing->faq_section ?? null))
     <style>
         .fq-section {
             background: transparent;
@@ -207,29 +181,29 @@
     <div class="container-fluid fq-section aos-animate mt-5" data-aos="fade-up">
         <div class="fq-header">
             <span class="fq-badge">
-                <i class="fa fa-magic"></i> {{ $faqSection['name'] ?? 'Preguntas Frecuentes' }}
+                <i class="fa fa-magic"></i> {{ $landing->faq_section['name'] }}
             </span>
-            @if (filled($faqSection['title'] ?? null))
-                <h2 class="fq-title">{{ $faqSection['title'] }}</h2>
-            @endif
-            @if (filled($faqSection['description'] ?? null))
-                <p class="fq-text">{{ $faqSection['description'] }}</p>
-            @endif
+            <h2 class="fq-title">{{ $landing->faq_section['title'] }}</h2>
+            <p class="fq-text">{{ $landing->faq_section['description'] }}</p>
         </div>
 
         <div class="faq-manual fq-list" id="faqManual">
-            @foreach ($faqs as $faq)
-                <div class="fq-item" onmouseenter="toggleFaq({{ $loop->index }})"
-                    onmouseleave="toggleFaq({{ $loop->index }})">
-                    <div class="fq-question">
-                        <span>{{ $faq['question'] }}</span>
-                        <i id="faq-icon-{{ $loop->index }}" class="fa fa-chevron-down"></i>
-                    </div>
-                    <div id="faq-answer-{{ $loop->index }}" class="fq-answer">
-                        {!! \App\Support\LazyContent::process($faq['answer']) !!}
-                    </div>
-                </div>
-            @endforeach
+            @if (filled($landing->faq_section['items'] ?? null))
+                @foreach ($landing->faq_section['items'] as $faq)
+                    @if ($faq['visible'])
+                        <div class="fq-item" onmouseenter="toggleFaq({{ $loop->index }})"
+                            onmouseleave="toggleFaq({{ $loop->index }})">
+                            <div class="fq-question">
+                                <span>{{ $faq['question'] }}</span>
+                                <i id="faq-icon-{{ $loop->index }}" class="fa fa-chevron-down"></i>
+                            </div>
+                            <div id="faq-answer-{{ $loop->index }}" class="fq-answer">
+                                {!! \App\Support\LazyContent::process($faq['answer']) !!}
+                            </div>
+                        </div>
+                    @endif
+                @endforeach
+            @endif
         </div>
 
         <div class="fq-help">
