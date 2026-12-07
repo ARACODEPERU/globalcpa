@@ -12,7 +12,6 @@ use Inertia\Inertia;
 use Modules\Academic\Entities\AcaCourse;
 use Modules\Academic\Entities\AcaCourseLanding;
 use Modules\Academic\Entities\AcaTeacher;
-use Modules\Academic\Support\CourseSchedule;
 use Modules\CMS\Entities\CmsSubscriber;
 use Modules\CMS\Entities\CmsTestimony;
 use Modules\Onlineshop\Entities\OnliItem;
@@ -102,18 +101,9 @@ class AcaCourseLandingController extends Controller
                 ->where('approval_status', CmsTestimony::STATUS_REJECTED)->count(),
         ];
 
-        // Pregunta fija de las preguntas frecuentes: la respuesta se calcula con la
-        // duracion del curso y sus sesiones en vivo, igual que en la landing publica.
-        $schedule = CourseSchedule::forLanding($landing);
-        $durationAnswer = CourseSchedule::durationAnswer($schedule['sesiones'], $schedule['duracion']);
-
         return Inertia::render('Academic::Courses/Landing', [
             'course' => $course,
             'landing' => $landing,
-            'durationFaq' => $durationAnswer === null ? null : [
-                'question' => CourseSchedule::DURATION_QUESTION,
-                'answer' => $durationAnswer,
-            ],
             'languageOptions' => AcaCourseLanding::getLanguageOptions(),
             'teachers' => $teachers,
             'people' => $people,

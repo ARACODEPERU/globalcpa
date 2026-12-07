@@ -32,7 +32,6 @@ use Modules\Academic\Entities\AcaStudentGradeDetail;
 use Modules\Academic\Entities\AcaStudentSubscription;
 use Modules\Academic\Entities\AcaTheme;
 use Modules\Academic\Operations\CertificateImage;
-use Modules\Academic\Services\CourseProgressService;
 
 class AcaCertificateController extends Controller
 {
@@ -1507,26 +1506,37 @@ class AcaCertificateController extends Controller
                 return back()->with('error', 'No tienes examen aprobado para descargar el certificado');
             }
         } else {
-            // No existe examen: verificar que completó todo el contenido del
-            // módulo. Solo cuentan los contenidos presentes, no exámenes y
-            // visibles para el alumno (el mismo criterio del progreso).
-            $themes = AcaTheme::with('contents')
-                ->where('module_id', $module_id)
-                ->get();
+            // No existe examen: verificar que completó todo el contenido del módulo
+            $themes = AcaTheme::with(['contents', 'student_history' => function ($q) use ($user) {
+                $q->where('person_id', $user->person_id);
+            }])->where('module_id', $module_id)->get();
 
-            $courseProgress = app(CourseProgressService::class);
-            $countable = $themes->flatMap(
-                fn (AcaTheme $theme) => $courseProgress->countableContents($theme->contents, $module->course, $student->id)
-            );
-            $totalContents = $countable->count();
-            $viewedContents = $courseProgress->viewedCount((int) $user->person_id, (int) $module->course_id, $countable);
+            foreach ($themes as $theme) {
+                // Solo cuentan los contenidos que siguen existiendo: el historial
+                // conserva filas de contenidos eliminados o reemplazados.
+                $habilitados = $theme->contents
+                    ->reject(fn ($c) => (int) $c->is_file === 4)
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id);
+                $totalContents = $habilitados->count();
+                if ($totalContents > 0) {
+                    $viewedContents = $theme->student_history
+                        ->pluck('content_id')
+                        ->filter()
+                        ->map(fn ($id) => (int) $id)
+                        ->unique()
+                        ->intersect($habilitados)
+                        ->count();
+                    $progress = round(($viewedContents / $totalContents) * 100);
+                    if ($progress < 100) {
 
-            if ($totalContents > 0 && $viewedContents < $totalContents) {
-                if ($request->boolean('preview')) {
-                    return response()->json(['success' => false, 'message' => 'Debes completar todos los contenidos del módulo para visualizar el certificado'], 403);
+                        if ($request->boolean('preview')) {
+                            return response()->json(['success' => false, 'message' => 'Debes completar todos los contenidos del módulo para visualizar el certificado'], 403);
+                        }
+
+                        return back()->with('error', 'Debes completar todos los contenidos del módulo para descargar el certificado');
+                    }
                 }
-
-                return back()->with('error', 'Debes completar todos los contenidos del módulo para descargar el certificado');
             }
         }
 
