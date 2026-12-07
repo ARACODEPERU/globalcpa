@@ -21,6 +21,12 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    // Pregunta fija de la landing (duración + sesiones en vivo). La calcula el
+    // backend para que la vista previa diga lo mismo que la landing pública.
+    durationFaq: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 
 const getInitialFaqData = () => {
@@ -273,6 +279,11 @@ const saveFaqSettings = () => {
                 </button>
             </div>
 
+            <p v-if="durationFaq && durationFaq.answer" class="text-xs text-gray-500 dark:text-gray-400 mb-3">
+                «{{ durationFaq.question }}» es una pregunta fija: su respuesta se genera con la duración y el N° de
+                sesiones del curso, siempre se muestra en la landing y no se puede editar ni eliminar.
+            </p>
+
             <!-- Table -->
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -296,6 +307,28 @@ const saveFaqSettings = () => {
                         </tr>
                     </thead>
                     <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        <!-- Pregunta fija: se muestra siempre en la landing, no se puede editar ni eliminar -->
+                        <tr v-if="durationFaq && durationFaq.answer" class="bg-blue-50 dark:bg-blue-900/20">
+                            <td class="px-6 py-4 whitespace-nowrap text-blue-600 dark:text-blue-300">
+                                <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
+                                    <path fill="currentColor" d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/>
+                                </svg>
+                            </td>
+                            <td class="px-6 py-4 text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {{ durationFaq.question }}
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
+                                {{ durationFaq.answer }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    Siempre
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-xs text-gray-500 dark:text-gray-400">
+                                Fija
+                            </td>
+                        </tr>
                         <tr v-if="formFaq.items && formFaq.items.length > 0" v-for="(item, index) in formFaq.items" :key="index">
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                                 {{ index + 1 }}

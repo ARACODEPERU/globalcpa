@@ -183,24 +183,30 @@
         changeSelectCourses(props.coursesRegistered, 100);
     });
 
+    // El backend calcula el total con los contenidos habilitados y presentes
+    // (sin exámenes). El fallback replica ese criterio solo si faltara el dato.
     const countContents = (course) => {
+        if (course.contents_total !== undefined && course.contents_total !== null) {
+            return Number(course.contents_total) || 0;
+        }
         if (!course.modules) return 0;
 
         // Recorremos módulos -> temas -> contenidos
         return course.modules.reduce((total, module) => {
             const themeContents = module.themes?.reduce((subTotal, theme) => {
-                return subTotal + (theme.contents?.length || 0);
+                return subTotal + (theme.contents?.filter((content) => Number(content.is_file) !== 4).length || 0);
             }, 0) || 0;
 
             return total + themeContents;
         }, 0);
     };
+    const viewedContents = (course) => {
+        return Number(course.contents_viewed ?? course.total_activity ?? 0) || 0;
+    };
     const calculatePercentage = (course) => {
         const total = countContents(course);
         if (total === 0) return 0;
-        const activity = course.total_activity ?? 0;
-        const percentage = (activity / total) * 100;
-        return Math.round(percentage);
+        return Math.min(100, Math.round((viewedContents(course) / total) * 100));
     };
 
     const showCertificateButton = (course) => {
@@ -215,7 +221,7 @@
 
     const showCertificateStatus = (course) => {
         if (course.auto_certificate) {
-            return course.certificate_exists || (course.total_activity ?? 0) > 0;
+            return course.certificate_exists || viewedContents(course) > 0;
         }
         return course.student_grade !== null && course.student_grade !== undefined;
     };
@@ -225,9 +231,7 @@
             if (course.certificate_exists) {
                 return 'Certificado listo';
             }
-            const viewed = course.contents_viewed || course.total_activity || 0;
-            const total = course.contents_total || countContents(course);
-            return `Progreso: ${viewed}/${total} contenidos`;
+            return `Progreso: ${viewedContents(course)}/${countContents(course)} contenidos`;
         } else {
             const status = course.student_grade >= 11 ? 'Aprobado' : 'En curso';
             return `Nota: ${course.student_grade}/20 - ${status}`;
@@ -356,7 +360,7 @@
                                                 </div>
 
                                                 <div class="text-xs text-gray-500 dark:text-gray-400">
-                                                    <span class="font-medium">{{ course.total_activity ?? 0 }}</span> de
+                                                    <span class="font-medium">{{ viewedContents(course) }}</span> de
                                                     <span class="font-medium">{{ countContents(course) }}</span> lecciones completadas
                                                 </div>
                                             </div>
