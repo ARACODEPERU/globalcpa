@@ -96,7 +96,7 @@
             <div class="page-body dark:bg-[#111c2d] transition-colors duration-300">
 
                 {{-- Hero Section --}}
-                <x-courselanding.hero :landing="$landing" />
+                <x-courselanding.hero :landing="$landing" :course-dates="$course_dates ?? []" />
 
                 {{-- Professional Development - ORIGINAL --}}
                 {{-- <x-courselanding.professional-development :landing="$landing" /> --}}
@@ -122,8 +122,11 @@
                 {{-- Nueva Sección: Planes de Inversión --}}
                 <x-courselanding.investment :landing="$landing" :onli-item-id="$onli_item_id" />
 
+                {{-- Textos base: fechas del curso, vigencia del acceso y titular --}}
+                <x-courselanding.base-texts :blocks="$base_texts ?? []" />
+
                 {{-- Propuesta 2: Preguntas Frecuentes (Diseño Moderno de Tarjetas) --}}
-                <x-courselanding.faq :landing="$landing" />
+                <x-courselanding.faq :landing="$landing" :duration-faq="$duration_faq ?? null" />
 
                 {{-- Professional Development - FORMULARIO --}}
                 <x-courselanding.professional-development-form :landing="$landing" />

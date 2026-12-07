@@ -30,6 +30,7 @@ use Modules\Academic\Entities\AcaCourse;
 use Modules\Academic\Entities\AcaModule;
 use Illuminate\Http\RedirectResponse;
 use Modules\Academic\Entities\AcaStudentSubscription;
+use Modules\Academic\Services\CourseProgressService;
 use Modules\Academic\Services\SubscriptionContentPermissions;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Illuminate\Support\Facades\Cache;
@@ -56,6 +57,9 @@ class AcaStudentController extends Controller
     private $icbper;
     private $displayVideo = false;
 
+    /** Progreso por contenidos habilitados y presentes. */
+    private CourseProgressService $courseProgress;
+
     /**
      * Display a listing of the resource.
      * @return Renderable
@@ -72,6 +76,7 @@ class AcaStudentController extends Controller
             $this->displayVideo = ($parameterValue === 'true');
         }
 
+        $this->courseProgress = app(CourseProgressService::class);
     }
 
     public function index()
@@ -565,22 +570,17 @@ class AcaStudentController extends Controller
             $mycourses = $this->getAllCoursesWithAccessStatus();
         }
 
-        // Calcular progreso para todos los cursos (sin importar matrícula)
+        // Progreso: solo contenidos presentes, no exámenes y visibles para el
+        // alumno (los mismos que muestra la pantalla del módulo).
         $personId = $user->person_id;
+        $canSeeAllContents = $user->hasAnyRole(['admin', 'Docente', 'Administrador']);
+        $courseProgress = $this->courseProgress->forCourses($mycourses, $student_id, $personId, $canSeeAllContents);
 
-        $viewedContentByCourse = AcaStudentHistory::where('person_id', $personId)
-            ->whereIn('course_id', $mycourses->pluck('id'))
-            ->selectRaw('course_id, COUNT(DISTINCT content_id) as total')
-            ->groupBy('course_id')
-            ->pluck('total', 'course_id');
-
-        $mycourses = $mycourses->map(function ($course) use ($viewedContentByCourse, $student_id) {
-            $course->total_activity = $viewedContentByCourse->get($course->id, 0);
-            $course->contents_total = $course->modules->sum(function ($module) {
-                return $module->themes->sum(function ($theme) {
-                    return $theme->contents->reject(fn($c) => $c->is_file == 4)->count();
-                });
-            });
+        $mycourses = $mycourses->map(function ($course) use ($courseProgress, $student_id, $personId, $canSeeAllContents) {
+            $progress = $courseProgress[$course->id] ?? ['total' => 0, 'viewed' => 0, 'percent' => 0];
+            $course->contents_total = $progress['total'];
+            $course->contents_viewed = $progress['viewed'];
+            $course->total_activity = $progress['viewed'];
             $course->auto_certificate = $course->auto_certificate ?? false;
             $course->certificate_id = null;
             $course->certificate_exists = false;
@@ -592,24 +592,22 @@ class AcaStudentController extends Controller
                 $course->certificate_exists = $cert !== null;
                 $course->certificate_id = $cert?->id;
             }
-            return $course;
-        });
 
-        // Crear certificados retroactivos para cursos completados sin matrícula
-        foreach ($mycourses as $course) {
+            // Certificado retroactivo: con el criterio nuevo el curso ya está
+            // completo aunque antes el total contara contenidos ocultos.
             if ($course->auto_certificate
-                && !$course->certificate_exists
-                && $course->total_activity >= $course->contents_total
-                && $course->contents_total > 0
+                && ! $course->certificate_exists
+                && $this->ensureCourseCertificate($student_id, $personId, $course, $canSeeAllContents)
             ) {
-                $this->checkAndCreateCertificate($user->id, $course->id);
                 $course->certificate_exists = true;
                 $course->certificate_id = AcaCertificate::where('student_id', $student_id)
                     ->where('course_id', $course->id)
                     ->whereNull('module_id')
                     ->value('id');
             }
-        }
+
+            return $course;
+        });
 
         // Agrupar cursos
         $grouped = [];
@@ -669,18 +667,12 @@ class AcaStudentController extends Controller
                 $course = $registration->course;
                 $course->can_view = true;
 
-                // Total de actividades/contenidos vistos
-                $course->total_activity = AcaStudentHistory::where('person_id', $user->person_id)
-                    ->where('course_id', $registration->course->id)
-                    ->distinct('content_id')
-                    ->count('content_id');
-
-                // Contenido total del curso
-                $course->contents_total = $course->modules->sum(function ($module) {
-                    return $module->themes->sum(function ($theme) {
-                        return $theme->contents->count();
-                    });
-                });
+                // Progreso con el mismo criterio que la tarjeta y el módulo:
+                // contenidos presentes, no exámenes y visibles para el alumno.
+                $progress = $this->courseProgress->forCourse($course, $student_id, $user->person_id);
+                $course->contents_total = $progress['total'];
+                $course->contents_viewed = $progress['viewed'];
+                $course->total_activity = $progress['viewed'];
 
                 // Verificar si el curso tiene auto_certificate
                 $course->auto_certificate = $course->auto_certificate ?? false;
@@ -695,6 +687,18 @@ class AcaStudentController extends Controller
                 if ($cert) {
                     $course->certificate_exists = true;
                     $course->certificate_id = $cert->id;
+                }
+
+                // Certificado retroactivo si el curso ya está completo.
+                if ($course->auto_certificate
+                    && ! $course->certificate_exists
+                    && $this->ensureCourseCertificate($student_id, $user->person_id, $course)
+                ) {
+                    $course->certificate_exists = true;
+                    $course->certificate_id = AcaCertificate::where('student_id', $student_id)
+                        ->where('course_id', $course->id)
+                        ->whereNull('module_id')
+                        ->value('id');
                 }
 
                 // Obtener nota del estudiante (solo si no es auto_certificate)
@@ -1075,10 +1079,17 @@ class AcaStudentController extends Controller
 
         // Recalcular progreso después del filtrado. En la vista previa el
         // progreso se calcula en el navegador para no tocar el historial real.
+        // Cuentan solo contenidos presentes, no exámenes y visibles: una visita
+        // a un contenido eliminado no debe completar el tema.
         $module->themes->each(function ($theme) use ($isPreview) {
-            $totalContents = $theme->contents->reject(fn ($c) => $c->is_file == 4)->count();
-            $viewedContents = $isPreview ? 0 : $theme->student_history->unique('content_id')->count();
-            $theme->progress = $totalContents > 0 ? round(($viewedContents / $totalContents) * 100) : 0;
+            $countable = $theme->contents->reject(fn ($c) => (int) $c->is_file === 4);
+            $totalContents = $countable->count();
+            $viewedContents = 0;
+            if (! $isPreview && $totalContents > 0) {
+                $viewedIds = $theme->student_history->pluck('content_id')->map(fn ($id) => (int) $id)->all();
+                $viewedContents = $countable->filter(fn ($c) => in_array((int) $c->id, $viewedIds, true))->count();
+            }
+            $theme->progress = $totalContents > 0 ? (int) round(($viewedContents / $totalContents) * 100) : 0;
         });
 
         return [
@@ -1104,38 +1115,14 @@ class AcaStudentController extends Controller
         bool $isSpecializationCourse,
         bool $canSeeAllContents
     ): bool {
-        if ($canSeeAllContents) {
-            return true;
-        }
-
-        // Zoom/Meet (is_file = 3)
-        if ($content->is_file == 3) {
-            // En Programas de Especialización solo lo ven los matriculados
-            // o las suscripciones con el permiso habilitado.
-            if ($isSpecializationCourse && ! $isMatriculated && ! $contentPermissions[SubscriptionContentPermissions::CAN_VIEW_SPECIALIZATION_ZOOMS]) {
-                return false;
-            }
-
-            return true;
-        }
-
-        // Webinars (is_file = 5)
-        if ($content->is_file == 5) {
-            // Matriculados NO ven webinars (ellos tienen Zoom/Meet en vivo)
-            if ($isMatriculated) {
-                return false;
-            }
-
-            // En Programas de Especialización solo con el permiso habilitado
-            if ($isSpecializationCourse) {
-                return $contentPermissions[SubscriptionContentPermissions::CAN_VIEW_SPECIALIZATION_WEBINARS];
-            }
-
-            return true;
-        }
-
-        // Todo lo demás (videos, PDFs, links, exámenes) siempre visible
-        return true;
+        // La regla vive en CourseProgressService para que la pantalla del
+        // módulo, la tarjeta del curso y el certificado no divergan.
+        return $this->courseProgress->canSeeContent($content, [
+            'permissions' => $contentPermissions,
+            'is_matriculated' => $isMatriculated,
+            'is_specialization' => $isSpecializationCourse,
+            'can_see_all' => $canSeeAllContents,
+        ]);
     }
 
     public function invoice($id, $installments = 'not')
@@ -1702,40 +1689,57 @@ class AcaStudentController extends Controller
 
     private function checkAndCreateCertificate($userId, $courseId)
     {
+        $user = User::find($userId) ?? Auth::user();
+        if (! $user || ! $user->person_id) {
+            return;
+        }
+
         $student = AcaStudent::firstOrCreate(
-            ['person_id' => Auth::user()->person_id],
-            ['student_code' => Auth::user()->person?->number ?? (string) Auth::id(), 'new_student' => false]
+            ['person_id' => $user->person_id],
+            ['student_code' => $user->person?->number ?? (string) $user->id, 'new_student' => false]
         );
 
-        $course = AcaCourse::find($courseId);
-        if (!$course || !$course->auto_certificate) return;
-
-        $contentsViewed = AcaStudentHistory::where('user_id', $userId)
-            ->where('course_id', $courseId)
-            ->distinct('content_id')
-            ->count('content_id');
-
-        $totalContents = AcaModule::where('course_id', $courseId)
-            ->with(['themes.contents' => fn($q) => $q->where('is_file', '!=', 4)])
-            ->get()
-            ->sum(fn($module) => $module->themes->sum(fn($theme) => $theme->contents->count()));
-
-        if ($contentsViewed >= $totalContents && $totalContents > 0) {
-            $registration = AcaCapRegistration::where('student_id', $student->id)
-                ->where('course_id', $courseId)
-                ->first();
-
-            AcaCertificate::firstOrCreate(
-                ['student_id' => $student->id, 'course_id' => $courseId],
-                [
-                    'student_id' => $student->id,
-                    'course_id' => $courseId,
-                    'registration_id' => $registration?->id,
-                    'image' => null,
-                    'content' => null,
-                ]
-            );
+        $course = AcaCourse::with('modules.themes.contents')->find($courseId);
+        if (! $course || ! $course->auto_certificate) {
+            return;
         }
+
+        $this->ensureCourseCertificate($student->id, $user->person_id, $course);
+    }
+
+    /**
+     * Crea el certificado del curso solo si el alumno completó todos los
+     * contenidos que cuentan: presentes, no exámenes y visibles para él.
+     */
+    private function ensureCourseCertificate(
+        int $studentId,
+        int $personId,
+        AcaCourse $course,
+        bool $canSeeAllContents = false
+    ): bool {
+        if (! $course->auto_certificate) {
+            return false;
+        }
+
+        $progress = $this->courseProgress->forCourse($course, $studentId, $personId, $canSeeAllContents);
+        if ($progress['total'] <= 0 || $progress['viewed'] < $progress['total']) {
+            return false;
+        }
+
+        $registration = AcaCapRegistration::where('student_id', $studentId)
+            ->where('course_id', $course->id)
+            ->first();
+
+        AcaCertificate::firstOrCreate(
+            ['student_id' => $studentId, 'course_id' => $course->id, 'module_id' => null],
+            [
+                'registration_id' => $registration?->id,
+                'image' => null,
+                'content' => null,
+            ]
+        );
+
+        return true;
     }
 
     public function getSubscriptionStatuses()

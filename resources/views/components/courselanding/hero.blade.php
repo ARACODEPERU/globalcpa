@@ -1,4 +1,4 @@
-@props(['landing'])
+@props(['landing', 'courseDates' => []])
 
 {{-- Hero Section --}}
 <style>
@@ -135,65 +135,57 @@
                     {{ $landing->course->description ?? 'Curso' }}
                 </h1>
 
-                @php
-                    $startDate = $landing->banner_start_date
-                        ? \Carbon\Carbon::parse($landing->banner_start_date)
-                        : now();
+                                @php
+                    // Linea de datos del curso, en este orden: inicio, fecha fin, N° de
+                    // sesiones, duracion, modalidad e idioma. Lo que el curso no tiene (o
+                    // la landing, cuando se trata de las fechas) no se muestra.
+                    $heroMeta = [];
 
-                    $endDate = $landing->banner_end_date
-                        ? \Carbon\Carbon::parse($landing->banner_end_date)
-                        : now()->addMonths(1);
-
-                    $totalDays = $startDate->diffInDays($endDate) + 1;
-
-                    if ($totalDays < 30) {
-                        $daysRounded = ceil($totalDays);
-                        $duration = $daysRounded . ' día(s)';
-                    } elseif ($totalDays < 365) {
-                        $totalMonths = $startDate->diffInMonths($endDate);
-                        $monthsRounded = ceil($totalMonths);
-                        $duration = $monthsRounded . ' mes(es)';
-                    } else {
-                        $totalYears = floor($totalDays / 365);
-                        $remainingMonths = floor(($totalDays % 365) / 30);
-
-                        if ($remainingMonths > 0) {
-                            $duration = $totalYears . ' año(s) ' . $remainingMonths . ' mes(es)';
-                        } else {
-                            $duration = $totalYears . ' año(s)';
-                        }
+                    if (filled($courseDates['inicio_meta'] ?? null)) {
+                        $heroMeta[] = ['icon' => 'fa-clock', 'text' => 'Inicio: ' . $courseDates['inicio_meta']];
                     }
+
+                    if (filled($courseDates['fin_meta'] ?? null)) {
+                        $heroMeta[] = ['icon' => 'fa-flag-checkered', 'text' => 'Fecha fin: ' . $courseDates['fin_meta']];
+                    }
+
+                    if (($courseDates['sesiones'] ?? null) !== null) {
+                        $heroMeta[] = ['icon' => 'fa-video', 'text' => 'N° de sesiones: ' . $courseDates['sesiones']];
+                    }
+
+                    if (filled($courseDates['duracion'] ?? null)) {
+                        $heroMeta[] = ['icon' => null, 'text' => 'Duración: ' . $courseDates['duracion']];
+                    }
+
+                    $heroMeta[] = [
+                        'icon' => null,
+                        'text' => 'Modalidad: ' . ($landing->course->modality->description ?? 'Modalidad'),
+                    ];
+
+                    $heroMeta[] = [
+                        'icon' => 'fa-earth-americas',
+                        'text' => [
+                            'es' => 'Español',
+                            'en' => 'Inglés',
+                            'zh' => 'Mandarín',
+                        ][$landing->banner_language] ?? $landing->banner_language,
+                    ];
                 @endphp
 
                 <div class="lnd-hero-meta">
 
-                    <span>
-                        <i class="fa-solid fa-clock"></i>
-                        Inicio: {{ $startDate->locale('es')->isoFormat('D [de] MMMM') }}
-                    </span>
+                    @foreach ($heroMeta as $meta)
+                        @if (! $loop->first)
+                            <span class="lnd-hero-meta-sep">|</span>
+                        @endif
 
-                    <span class="lnd-hero-meta-sep">|</span>
-
-                    <span>
-                        Duración: {{ $duration }}
-                    </span>
-
-                    <span class="lnd-hero-meta-sep">|</span>
-
-                    <span>
-                        Modalidad: {{ $landing->course->modality->description ?? 'Modalidad' }}
-                    </span>
-
-                    <span class="lnd-hero-meta-sep">|</span>
-
-                    <span>
-                        <i class="fa-solid fa-earth-americas"></i>
-                        {{ [
-                            'es' => 'Español',
-                            'en' => 'Inglés',
-                            'zh' => 'Mandarín',
-                        ][$landing->banner_language] ?? $landing->banner_language }}
-                    </span>
+                        <span>
+                            @if (filled($meta['icon']))
+                                <i class="fa-solid {{ $meta['icon'] }}"></i>
+                            @endif
+                            {{ $meta['text'] }}
+                        </span>
+                    @endforeach
 
                 </div>
 
