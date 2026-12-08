@@ -266,6 +266,8 @@
                 <p class="pf-note"><i class="fa-solid fa-lock"></i> Tu información será tratada de forma
                     confidencial.</p>
 
+                <x-form-consent class="mb-3" />
+
                 <button type="submit" id="submitPageContactButton" class="pf-submit">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="20"
                         style="flex-shrink: 0; fill: currentColor;">

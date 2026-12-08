@@ -167,13 +167,12 @@ class DashboardController extends Controller
 
                 // Progreso con el mismo criterio de la tarjeta y el módulo:
                 // contenidos presentes, no exámenes y visibles para el alumno.
-                $progress = app(CourseProgressService::class)->forCourse(
-                    $lastCourse->course,
-                    $student_id,
-                    Auth::user()->person_id
+                $progressService = app(CourseProgressService::class);
+                $lastCourse->total_contents = $progressService->totalContenidos((int) $courseId);
+                $lastCourse->total_activity = $progressService->contenidosVistos(
+                    (int) Auth::user()->person_id,
+                    (int) $courseId
                 );
-                $lastCourse->total_contents = $progress['total'];
-                $lastCourse->total_activity = $progress['viewed'];
 
                 // Total de comentarios del usuario
                 $lastCourse->total_coments = AcaThemeComment::where('course_id', $courseId)

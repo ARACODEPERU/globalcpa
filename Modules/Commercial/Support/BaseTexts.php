@@ -2,6 +2,7 @@
 
 namespace Modules\Commercial\Support;
 
+use Modules\Academic\Support\CourseSchedule;
 use Modules\Security\Entities\SecurityBaseText;
 use Modules\Security\Entities\SecurityBaseTextCourse;
 
@@ -94,10 +95,17 @@ class BaseTexts
     /**
      * Reemplaza los marcadores del bloque D con los datos del curso.
      *
-     * @param  array{inicio: ?string, fin: ?string, sesiones: ?int}  $dates
+     * Un curso asincrono no tiene fechas: el bloque completo se reemplaza por su
+     * resumen («Curso Asíncrono con 7 clases grabadas»).
+     *
+     * @param  array{inicio?: ?string, fin?: ?string, sesiones?: ?int, asincrono?: bool, clases?: ?int}  $dates
      */
     public static function fillDates(string $template, array $dates): string
     {
+        if (! empty($dates['asincrono'])) {
+            return CourseSchedule::asyncLabel($dates['clases'] ?? null) . '.';
+        }
+
         return str_replace(
             ['{inicio}', '{fin}', '{sesiones}'],
             [

@@ -7,11 +7,13 @@ use App\Models\Sale;
 use App\Models\SaleProduct;
 use App\Models\User;
 use App\Support\CourseInterestAreas;
+use App\Support\LeadConsent;
 use App\Support\PersonRegistrationGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Modules\CMS\Entities\CmsLegalDocument;
 use Modules\CMS\Entities\CmsSection;
 use Modules\Onlineshop\Entities\OnliItem;
 use Modules\Academic\Entities\AcaCourse;
@@ -880,12 +882,16 @@ class WebPageController extends Controller
      * guarda en faq_section: siempre se ve y se actualiza sola si cambian las
      * fechas del curso.
      *
-     * @param  array{sesiones: ?int, duracion: ?string}  $dates
+     * @param  array{sesiones: ?int, duracion: ?string, asincrono?: bool}  $dates
      * @return array{question: string, answer: string}|null
      */
     private function courseLandingDurationFaq(array $dates): ?array
     {
-        $answer = CourseSchedule::durationAnswer($dates['sesiones'] ?? null, $dates['duracion'] ?? null);
+        $answer = CourseSchedule::durationAnswer(
+            $dates['sesiones'] ?? null,
+            $dates['duracion'] ?? null,
+            (bool) ($dates['asincrono'] ?? false)
+        );
 
         return $answer === null
             ? null
@@ -1107,7 +1113,10 @@ class WebPageController extends Controller
     public function shopcart()
     {
         $documentTypes = DB::table('identity_document_type')->get();
-        return view('pages.shop-cart', ['documentTypes' => $documentTypes]);
+        return view('pages.shop-cart', [
+            'documentTypes' => $documentTypes,
+            'legalDocuments' => CmsLegalDocument::checkoutDocuments(),
+        ]);
     }
 
     public function cartPreference(Request $request)
@@ -2580,6 +2589,11 @@ class WebPageController extends Controller
                 ->withInput();
         }
 
+        // El formulario publico usa "politicas"; se normaliza al consentimiento
+        // nuevo y se guarda con fecha y version del documento.
+        if (! $request->has('privacy_accepted') && $request->boolean('politicas')) {
+            $request->merge(['privacy_accepted' => 1]);
+        }
 
         // La cantidad de cursos gratis permitidos la define la landing (1 a 3).
         $freeCoursesCount = max(1, min(3, (int) ($landingPage->free_courses_count ?? 1) ?: 1));
@@ -2636,6 +2650,8 @@ class WebPageController extends Controller
             'genero' => 'required',
             'fecha_nacimiento' => 'required',
             'politicas' => 'accepted', // debe estar marcado
+            'privacy_accepted' => ['required', 'accepted'],
+            'marketing_accepted' => ['nullable', 'boolean'],
         ], [
             'courseFree.required' => 'Selecciona al menos una formación gratis.',
             'courseFree.min' => 'Selecciona al menos una formación gratis.',
@@ -2647,6 +2663,8 @@ class WebPageController extends Controller
             'email.email' => 'Debe ingresar un correo electrónico válido.',
             'email.unique' => 'El correo electrónico ya está registrado.',
             'politicas.accepted' => 'Debe aceptar las políticas para continuar.',
+            'privacy_accepted.required' => 'Debe aceptar la Política de Privacidad para continuar.',
+            'privacy_accepted.accepted' => 'Debe aceptar la Política de Privacidad para continuar.',
         ]);
 
         if ($validator->fails()) {
@@ -2780,7 +2798,7 @@ class WebPageController extends Controller
         try {
             $landing = CmsLanding::where('menu_id', '01')->first();
 
-            CmsLandingLead::create([
+            CmsLandingLead::create(array_merge([
                 'landing_id' => $landing?->id,
                 'menu_id' => '01',
                 'person_id' => $personId,
@@ -2799,7 +2817,7 @@ class WebPageController extends Controller
                 'referer' => $request->get('referer') ? Str::limit($request->get('referer'), 490, '') : null,
                 'landing_url' => $request->get('landing_url') ? Str::limit($request->get('landing_url'), 490, '') : null,
                 'traffic_source' => $request->get('traffic_source') ?: 'organic',
-            ]);
+            ], LeadConsent::columns($request)));
         } catch (\Throwable $e) {
             // La atribucion no debe bloquear el registro del estudiante.
         }

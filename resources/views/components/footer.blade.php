@@ -49,6 +49,23 @@
             text-decoration: underline;
         }
 
+        .footer-modern button.footer-cookie-config {
+            background: none;
+            border: 0;
+            padding: 0;
+            color: #b3b3b3;
+            font-family: inherit;
+            font-size: 0.82rem;
+            text-align: left;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .footer-modern button.footer-cookie-config:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
         .footer-cta-btn {
             display: inline-flex;
             align-items: center;
@@ -174,7 +191,7 @@
         <div class="container">
             <div class="row gy-4">
                 <!-- Columna 1: Certificado -->
-                <div class="col-lg-4 col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <h3>Verifica un certificado</h3>
                     <p>Ingresa el DNI del titular y comprueba en segundos que el certificado de CPA Academy es auténtico.</p>
                     <a href="{{ route('certificado_validar') }}" class="footer-cta-btn">
@@ -183,22 +200,33 @@
                     </a>
                 </div>
 
-                <!-- Columna 2: Academy -->
-                <div class="col-lg-3 col-md-6">
-                    <h3>CPA Academy</h3>
+                <!-- Columna 2: Conócenos -->
+                <div class="col-lg-2 col-md-6">
+                    <h3>Conócenos</h3>
                     <ul>
                         <li><a href="{{ route('web_about') }}">Nosotros</a></li>
                         <li><a href="{{ route('web_why_cpa') }}">¿Por qué elegirnos?</a></li>
                         <li><a href="{{ route('web_testimonials') }}">Testimonios</a></li>
                         <li><a href="{{ route('web_faq') }}">Preguntas Frecuentes</a></li>
-                        <li><a href="{{ route('politicas_privacidad') }}">Políticas de privacidad</a></li>
-                        <li><a href="{{ route('politicas_devoluciones') }}">Políticas de devoluciones</a></li>
-                        <li><a href="{{ route('terms_main') }}">Términos <br>y condiciones</a></li>
-                        <li><a href="{{ route('politicas_cookies') }}">Política sobre las cookies</a></li>
                     </ul>
                 </div>
 
-                <!-- Columna 3: Contacto -->
+                <!-- Columna 3: Legal -->
+                <div class="col-lg-2 col-md-6">
+                    <h3>Legal</h3>
+                    <ul>
+                        <li><a href="{{ route('politicas_privacidad') }}">Políticas de privacidad</a></li>
+                        <li><a href="{{ route('politicas_devoluciones') }}">Políticas de devoluciones</a></li>
+                        <li><a href="{{ route('terms_main') }}">Términos y condiciones</a></li>
+                        <li><a href="{{ route('politicas_cookies') }}">Política sobre las cookies</a></li>
+                        <li><a href="{{ route('complaints_book') }}">Libro de Reclamaciones</a></li>
+                        <li>
+                            <button type="button" class="footer-cookie-config" data-cpa-consent-open>Configurar cookies</button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Columna 4: Contacto -->
                 <div class="col-lg-3 col-md-6">
                     <h3>Contacto</h3>
                     <div class="contact-item">
@@ -253,7 +281,7 @@
                     </div>
                 </div>
 
-                <!-- Columna 4: Libro de Reclamaciones -->
+                <!-- Columna 5: Libro de Reclamaciones -->
                 <div class="col-lg-2 col-md-6 text-lg-end text-start">
                     <a href="{{ route('complaints_book') }}" class="complaints-book-wrapper">
                         <img loading="lazy" decoding="async" src="{{ asset('themes/webpage/images/libroReclamaciones2.png') }}"

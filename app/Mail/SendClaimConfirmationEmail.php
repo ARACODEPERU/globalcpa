@@ -10,6 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Mail\Mailables\Address;
 use App\Support\MailSender;
+use Modules\CMS\Entities\CmsLegalDocument;
 
 class SendClaimConfirmationEmail extends Mailable implements ShouldQueue
 {
@@ -39,7 +40,10 @@ class SendClaimConfirmationEmail extends Mailable implements ShouldQueue
     public function build()
     {
         return $this->view('emails.claim_confirmation', [
-            'data' => $this->data
+            'data' => $this->data,
+            // Enlaces a la versión vigente de cada documento legal del CMS.
+            'termsUrl' => CmsLegalDocument::publicUrl(CmsLegalDocument::TYPE_TERMS, 'terms_main'),
+            'privacyUrl' => CmsLegalDocument::publicUrl(CmsLegalDocument::TYPE_PRIVACY, 'politicas_privacidad'),
         ]);
     }
 

@@ -9,54 +9,34 @@
     <meta name="facebook-domain-verification" content="3qhwpfunszdc5ag3cwum3r70v123vo" />
 
     
+    <?php if (isset($component)) { $__componentOriginalaf75bb40c3eabab061c680ea9d649124 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalaf75bb40c3eabab061c680ea9d649124 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.consent-default','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('consent-default'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes([]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalaf75bb40c3eabab061c680ea9d649124)): ?>
+<?php $attributes = $__attributesOriginalaf75bb40c3eabab061c680ea9d649124; ?>
+<?php unset($__attributesOriginalaf75bb40c3eabab061c680ea9d649124); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalaf75bb40c3eabab061c680ea9d649124)): ?>
+<?php $component = $__componentOriginalaf75bb40c3eabab061c680ea9d649124; ?>
+<?php unset($__componentOriginalaf75bb40c3eabab061c680ea9d649124); ?>
+<?php endif; ?>
+
+    
     <?php echo $gtm['head']; ?>
 
 
+
     
-    <?php if (! (\App\Support\PageSnippet::contains('googletagmanager.com/gtag/js'))): ?>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WXX1QVD5Y0"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-
-        function gtag() {
-            dataLayer.push(arguments);
-        }
-        gtag('js', new Date());
-
-        gtag('config', 'G-WXX1QVD5Y0');
-    </script>
-    <?php endif; ?>
-
-
-    <!-- Meta Pixel Code -->
     <?php echo app('Illuminate\Foundation\Vite')(['resources/js/webpage.js']); ?>
-
-    <script>
-        ! function(f, b, e, v, n, t, s) {
-            if (f.fbq) return;
-            n = f.fbq = function() {
-                n.callMethod ?
-                    n.callMethod.apply(n, arguments) : n.queue.push(arguments)
-            };
-            if (!f._fbq) f._fbq = n;
-            n.push = n;
-            n.loaded = !0;
-            n.version = '2.0';
-            n.queue = [];
-            t = b.createElement(e);
-            t.async = !0;
-            t.src = v;
-            s = b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t, s)
-        }(window, document, 'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '791233956872790');
-        fbq('track', 'PageView');
-    </script>
-    <noscript><img height="1" width="1" style="display:none"
-            src="https://www.facebook.com/tr?id=791233956872790&ev=PageView&noscript=1" /></noscript>
-    <!-- End Meta Pixel Code -->
 
     <!-- Helper de conversiones: Meta Pixel + GA4/GTM -->
     <script>
@@ -257,6 +237,31 @@
     <script src="<?php echo e(asset('themes/webpage/assets/js/modalpage/validation-modal.js')); ?>"></script>
     <script src="<?php echo e(asset('themes/globalcpa/carrito.js')); ?>" defer></script>
     <?php echo $__env->yieldPushContent('modals'); ?>
+
+    
+    <script src="<?php echo e(asset('js/clarity-mask.js')); ?>" defer></script>
+
+    
+    <?php if (isset($component)) { $__componentOriginalc9a444847199706cc717ef1cca726ac1 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalc9a444847199706cc717ef1cca726ac1 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.consent-scripts','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('consent-scripts'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes([]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalc9a444847199706cc717ef1cca726ac1)): ?>
+<?php $attributes = $__attributesOriginalc9a444847199706cc717ef1cca726ac1; ?>
+<?php unset($__attributesOriginalc9a444847199706cc717ef1cca726ac1); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalc9a444847199706cc717ef1cca726ac1)): ?>
+<?php $component = $__componentOriginalc9a444847199706cc717ef1cca726ac1; ?>
+<?php unset($__componentOriginalc9a444847199706cc717ef1cca726ac1); ?>
+<?php endif; ?>
 
     
     <?php if (isset($component)) { $__componentOriginal9dafd0dec85bc67c15122bf1f9f7a23a = $component; } ?>

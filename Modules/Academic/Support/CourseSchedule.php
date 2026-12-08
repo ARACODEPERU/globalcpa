@@ -63,6 +63,37 @@ class CourseSchedule
     }
 
     /**
+     * Curso asincrono: se dicta con clases grabadas, sin sesiones en vivo ni
+     * fechas de calendario.
+     */
+    public static function isAsync(?AcaCourse $course): bool
+    {
+        return (bool) ($course?->is_async);
+    }
+
+    /**
+     * Clases grabadas de un curso asincrono (se guardan en sessions_count).
+     */
+    public static function classes(?AcaCourse $course): ?int
+    {
+        return $course && $course->sessions_count !== null ? (int) $course->sessions_count : null;
+    }
+
+    /**
+     * Resumen de un curso asincrono: «Curso Asíncrono con 7 clases grabadas».
+     * Es el texto que reemplaza a las fechas y a las sesiones en vivo tanto en la
+     * landing como en la ficha de negociacion.
+     */
+    public static function asyncLabel(?int $classes): string
+    {
+        if ($classes === null || $classes <= 0) {
+            return 'Curso Asíncrono con clases grabadas';
+        }
+
+        return 'Curso Asíncrono con ' . $classes . ($classes === 1 ? ' clase grabada' : ' clases grabadas');
+    }
+
+    /**
      * Duracion legible entre dos fechas: «16 días», «1 mes», «2 meses». Sin
      * fecha de fin no hay duracion.
      */
@@ -84,10 +115,15 @@ class CourseSchedule
     }
 
     /**
-     * Respuesta de la pregunta fija: «9 sesiones en vivo, 2 meses.»
+     * Respuesta de la pregunta fija: «9 sesiones en vivo, 2 meses.» En un curso
+     * asincrono: «Curso Asíncrono con 7 clases grabadas.»
      */
-    public static function durationAnswer(?int $sessions, ?string $duration): ?string
+    public static function durationAnswer(?int $sessions, ?string $duration, bool $async = false): ?string
     {
+        if ($async) {
+            return self::asyncLabel($sessions) . '.';
+        }
+
         $parts = [];
 
         if ($sessions !== null && $sessions > 0) {
@@ -108,7 +144,7 @@ class CourseSchedule
      * linea de datos del hero usa el inicio del banner de la landing y, si no
      * tiene, el del curso; el fin es el del curso y, si no tiene, el del banner.
      *
-     * @return array{inicio: ?string, inicio_meta: ?string, fin: ?string, fin_meta: ?string, sesiones: ?int, duracion: ?string}
+     * @return array{inicio: ?string, inicio_meta: ?string, fin: ?string, fin_meta: ?string, sesiones: ?int, duracion: ?string, asincrono: bool, clases: ?int, resumen: ?string}
      */
     public static function forLanding(?AcaCourseLanding $landing): array
     {
@@ -119,11 +155,23 @@ class CourseSchedule
             'fin_meta' => null,
             'sesiones' => null,
             'duracion' => null,
+            // Curso asincrono: sin fechas; se muestra «Curso Asíncrono con N clases grabadas».
+            'asincrono' => false,
+            'clases' => null,
+            'resumen' => null,
         ];
 
         $course = $landing?->course;
 
         if (! $landing || ! $course) {
+            return $dates;
+        }
+
+        if (self::isAsync($course)) {
+            $dates['asincrono'] = true;
+            $dates['clases'] = self::classes($course);
+            $dates['resumen'] = self::asyncLabel($dates['clases']);
+
             return $dates;
         }
 

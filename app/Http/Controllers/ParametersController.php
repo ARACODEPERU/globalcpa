@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Parameter;
+use App\Support\TrackingScripts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +77,7 @@ class ParametersController extends Controller
 
         // P000022 guarda el codigo de Google Tag Manager tal cual; el resto de
         // textareas se sigue escapando para no inyectar HTML.
-        if($request->get('control_type') == 'tx' && $request->get('parameter_code') !== 'P000022'){
+        if($request->get('control_type') == 'tx' && ! TrackingScripts::isRaw($request->get('parameter_code'))){
             $value_default = $request->get('value_default');
             // Convertir los caracteres especiales a entidades HTML
             $valor_seguro = htmlspecialchars($value_default, ENT_QUOTES, 'UTF-8');
@@ -114,7 +115,7 @@ class ParametersController extends Controller
 
         // P000022 guarda el codigo de Google Tag Manager tal cual; el resto de
         // textareas se sigue escapando para no inyectar HTML.
-        if($request->get('control_type') == 'tx' && $request->get('parameter_code') !== 'P000022'){
+        if($request->get('control_type') == 'tx' && ! TrackingScripts::isRaw($request->get('parameter_code'))){
             $value_default = $request->get('value_default');
             // Convertir los caracteres especiales a entidades HTML
             $valor_seguro = htmlspecialchars($value_default, ENT_QUOTES, 'UTF-8');

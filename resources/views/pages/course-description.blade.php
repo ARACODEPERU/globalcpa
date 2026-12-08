@@ -501,6 +501,9 @@
                                     </div>
                                     <input type="hidden" name="subject" value="{{ $item->name }}">
                                     <input type="hidden" name="message" value="Descargué el Brochure">
+
+                                    <x-form-consent class="mb-3" />
+
                                     <button type="submit" class="boton-degradado-courses"
                                         id="submitPageContactButton">Descargar Brochure</button>
                                 </form>

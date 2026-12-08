@@ -9,7 +9,7 @@
         <div class="page-body-wrapper">
             <x-sidebar />
 
-            <div class="page-body checkout-page-body">
+            <div class="page-body checkout-page-body" data-clarity-mask="true">
                 <div class="container-fluid checkout-container">
                     <div class="checkout-page-heading">
                         <span>Compra segura</span>
@@ -193,7 +193,24 @@
                                                     <path d="M6.75 8C6.75 5.10051 9.10051 2.75 12 2.75C14.8995 2.75 17.25 5.10051 17.25 8V10.0036C17.8174 10.0089 18.3135 10.022 18.75 10.0546V8C18.75 4.27208 15.7279 1.25 12 1.25C8.27208 1.25 5.25 4.27208 5.25 8V10.0546C5.68651 10.022 6.18264 10.0089 6.75 10.0036V8Z" fill="#1C274C"/>
                                                 </svg>
                                             </span>
-                                            <span>Al continuar, aceptas nuestros <a href="{{ route('terms_main') }}" target="_blank" rel="noopener noreferrer">t&eacute;rminos y condiciones</a> y confirmas que los datos ingresados son correctos.</span>
+                                            <span>Al continuar, confirmas que los datos ingresados son correctos.</span>
+                                        </div>
+                                        <div class="legal-acceptance" id="payment-legal-acceptance">
+                                            <span class="legal-acceptance-title">
+                                                <i class="fa fa-shield" aria-hidden="true"></i>
+                                                Acepta nuestros documentos legales para habilitar el pago
+                                            </span>
+                                            @foreach($legalDocuments as $legalDocument)
+                                                <label class="legal-acceptance-item" for="legal-{{ $legalDocument['key'] }}">
+                                                    <input id="legal-{{ $legalDocument['key'] }}" class="legal-acceptance-check" type="checkbox" data-legal-key="{{ $legalDocument['key'] }}" onchange="legalAcceptanceChanged()">
+                                                    <span>
+                                                        He le&iacute;do y comprendido {{ $legalDocument['article'] }}
+                                                        <a href="{{ $legalDocument['url'] }}" target="_blank" rel="noopener noreferrer">{{ $legalDocument['label'] }}</a>
+                                                        @if($legalDocument['version'])<small class="legal-acceptance-version">v{{ $legalDocument['version'] }} vigente</small>@endif.
+                                                    </span>
+                                                </label>
+                                            @endforeach
+                                            <p class="legal-acceptance-hint" id="legal-acceptance-hint">Marca las tres casillas para habilitar el pago.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -991,6 +1008,18 @@
             color: #7c8aa4;
         }
 
+        .cart-summary-async {
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #ecfdf5;
+            color: #047857;
+            font-weight: 800;
+        }
+
+        .cart-summary-async i {
+            color: #059669;
+        }
+
         .cart-summary-price {
             display: flex;
             flex-direction: column;
@@ -1706,6 +1735,100 @@
             font-weight: 800;
             text-decoration: underline;
             text-underline-offset: 2px;
+        }
+
+        .legal-acceptance {
+            display: grid;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 14px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        .legal-acceptance-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .legal-acceptance-title i {
+            color: #dc2626;
+            font-size: 14px;
+        }
+
+        .legal-acceptance-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 0;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.45;
+            cursor: pointer;
+        }
+
+        .legal-acceptance-item input {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 auto;
+            margin: 2px 0 0;
+            accent-color: #dc2626;
+            cursor: pointer;
+        }
+
+        .legal-acceptance-item a {
+            color: #2563eb;
+            font-weight: 800;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .legal-acceptance-version {
+            margin-left: 4px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .legal-acceptance-hint {
+            margin: 0;
+            color: #b91c1c;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .legal-acceptance.is-accepted .legal-acceptance-hint {
+            display: none;
+        }
+
+        body.dark-only .legal-acceptance {
+            border-color: #334155;
+            background: #1e293b;
+        }
+
+        body.dark-only .legal-acceptance-title {
+            color: #e2e8f0;
+        }
+
+        body.dark-only .legal-acceptance-item {
+            color: #cbd5e1;
+        }
+
+        body.dark-only .legal-acceptance-version {
+            color: #94a3b8;
+        }
+
+        body.legal-pending #cardPaymentBrick_container button[type="submit"] {
+            pointer-events: none !important;
+            opacity: .55 !important;
+            cursor: not-allowed !important;
         }
 
         #cardPaymentBrick_container {
@@ -2636,6 +2759,15 @@
             color: #64748b;
         }
 
+        body.dark-only .cart-summary-async {
+            background: rgba(5, 150, 105, 0.18);
+            color: #6ee7b7;
+        }
+
+        body.dark-only .cart-summary-async i {
+            color: #34d399;
+        }
+
         body.dark-only .cart-summary-price span {
             color: #94a3b8;
         }
@@ -3112,6 +3244,8 @@
             loadCart();
             document.getElementById('btn-finalize').addEventListener('click', finalizeCheckout);
             attachInvoiceLookupEvents();
+            // El boton de pagar arranca bloqueado: nadie ha aceptado los documentos legales aun.
+            startLegalAcceptanceGuard();
 
             document.querySelectorAll('.account-tab').forEach(button => {
                 button.addEventListener('click', () => selectAccountMode(button.dataset.accountMode));
@@ -3170,6 +3304,14 @@
             tbody.innerHTML = '';
 
             cartItems.forEach(item => {
+                const schedule = item.schedule || {};
+                const scheduleMeta = schedule.is_async
+                    ? `<span class="cart-summary-async"><i class="fa fa-play-circle" aria-hidden="true"></i> ${schedule.sessions_label || 'Curso Asíncrono con clases grabadas'}</span>`
+                    : [
+                        schedule.start ? `<span><i class="fa fa-calendar-check-o" aria-hidden="true"></i> Inicio: ${schedule.start}</span>` : '',
+                        schedule.end ? `<span><i class="fa fa-calendar-times-o" aria-hidden="true"></i> Fin: ${schedule.end}</span>` : '',
+                        schedule.sessions_label ? `<span><i class="fa fa-video-camera" aria-hidden="true"></i> ${schedule.sessions_label}</span>` : ''
+                    ].join('');
                 const row = document.createElement('tr');
                 row.className = 'border-y border-transparent border-b-slate-200';
                 row.id = `${item.id}_pc`;
@@ -3185,6 +3327,7 @@
                                 </strong>
                                 <div class="cart-summary-meta">
                                     <span><i class="fa fa-calendar" aria-hidden="true"></i> Modalidad: ${item.additional || 'Online'}</span>
+                                    ${scheduleMeta}
                                 </div>
                             </div>
                             <div class="cart-summary-price">
@@ -3438,6 +3581,93 @@
             injectIntoShadowRoots(container);
         }
 
+        const legalAcceptanceState = { terms: false, refunds: false, privacy: false };
+
+        function legalAllAccepted() {
+            return Object.values(legalAcceptanceState).every(Boolean);
+        }
+
+        function legalAcceptanceChanged() {
+            document.querySelectorAll('.legal-acceptance-check').forEach(check => {
+                legalAcceptanceState[check.dataset.legalKey] = check.checked;
+            });
+
+            const block = document.getElementById('payment-legal-acceptance');
+            if (block) {
+                block.classList.toggle('is-accepted', legalAllAccepted());
+            }
+
+            document.body.classList.toggle('legal-pending', !legalAllAccepted());
+            setBrickSubmitDisabled(!legalAllAccepted());
+        }
+
+        function startLegalAcceptanceGuard() {
+            legalAcceptanceChanged();
+
+            const container = document.getElementById('cardPaymentBrick_container');
+
+            if (container && !container.dataset.legalGuard) {
+                container.dataset.legalGuard = '1';
+                new MutationObserver(() => {
+                    if (!legalAllAccepted()) {
+                        setBrickSubmitDisabled(true);
+                    }
+                }).observe(container, { childList: true, subtree: true, attributes: true });
+            }
+
+            // MercadoPago vuelve a dibujar su formulario (y su boton) al cambiar de estado;
+            // mientras falte alguna casilla se mantiene bloqueado.
+            if (!window.legalAcceptanceGuardTimer) {
+                window.legalAcceptanceGuardTimer = setInterval(() => {
+                    if (!legalAllAccepted()) {
+                        setBrickSubmitDisabled(true);
+                    }
+                }, 500);
+            }
+        }
+
+        function setBrickSubmitDisabled(disabled) {
+            const container = document.getElementById('cardPaymentBrick_container');
+            if (!container) {
+                return;
+            }
+
+            container.querySelectorAll('button[type="submit"]').forEach(button => {
+                if (button.disabled !== disabled) {
+                    button.disabled = disabled;
+                }
+            });
+
+            const walk = (root) => {
+                root.querySelectorAll('button[type="submit"]').forEach(button => {
+                    if (button.disabled !== disabled) {
+                        button.disabled = disabled;
+                    }
+                });
+
+                root.querySelectorAll('*').forEach(el => {
+                    if (!el.shadowRoot) {
+                        return;
+                    }
+
+                    let styleEl = el.shadowRoot.querySelector('.mp-legal-block');
+
+                    if (disabled && !styleEl) {
+                        styleEl = document.createElement('style');
+                        styleEl.className = 'mp-legal-block';
+                        styleEl.textContent = 'button[type="submit"]{pointer-events:none !important;opacity:.55 !important;cursor:not-allowed !important;}';
+                        el.shadowRoot.prepend(styleEl);
+                    } else if (!disabled && styleEl) {
+                        styleEl.remove();
+                    }
+
+                    walk(el.shadowRoot);
+                });
+            };
+
+            walk(container);
+        }
+
         async function renderMercadoPago(currentPaymentVersion) {
             const container = document.getElementById('cardPaymentBrick_container');
             parkPaymentPhoneField();
@@ -3482,8 +3712,14 @@
                             hideAlert();
                             // Inyectar estilos dark en shadow DOM de MercadoPago
                             injectDarkStylesIntoShadowDOM();
+                            // El boton de pagar queda bloqueado hasta aceptar los documentos legales.
+                            legalAcceptanceChanged();
                         },
                         onSubmit: (cardFormData) => {
+                            if (!legalAllAccepted()) {
+                                showAlert('Debes aceptar los tres documentos legales para poder pagar.');
+                                return Promise.reject(new Error('Debes aceptar los documentos legales.'));
+                            }
                             hideAlert();
                             cardFormData = normalizeCardFormData(cardFormData);
                             lastCardholderName = getCardholderName(cardFormData);

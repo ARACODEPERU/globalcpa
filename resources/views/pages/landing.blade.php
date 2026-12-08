@@ -334,12 +334,20 @@
 
                                             <div class="col-12 checkbox-checked">
                                                 <input class="form-check-input" id="politicas" name="politicas"
-                                                    type="checkbox" {{ old('politicas') ? 'checked' : '' }}>
+                                                    type="checkbox" required {{ old('politicas') ? 'checked' : '' }}>
                                                 <label class="form-check-label" for="politicas">
-                                                    Estoy de acuerdo con las
-                                                    <a target="_blank" href="{{ 'politicas_privacidad' }}">
-                                                        políticas de privacidad
+                                                    He leído y acepto la
+                                                    <a target="_blank" rel="noopener" href="{{ route('politicas_privacidad') }}">
+                                                        Política de Privacidad
                                                     </a>
+                                                </label>
+                                            </div>
+                                            <div class="col-12 checkbox-checked">
+                                                <input class="form-check-input" id="marketing_accepted"
+                                                    name="marketing_accepted" type="checkbox" value="1"
+                                                    {{ old('marketing_accepted') ? 'checked' : '' }}>
+                                                <label class="form-check-label" for="marketing_accepted">
+                                                    Acepto recibir información comercial de CPA Academy por correo y WhatsApp.
                                                 </label>
                                             </div>
 

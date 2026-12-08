@@ -35,6 +35,14 @@ class VideoEmbed
             $url = html_entity_decode($src[1], ENT_QUOTES);
 
             if (self::isYouTube($url)) {
+                // Modo de privacidad mejorada: evita cookies de YouTube hasta que
+                // el visitante interactua con el reproductor.
+                $url = preg_replace(
+                    '~^https?://(?:www\.)?youtube\.com/embed/~i',
+                    'https://www.youtube-nocookie.com/embed/',
+                    $url
+                ) ?? $url;
+
                 $url = self::withQuery($url, array_filter([
                     'autoplay' => '1',
                     'mute' => '1',
@@ -76,7 +84,7 @@ class VideoEmbed
         $url = trim($url);
 
         if (preg_match('~(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{6,})~i', $url, $match)) {
-            return 'https://www.youtube.com/embed/' . $match[1];
+            return 'https://www.youtube-nocookie.com/embed/' . $match[1];
         }
 
         if (preg_match('~vimeo\.com/(?:video/)?(\d+)~i', $url, $match)) {

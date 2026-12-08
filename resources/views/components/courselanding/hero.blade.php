@@ -140,21 +140,31 @@
                     // sesiones, duracion, modalidad e idioma. Lo que el curso no tiene (o
                     // la landing, cuando se trata de las fechas) no se muestra.
                     $heroMeta = [];
+                    $isAsync = (bool) ($courseDates['asincrono'] ?? false);
 
-                    if (filled($courseDates['inicio_meta'] ?? null)) {
-                        $heroMeta[] = ['icon' => 'fa-clock', 'text' => 'Inicio: ' . $courseDates['inicio_meta']];
-                    }
+                    if ($isAsync) {
+                        // Curso asincrono: no tiene fecha de inicio ni de fin ni sesiones en
+                        // vivo; se resume en «Curso Asíncrono con N clases grabadas».
+                        $heroMeta[] = [
+                            'icon' => 'fa-laptop',
+                            'text' => $courseDates['resumen'] ?? 'Curso Asíncrono',
+                        ];
+                    } else {
+                        if (filled($courseDates['inicio_meta'] ?? null)) {
+                            $heroMeta[] = ['icon' => 'fa-clock', 'text' => 'Inicio: ' . $courseDates['inicio_meta']];
+                        }
 
-                    if (filled($courseDates['fin_meta'] ?? null)) {
-                        $heroMeta[] = ['icon' => 'fa-flag-checkered', 'text' => 'Fecha fin: ' . $courseDates['fin_meta']];
-                    }
+                        if (filled($courseDates['fin_meta'] ?? null)) {
+                            $heroMeta[] = ['icon' => 'fa-flag-checkered', 'text' => 'Fecha fin: ' . $courseDates['fin_meta']];
+                        }
 
-                    if (($courseDates['sesiones'] ?? null) !== null) {
-                        $heroMeta[] = ['icon' => 'fa-video', 'text' => 'N° de sesiones: ' . $courseDates['sesiones']];
-                    }
+                        if (($courseDates['sesiones'] ?? null) !== null) {
+                            $heroMeta[] = ['icon' => 'fa-video', 'text' => 'N° de sesiones: ' . $courseDates['sesiones']];
+                        }
 
-                    if (filled($courseDates['duracion'] ?? null)) {
-                        $heroMeta[] = ['icon' => null, 'text' => 'Duración: ' . $courseDates['duracion']];
+                        if (filled($courseDates['duracion'] ?? null)) {
+                            $heroMeta[] = ['icon' => null, 'text' => 'Duración: ' . $courseDates['duracion']];
+                        }
                     }
 
                     $heroMeta[] = [

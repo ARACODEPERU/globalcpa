@@ -7,6 +7,7 @@ use App\Models\ComplaintsBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Modules\CMS\Entities\CmsLegalDocument;
 use Modules\CMS\Entities\CmsSection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
@@ -45,6 +46,11 @@ class ComplaintsBookController extends Controller
         //     'monedas' => $monedas,
         //         'tipoDocumentos' => $tipoDocumentos,
         // ]);
+        // Documento legal vigente del Libro de Reclamaciones: se muestra al lado
+        // del formulario y su versión queda registrada en cada reclamo.
+        $legalBook = $this->legalBook();
+        $hero = $legalBook ? collect($legalBook->displaySections())->firstWhere('kind', 'hero') : null;
+
         // para vistas VueJS
         return Inertia::render('Landing/ComplaintsBook',[
             'dataBook' => [
@@ -52,7 +58,42 @@ class ComplaintsBookController extends Controller
                 'monedas' => $monedas,
                 'tipoDocuemntos' => $tipoDocuemntos
             ],
+            // Enlaces del pie del formulario: siempre la versión vigente del CMS.
+            'legalLinks' => [
+                'privacy' => $this->legalUrl(CmsLegalDocument::TYPE_PRIVACY, 'politicas_privacidad'),
+                'terms' => $this->legalUrl(CmsLegalDocument::TYPE_TERMS, 'terms_main'),
+            ],
+            'legalBook' => $legalBook ? [
+                'id' => $legalBook->id,
+                'version' => $legalBook->version,
+                'title' => $legalBook->title,
+                'date_text' => $hero['date_text'] ?? ($legalBook->effective_from?->format('d/m/Y')),
+                'html' => view('cms::legal_document.embed', [
+                    'document' => $legalBook,
+                    'sections' => $legalBook->displaySections(),
+                    'design' => $legalBook->displayDesign(),
+                ])->render(),
+            ] : null,
         ]);
+    }
+
+    /**
+     * Enlace público de un documento legal: la página del CMS con la versión
+     * vigente o, si ese tipo no tiene ninguna publicada, la página fija de la web.
+     */
+    private function legalUrl(string $type, string $fallbackRoute): string
+    {
+        return CmsLegalDocument::publicUrl($type, $fallbackRoute);
+    }
+
+    /** Versión vigente del documento legal del Libro de Reclamaciones. */
+    private function legalBook(): ?CmsLegalDocument
+    {
+        return CmsLegalDocument::query()
+            ->where('type', CmsLegalDocument::TYPE_COMPLAINTS_BOOK)
+            ->where('is_active', true)
+            ->orderByDesc('version')
+            ->first();
     }
 
     public function storeByClient (Request $request): RedirectResponse
@@ -86,11 +127,15 @@ class ComplaintsBookController extends Controller
             'acepto.accepted' => 'Debe aceptar el tratamiento de sus datos personales según lo descrito.',
         ]);
 
+        // Versión del documento legal vigente en este momento: queda guardada en
+        // el reclamo para demostrar qué texto se mostró al consumidor.
+        $legalDocument = $this->legalBook();
+
         // 2. Usar una transacción de base de datos
         // Si ocurre alguna excepción dentro de este bloque,
         // la base de datos hará un ROLLBACK (deshará los cambios).
         try {
-            DB::transaction(function () use ($request) {
+            DB::transaction(function () use ($request, $legalDocument) {
                 // Crear el reclamo en la base de datos
                 // Asegúrate de que los nombres de los campos en el array coincidan con los de tu DB y $fillable
                 $book = ComplaintsBook::create([
@@ -109,7 +154,11 @@ class ComplaintsBookController extends Controller
                     'called' => $request->get('pedido'),
                     'accepts' => $request->get('acepto'), // El valor '1' o 'on'
                     // El 'composite_code' se genera automáticamente en el evento 'creating' del modelo
-                    'status' => 'RE'
+                    'status' => 'RE',
+                    // Constancia del documento legal que estaba vigente al registrar.
+                    'legal_document_id' => $legalDocument?->id,
+                    'legal_document_version' => $legalDocument?->version,
+                    'legal_document_title' => $legalDocument?->title,
                 ]);
 
                 // Enviar el correo de confirmación
