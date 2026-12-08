@@ -854,10 +854,7 @@ class WebPageController extends Controller
             $texts['D'] = BaseTexts::fillDates($texts['D'], $dates);
         }
 
-        $names = SecurityBaseText::query()
-            ->whereIn('code', array_keys($texts))
-            ->pluck('name', 'code')
-            ->all();
+        $names = SecurityBaseText::namesFor(array_keys($texts));
         $blocks = [];
 
         // Orden de la landing: fechas, vigencia del acceso y al final el titular.
