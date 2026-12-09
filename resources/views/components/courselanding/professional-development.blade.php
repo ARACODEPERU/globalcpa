@@ -183,6 +183,9 @@
                             Confirmo mi interés y quedo atento(a) al contacto para avanzar profesionalmente.
                         </p>
                     </div>
+
+                    <x-form-consent class="mb-3" />
+
                     <div class="mt-1">
                         <button type="submit" id="submitPageContactButton" class="btn btn-warning btn-lg w-100 fw-bold shadow-sm py-3" style="border-radius: 12px; color: #002060 !important;">
                             <i class="fa-solid fa-file-pdf me-2"></i>

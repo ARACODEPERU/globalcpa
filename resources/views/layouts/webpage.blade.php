@@ -8,54 +8,15 @@
     <!-- Meta tags  -->
     <meta name="facebook-domain-verification" content="3qhwpfunszdc5ag3cwum3r70v123vo" />
 
+    {{-- Modo de consentimiento: todo denegado hasta que el visitante decida. --}}
+    <x-consent-default />
+
     {{-- Google Tag Manager (parametro P000022) --}}
     {!! $gtm['head'] !!}
 
-    {{-- GA4 fijo solo si P000022 no trae ya su propio gtag.js (evita contar dos veces) --}}
-    @unless(\App\Support\PageSnippet::contains('googletagmanager.com/gtag/js'))
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WXX1QVD5Y0"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
 
-        function gtag() {
-            dataLayer.push(arguments);
-        }
-        gtag('js', new Date());
-
-        gtag('config', 'G-WXX1QVD5Y0');
-    </script>
-    @endunless
-
-
-    <!-- Meta Pixel Code -->
+    {{-- Los pixeles viven en los parametros P000034-P000036 y se cargan tras el consentimiento. --}}
     @vite(['resources/js/webpage.js'])
-
-    <script>
-        ! function(f, b, e, v, n, t, s) {
-            if (f.fbq) return;
-            n = f.fbq = function() {
-                n.callMethod ?
-                    n.callMethod.apply(n, arguments) : n.queue.push(arguments)
-            };
-            if (!f._fbq) f._fbq = n;
-            n.push = n;
-            n.loaded = !0;
-            n.version = '2.0';
-            n.queue = [];
-            t = b.createElement(e);
-            t.async = !0;
-            t.src = v;
-            s = b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t, s)
-        }(window, document, 'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '791233956872790');
-        fbq('track', 'PageView');
-    </script>
-    <noscript><img height="1" width="1" style="display:none"
-            src="https://www.facebook.com/tr?id=791233956872790&ev=PageView&noscript=1" /></noscript>
-    <!-- End Meta Pixel Code -->
 
     <!-- Helper de conversiones: Meta Pixel + GA4/GTM -->
     <script>
@@ -237,7 +198,13 @@
     <script src="{{ asset('themes/globalcpa/carrito.js') }}" defer></script>
     @stack('modals')
 
-    {{-- Aviso de cookies: solo en la primera visita. --}}
+    {{-- Enmascarado de Clarity: formularios, carrito, inscripcion y aula virtual. --}}
+    <script src="{{ asset('js/clarity-mask.js') }}" defer></script>
+
+    {{-- Scripts de seguimiento bloqueados hasta el consentimiento (P000034-P000037). --}}
+    <x-consent-scripts />
+
+    {{-- Aviso de cookies y panel de preferencias. --}}
     <x-cookies-notice />
 
 </body>

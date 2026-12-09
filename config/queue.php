@@ -38,7 +38,10 @@ return [
             'driver' => 'database',
             'table' => 'jobs',
             'queue' => 'default',
-            'retry_after' => 90,
+            // Los agentes de IA pueden tardar hasta 7 minutos: si retry_after
+            // fuera menor, el mismo trabajo se volvería a tomar y respondería
+            // dos veces.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 960),
             'after_commit' => true,
         ],
 

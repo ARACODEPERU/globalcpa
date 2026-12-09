@@ -10,6 +10,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
+    {{-- Modo de consentimiento: todo denegado hasta que el visitante decida. --}}
+    <x-consent-default />
+
     {{-- Google Tag Manager (parametro P000022) --}}
     {!! $gtm['head'] !!}
 
@@ -40,6 +43,10 @@
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
     @endif
     @inertiaHead
+
+    {{-- Enmascarado de Clarity: formularios, carrito, inscripcion y aula virtual. --}}
+    <script src="{{ asset('js/clarity-mask.js') }}" defer></script>
+
     <style>
         .swal2-container {
             z-index: 99999999 !important;
@@ -54,6 +61,13 @@
     <script>
         window.assetUrl = @json(asset(''));
     </script>
+
+    @guest
+        {{-- Paginas publicas de Inertia (login, registro, precios): aviso y scripts.
+             El panel interno no muestra el aviso: su consentimiento queda denegado. --}}
+        <x-consent-scripts />
+        <x-cookies-notice />
+    @endguest
 
 </body>
 

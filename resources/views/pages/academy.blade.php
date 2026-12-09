@@ -226,6 +226,8 @@
                                         </div>
                                     </div>
 
+                                    <x-form-consent class="mt-3" />
+
                                     <div class="mt-4">
                                         <button type="submit" id="submitPageContactButton"
                                             class="btn btn-warning btn-lg w-100 fw-bold shadow-sm py-3"

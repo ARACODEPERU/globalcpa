@@ -241,7 +241,7 @@
                                         POLÍTICA DE COOKIES
                                     </h1>
                                     <p class="text-white mb-4" style="font-size:1.05rem; max-width:800px; margin:0 auto;">
-                                        Última actualización: 15 de octubre de 2026
+                                        Última actualización: 7 de diciembre de 2026
                                     </p>
                                     <p class="text-white mb-4" style="font-size:1rem; opacity:0.95;">
                                         En CPA ACADEMY (en adelante, "nosotros", "nuestro" o "la empresa") utilizamos cookies y
@@ -388,6 +388,26 @@
                                             <td>Publicidad y marketing</td>
                                         </tr>
                                         <tr>
+                                            <td>Microsoft Clarity</td>
+                                            <td>Grabación de sesiones y mapas de calor. El contenido de formularios, carrito, inscripción y aula virtual se enmascara y no se envía.</td>
+                                            <td>Analítica</td>
+                                        </tr>
+                                        <tr>
+                                            <td>OpenAI (Ads Measurement Pixel)</td>
+                                            <td>Medición de conversiones de anuncios de OpenAI/ChatGPT (cookies __obref y __oppref).</td>
+                                            <td>Publicidad y marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>YouTube (Google)</td>
+                                            <td>Reproducción de los vídeos incrustados en las páginas de curso, en modo de privacidad mejorada.</td>
+                                            <td>Funcional / terceros</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Google reCAPTCHA</td>
+                                            <td>Protección antifraude de los formularios de pago y de cuenta.</td>
+                                            <td>Necesaria / seguridad</td>
+                                        </tr>
+                                        <tr>
                                             <td>Google Fonts</td>
                                             <td>Carga de tipografías para mostrar correctamente el diseño del sitio.</td>
                                             <td>Funcional / técnica</td>
@@ -405,6 +425,134 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <p class="mt-3">
+                                <strong>Cookies concretas que pueden instalarse</strong>
+                            </p>
+                            <div class="cookie-table-wrap">
+                                <table class="cookie-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Cookie</th>
+                                            <th>Proveedor</th>
+                                            <th>Finalidad</th>
+                                            <th>Duración</th>
+                                            <th>Categoría</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>cpa_consent</td>
+                                            <td>CPA Academy</td>
+                                            <td>Guarda tu decisión sobre las cookies: aceptar todas, rechazar o preferencias por categoría.</td>
+                                            <td>180 días</td>
+                                            <td>Necesaria</td>
+                                        </tr>
+                                        <tr>
+                                            <td>laravel_session, XSRF-TOKEN</td>
+                                            <td>CPA Academy</td>
+                                            <td>Mantener la sesión del usuario y proteger los formularios frente a falsificación de peticiones.</td>
+                                            <td>Sesión / 2 horas</td>
+                                            <td>Necesaria</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_ga, _ga_*</td>
+                                            <td>Google Analytics</td>
+                                            <td>Distinguir usuarios y sesiones para elaborar estadísticas agregadas de uso.</td>
+                                            <td>Hasta 2 años</td>
+                                            <td>Analítica</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_gid</td>
+                                            <td>Google Analytics</td>
+                                            <td>Distinguir usuarios para las estadísticas de uso del sitio.</td>
+                                            <td>24 horas</td>
+                                            <td>Analítica</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_clck</td>
+                                            <td>Microsoft Clarity</td>
+                                            <td>Identificador de usuario de Clarity y sus preferencias.</td>
+                                            <td>Hasta 13 meses</td>
+                                            <td>Analítica</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_clsk</td>
+                                            <td>Microsoft Clarity</td>
+                                            <td>Unir las páginas vistas en una misma grabación de sesión.</td>
+                                            <td>1 día</td>
+                                            <td>Analítica</td>
+                                        </tr>
+                                        <tr>
+                                            <td>CLID, ANONCHK, MR, SM, MUID</td>
+                                            <td>Microsoft</td>
+                                            <td>Identificadores y sincronización de Microsoft asociados a Clarity para analítica y publicidad.</td>
+                                            <td>Hasta 1 año / sesión</td>
+                                            <td>Analítica y marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_fbp</td>
+                                            <td>Meta</td>
+                                            <td>Medir campañas publicitarias y remarketing en plataformas Meta.</td>
+                                            <td>90 días</td>
+                                            <td>Marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_fbc</td>
+                                            <td>Meta</td>
+                                            <td>Guardar el identificador de clic de Facebook (fbclid) para atribuir la conversión.</td>
+                                            <td>90 días</td>
+                                            <td>Marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_gcl_au, _gcl_aw</td>
+                                            <td>Google Ads</td>
+                                            <td>Medir conversiones y atribuir clics de anuncios de Google (gclid).</td>
+                                            <td>90 días</td>
+                                            <td>Marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>fr</td>
+                                            <td>Meta</td>
+                                            <td>Publicidad y medición entre sitios de Meta.</td>
+                                            <td>90 días</td>
+                                            <td>Marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>__obref</td>
+                                            <td>OpenAI</td>
+                                            <td>Atribuir la visita a una campaña de anuncios de OpenAI/ChatGPT.</td>
+                                            <td>365 días</td>
+                                            <td>Marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>__oppref</td>
+                                            <td>OpenAI</td>
+                                            <td>Atribuir la conversión a una campaña de anuncios de OpenAI.</td>
+                                            <td>30 días</td>
+                                            <td>Marketing</td>
+                                        </tr>
+                                        <tr>
+                                            <td>_GRECAPTCHA</td>
+                                            <td>Google reCAPTCHA</td>
+                                            <td>Distinguir navegadores para prevenir abuso y fraude en los formularios de pago y de cuenta.</td>
+                                            <td>6 meses</td>
+                                            <td>Necesaria (seguridad)</td>
+                                        </tr>
+                                        <tr>
+                                            <td>VISITOR_INFO1_LIVE, YSC, PREF</td>
+                                            <td>YouTube</td>
+                                            <td>Reproducción de los vídeos incrustados, límite de peticiones y preferencias del reproductor.</td>
+                                            <td>Hasta 6 meses / sesión</td>
+                                            <td>Funcional y marketing</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="mt-3">
+                                Las duraciones son las indicadas por cada proveedor y pueden variar según la configuración
+                                de la cuenta. Las cookies analíticas y de marketing solo se instalan después de que las
+                                aceptes en el aviso de cookies.
+                            </p>
                             <p class="mt-3">
                                 Estos terceros cuentan con sus propias políticas de privacidad y de cookies, que puedes
                                 consultar en sus respectivos sitios web. CPA Academy no controla las cookies que ellos
@@ -451,11 +599,20 @@
                                 expreso e informado.
                             </p>
                             <p>
-                                Al ingresar por primera vez al sitio te mostramos un aviso en la parte inferior de la pantalla.
-                                Si pulsas <strong>"Aceptar"</strong>, guardamos tu decisión en el almacenamiento local de tu
-                                navegador y el aviso no vuelve a mostrarse. Puedes retirar tu consentimiento en cualquier
-                                momento eliminando los datos de navegación o gestionando las cookies como se explica en el
-                                punto 6.
+                                Al ingresar por primera vez al sitio te mostramos un aviso en la parte inferior de la pantalla
+                                con tres opciones: <strong>Aceptar todas</strong>, <strong>Rechazar</strong> las cookies no
+                                necesarias o <strong>Configurar</strong> las categorías (analíticas y marketing). Las cookies
+                                analíticas y de marketing solo se instalan después de que las aceptes.
+                            </p>
+                            <p>
+                                Tu decisión se guarda en la cookie <strong>cpa_consent</strong> durante 180 días. Puedes
+                                cambiarla en cualquier momento con el enlace <strong>«Configurar cookies»</strong> del pie de
+                                página o eliminando los datos de navegación, como se explica en el punto 6.
+                            </p>
+                            <p>
+                                <button type="button" class="btn btn-primary btn-sm mt-1" data-cpa-consent-open>
+                                    Configurar cookies
+                                </button>
                             </p>
                         </div>
                     </div>

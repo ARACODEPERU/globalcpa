@@ -3,6 +3,8 @@
 use App\Http\Controllers\ComplaintsBookAttentionController;
 use App\Http\Controllers\ComplaintsBookController;
 use Illuminate\Support\Facades\Route;
+use Modules\CRM\Http\Controllers\ComplaintsBookExportController;
+use Modules\CRM\Http\Controllers\CrmAgentChatController;
 use Modules\CRM\Http\Controllers\CrmChatAsistenteController;
 use Modules\CRM\Http\Controllers\CrmChatbotController;
 use Modules\CRM\Http\Controllers\CrmChatController;
@@ -159,6 +161,19 @@ Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('crm')->gro
         ->post('application-ai-prompt/send/messages/geminiai', [CrmIaController::class, 'geminiQuestionService'])
         ->name('crm_application_ai_prompt_send_message');
 
+    /*
+     * Chat con los agentes especializados: el mensaje se guarda y la consulta
+     * va a la cola, para que la respuesta llegue aunque el alumno cierre la
+     * ventana.
+     */
+    Route::middleware(['middleware' => 'permission:crm_clientes_preguntas_ia'])
+        ->post('application-ai-prompt/agent/send', [CrmAgentChatController::class, 'send'])
+        ->name('crm_agent_chat_send');
+
+    Route::middleware(['middleware' => 'permission:crm_clientes_preguntas_ia'])
+        ->get('application-ai-prompt/agent/messages', [CrmAgentChatController::class, 'messages'])
+        ->name('crm_agent_chat_messages');
+
     Route::middleware(['middleware' => 'permission:crm_clientes_preguntas_ia'])
         ->post('application-ai-prompt/respond/messages/geminiai', [CrmIaController::class, 'geminiCensorAndStoreService'])
         ->name('crm_gemini_censor_and_store');
@@ -217,6 +232,14 @@ Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('crm')->gro
     Route::get('/export-status/{id}', [CrmExportController::class, 'exportStatus'])->name('crm_export_status');
 
     Route::get('complaints-book', [ComplaintsBookController::class, 'index'])->name('complaints_book_list');
+
+    // Exportaciones del libro: el listado por rango de fechas y un reclamo con
+    // sus atenciones. El formato viaja en ?format=pdf|xlsx.
+    Route::get('complaints-book/export', [ComplaintsBookExportController::class, 'exportList'])
+        ->name('complaints_book_export');
+    Route::get('complaints-book/{id}/export', [ComplaintsBookExportController::class, 'exportOne'])
+        ->whereNumber('id')
+        ->name('complaints_book_export_one');
     Route::post('complaints-book/attention/store', [ComplaintsBookAttentionController::class, 'store'])->name('complaints_book_attention_store');
     Route::delete('complaints-book/attention/{id}/destroy', [ComplaintsBookAttentionController::class, 'destroy'])->name('complaints_book_attention_destroy');
 });

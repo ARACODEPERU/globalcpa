@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Modules\Blog\Http\Controllers\BlogController;
+use Modules\CMS\Http\Controllers\CmsLegalDocumentPublicController;
 use Modules\Sales\Http\Controllers\SalesController;
 use App\Http\Controllers\WebController;
 
@@ -61,6 +62,11 @@ Route::get('/politicas-de-devolucion', [WebPageController::class, 'politicas_dev
 Route::get('/Terminos-y-condiciones', [WebPageController::class, 'terms'])->name('terms_main');  //terminos y condiciones
 Route::get('/politicas_privacidad', [WebPageController::class, 'privacypolicies'])->name('politicas_privacidad');
 Route::get('/politicas-de-cookies', [WebPageController::class, 'politicas_cookies'])->name('politicas_cookies');
+
+// Página pública de los documentos legales del CMS: siempre muestra la versión
+// vigente de cada tipo (la que enlazan las casillas de aceptación).
+Route::get('/documentos-legales/{type}', [CmsLegalDocumentPublicController::class, 'show'])
+    ->name('legal_document_show');
 //Route::get('/terminos-y-condiciones', [WebPageController::class, 'terms'])->name('terms_main'); //ya está hecho
 
 Route::get('/cursos', [WebPageController::class, 'courses'])->name('web_courses');

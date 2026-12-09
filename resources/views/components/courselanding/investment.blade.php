@@ -1,4 +1,4 @@
-@props(['landing', 'onliItemId' => null])
+@props(['landing', 'onliItemId' => null, 'blocks' => []])
 
 @php
     $investmentItems = $landing->investment_section['items'] ?? [];
@@ -11,6 +11,11 @@
     $gratisCourseName = $landing->course->description ?? $landing->course->name ?? 'Curso';
     $gratisCourseImage = $landing->course->image ?? '';
     $gratisCourseId = $onliItemId ?? 0;
+    // Recuadro "Antes de inscribirte": fechas (D) y vigencia del acceso (B).
+    $beforeBlocks = collect($blocks)
+        ->filter(fn ($block) => in_array($block['code'] ?? null, ['D', 'B'], true))
+        ->sortBy(fn ($block) => array_search($block['code'], ['D', 'B'], true))
+        ->values();
 @endphp
 
 <style>
@@ -207,6 +212,54 @@
             font-weight: 600;
         }
 
+        .iv-before {
+            background: #f6f7f9;
+            border: 1px solid #e6e8ec;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin: 0 0 16px;
+            text-align: left;
+        }
+
+        .iv-before-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.3;
+            color: #111111;
+            margin: 0 0 8px;
+        }
+
+        .iv-before-title i {
+            color: #c7121b;
+            font-size: 11px;
+        }
+
+        .iv-before-item + .iv-before-item {
+            border-top: 1px solid #e6e8ec;
+            margin-top: 8px;
+            padding-top: 8px;
+        }
+
+        .iv-before-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: #c7121b;
+            margin-bottom: 2px;
+        }
+
+        .iv-before-text {
+            font-size: 11.5px;
+            line-height: 1.55;
+            color: #4b5563;
+            margin: 0;
+        }
+
         .iv-features {
             list-style: none;
             padding: 0;
@@ -233,6 +286,53 @@
 
         .iv-card--corporate .iv-features li i {
             color: #111111;
+        }
+
+        /* Tarjeta corporativa: precio y beneficios centrados en el alto disponible */
+        .iv-card--corporate .iv-card-body {
+            padding: 26px 22px 22px;
+        }
+
+        .iv-corp-main {
+            margin: auto 0;
+        }
+
+        .iv-card--corporate .iv-price {
+            padding-bottom: 18px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid #eceef2;
+        }
+
+        .iv-features--corp {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .iv-features--corp li {
+            background: #f6f7f9;
+            border: 1px solid #eceef2;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 0;
+            color: #1f2937;
+        }
+
+        .iv-actions--corp {
+            margin-top: 0;
+            padding-top: 18px;
+        }
+
+        .iv-btn-corp {
+            background: #111111;
+            border-color: #111111;
+            color: #ffffff !important;
+        }
+
+        .iv-btn-corp:hover {
+            background: #c7121b;
+            border-color: #c7121b;
+            color: #ffffff !important;
         }
 
         .iv-actions {
@@ -367,6 +467,23 @@
                                         @endif
                                     </ul>
 
+                                    @if ($beforeBlocks->isNotEmpty())
+                                        <div class="iv-before">
+                                            <p class="iv-before-title">
+                                                <i class="fa-solid fa-circle-info"></i>
+                                                <span>Antes de inscribirte</span>
+                                            </p>
+                                            @foreach ($beforeBlocks as $block)
+                                                <div class="iv-before-item">
+                                                    @if (filled($block['name'] ?? null))
+                                                        <span class="iv-before-label">{{ $block['name'] }}</span>
+                                                    @endif
+                                                    <p class="iv-before-text">{{ $block['body'] }}</p>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
                                     <div class="iv-actions">
                                         @if ($esCursoGratis)
                                             <a href="javascript:void(0)"
@@ -407,28 +524,30 @@
                                     <p class="iv-card-sub">{{ $item['title'] }}</p>
                                 </div>
                                 <div class="iv-card-body">
-                                    <div class="iv-price">
-                                        @if ((float) ($item['price_now'] ?? 0) <= 0)
-                                            <span class="iv-price-num">Gratis</span>
-                                        @else
-                                            <span class="iv-price-cur">S/</span>
-                                            <span class="iv-price-num">{{ $item['price_now'] }}</span>
-                                            <span class="iv-price-note">/
-                                                {{ $item['price_now_text'] ?? '' }}</span>
-                                        @endif
+                                    <div class="iv-corp-main">
+                                        <div class="iv-price">
+                                            @if ((float) ($item['price_now'] ?? 0) <= 0)
+                                                <span class="iv-price-num">Gratis</span>
+                                            @else
+                                                <span class="iv-price-cur">S/</span>
+                                                <span class="iv-price-num">{{ $item['price_now'] }}</span>
+                                                <span class="iv-price-note">/
+                                                    {{ $item['price_now_text'] ?? '' }}</span>
+                                            @endif
+                                        </div>
+
+                                        <ul class="iv-features iv-features--corp">
+                                            @if (filled($item['features'] ?? null))
+                                                @foreach ($item['features'] as $feature)
+                                                    <li><i class="fa-solid fa-check"></i><span>{{ $feature }}</span></li>
+                                                @endforeach
+                                            @endif
+                                        </ul>
                                     </div>
 
-                                    <ul class="iv-features">
-                                        @if (filled($item['features'] ?? null))
-                                            @foreach ($item['features'] as $feature)
-                                                <li><i class="fa-solid fa-check"></i><span>{{ $feature }}</span></li>
-                                            @endforeach
-                                        @endif
-                                    </ul>
-
-                                    <div class="iv-actions">
+                                    <div class="iv-actions iv-actions--corp">
                                         <a href="{{ $landing->corporate_contact_link ?? '#pageContactForm' }}"
-                                            target="_blank" class="iv-btn iv-btn-outline">
+                                            target="_blank" class="iv-btn iv-btn-corp">
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="14"
                                                 height="14" style="flex-shrink: 0; fill: currentColor;">
                                                 <path
@@ -688,6 +807,9 @@
                     </div>
                     <p class="mf-note mb-3"><i class="fa-solid fa-lock"></i> Tu información será tratada de forma
                         confidencial.</p>
+
+                    <x-form-consent class="mb-3" />
+
                     <button type="submit" id="submitModalContactButton" class="mf-submit">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="20"
                             style="flex-shrink: 0; fill: currentColor;">

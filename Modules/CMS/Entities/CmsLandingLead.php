@@ -11,6 +11,10 @@ class CmsLandingLead extends Model
      */
     protected $casts = [
         'interest_areas' => 'array',
+        'privacy_accepted' => 'boolean',
+        'privacy_accepted_at' => 'datetime',
+        'marketing_accepted' => 'boolean',
+        'marketing_accepted_at' => 'datetime',
     ];
 
     /**
@@ -35,5 +39,10 @@ class CmsLandingLead extends Model
         'referer',
         'landing_url',
         'traffic_source',
+        'privacy_accepted',
+        'privacy_accepted_at',
+        'privacy_version',
+        'marketing_accepted',
+        'marketing_accepted_at',
     ];
 }

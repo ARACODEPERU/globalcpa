@@ -237,7 +237,10 @@
         text-transform: none;
         letter-spacing: 0;
     }
-    .subsx-for {
+    /* El reset ".subsx p" (margen 0) tiene mas especificidad que la clase sola;
+       se sube la especificidad para que la descripcion respete el margen lateral
+       de la tarjeta y no quede pegada al borde. */
+    .subsx p.subsx-for {
         font-size: 10.5px;
         line-height: 1.55;
         color: #6b7280;
@@ -1043,8 +1046,6 @@
 
                             @if ($periods->count() > 1)
                                 <div class="subsx-tabs" role="tablist" aria-label="Filtrar planes por periodo">
-                                    <button type="button" class="subsx-tab is-active" data-subsx-tab="todos"
-                                        role="tab" aria-selected="true">Todos</button>
                                     @foreach ($periods as $period)
                                         <button type="button" class="subsx-tab" data-subsx-tab="{{ $period }}"
                                             role="tab" aria-selected="false">{{ $period }}</button>
@@ -1221,7 +1222,7 @@
             });
 
             plans.forEach(function (plan) {
-                var show = target === 'todos' || plan.getAttribute('data-subsx-period') === target;
+                var show = plan.getAttribute('data-subsx-period') === target;
                 plan.hidden = !show;
             });
         }

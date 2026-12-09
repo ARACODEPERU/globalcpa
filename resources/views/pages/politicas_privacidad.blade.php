@@ -295,7 +295,7 @@
                                         POLITICAS DE PRIVACIDAD
                                     </h1>
                                     <p class="text-white mb-4" style="font-size:1.05rem; max-width:800px; margin:0 auto;">
-                                        Última actualización: 06 de octubre de 2026
+                                        Última actualización: 07 de diciembre de 2026
                                     </p>
                                     <p class="text-white mb-4" style="font-size:1rem; opacity:0.95;">
                                         En CPA ACADEMY (en adelante, "nosotros", "nuestro" o "la empresa"), valoramos tu privacidad y nos comprometemos a proteger la información personal que compartes con nosotros. Esta política de privacidad describe cómo recopilamos, usamos y protegemos tus datos personales cuando accedes a nuestros cursos en línea a través de nuestro sitio web https://academy.globalcpaeru.com/.
@@ -378,6 +378,7 @@
                                 <li>Información relacionada con tu matrícula, participación, evaluaciones y certificaciones.</li>
                                 <li>Información necesaria para procesar pagos y gestionar operaciones comerciales.</li>
                                 <li>Información proporcionada mediante formularios, consultas, encuestas o comunicaciones.</li>
+                                <li>La aceptación de esta Política de Privacidad y, cuando corresponda, la autorización para recibir comunicaciones comerciales, junto con su fecha y la versión del documento aceptado.</li>
                                 <li>Información técnica y de navegación, como dirección IP, navegador, dispositivo, páginas visitadas y comportamiento de navegación.</li>
                             </ul>
                             <p>No solicitamos datos personales que no sean necesarios para las finalidades informadas.</p>
@@ -407,6 +408,7 @@
                         </div>
                         <div class="why-list-body">
                             <p>Nuestro sitio web puede utilizar cookies, píxeles, etiquetas y tecnologías similares para permitir el funcionamiento del sitio, recordar preferencias y obtener estadísticas. El usuario puede gestionar determinadas preferencias de cookies desde su navegador.</p>
+                            <p>Las cookies analíticas y de marketing solo se instalan después de que las aceptes en el aviso de cookies. Puedes cambiar tu decisión en cualquier momento con el enlace <strong>«Configurar cookies»</strong> del pie de página. El detalle de proveedores, cookies y plazos está en la <a href="{{ route('politicas_cookies') }}">Política de Cookies</a>.</p>
                         </div>
                     </div>
 
@@ -457,7 +459,20 @@
                             COMUNICACIONES COMERCIALES
                         </div>
                         <div class="why-list-body">
-                            <p>El titular puede solicitar en cualquier momento dejar de recibir comunicaciones comerciales. Esto no afecta las comunicaciones indispensables para la prestación del servicio.</p>
+                            <p>En nuestros formularios de contacto y registro encontrarás dos casillas:</p>
+                            <ul>
+                                <li>
+                                    <strong>Aceptación de la Política de Privacidad (obligatoria):</strong> sin marcarla no
+                                    podemos procesar tu solicitud. Guardamos la aceptación, su fecha y la versión del
+                                    documento aceptado.
+                                </li>
+                                <li>
+                                    <strong>Información comercial (opcional y desmarcada por defecto):</strong> autoriza el
+                                    envío de información sobre programas, promociones y novedades por correo electrónico y
+                                    WhatsApp.
+                                </li>
+                            </ul>
+                            <p>El titular puede solicitar en cualquier momento dejar de recibir comunicaciones comerciales escribiendo a <strong>capacitacion@globalcpaperu.com</strong> o usando el enlace de baja de nuestros correos. Esto no afecta las comunicaciones indispensables para la prestación del servicio.</p>
                         </div>
                     </div>
 
