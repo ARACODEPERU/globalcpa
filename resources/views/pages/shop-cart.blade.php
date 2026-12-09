@@ -205,8 +205,7 @@
                                                     <input id="legal-{{ $legalDocument['key'] }}" class="legal-acceptance-check" type="checkbox" data-legal-key="{{ $legalDocument['key'] }}" onchange="legalAcceptanceChanged()">
                                                     <span>
                                                         He le&iacute;do y comprendido {{ $legalDocument['article'] }}
-                                                        <a href="{{ $legalDocument['url'] }}" target="_blank" rel="noopener noreferrer">{{ $legalDocument['label'] }}</a>
-                                                        @if($legalDocument['version'])<small class="legal-acceptance-version">v{{ $legalDocument['version'] }} vigente</small>@endif.
+                                                        <a href="{{ $legalDocument['url'] }}" target="_blank" rel="noopener noreferrer">{{ $legalDocument['label'] }}</a>.
                                                     </span>
                                                 </label>
                                             @endforeach
@@ -1789,14 +1788,6 @@
             text-underline-offset: 2px;
         }
 
-        .legal-acceptance-version {
-            margin-left: 4px;
-            color: #64748b;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
         .legal-acceptance-hint {
             margin: 0;
             color: #b91c1c;
@@ -1819,10 +1810,6 @@
 
         body.dark-only .legal-acceptance-item {
             color: #cbd5e1;
-        }
-
-        body.dark-only .legal-acceptance-version {
-            color: #94a3b8;
         }
 
         body.legal-pending #cardPaymentBrick_container button[type="submit"] {

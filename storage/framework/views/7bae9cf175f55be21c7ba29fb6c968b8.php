@@ -242,8 +242,7 @@
                                                     <span>
                                                         He le&iacute;do y comprendido <?php echo e($legalDocument['article']); ?>
 
-                                                        <a href="<?php echo e($legalDocument['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo e($legalDocument['label']); ?></a>
-                                                        <?php if($legalDocument['version']): ?><small class="legal-acceptance-version">v<?php echo e($legalDocument['version']); ?> vigente</small><?php endif; ?>.
+                                                        <a href="<?php echo e($legalDocument['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo e($legalDocument['label']); ?></a>.
                                                     </span>
                                                 </label>
                                             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
@@ -1845,14 +1844,6 @@
             text-underline-offset: 2px;
         }
 
-        .legal-acceptance-version {
-            margin-left: 4px;
-            color: #64748b;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
         .legal-acceptance-hint {
             margin: 0;
             color: #b91c1c;
@@ -1875,10 +1866,6 @@
 
         body.dark-only .legal-acceptance-item {
             color: #cbd5e1;
-        }
-
-        body.dark-only .legal-acceptance-version {
-            color: #94a3b8;
         }
 
         body.legal-pending #cardPaymentBrick_container button[type="submit"] {

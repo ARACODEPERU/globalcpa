@@ -90,8 +90,7 @@ const allLegalAccepted = computed(() => props.legalDocuments.every(document => l
                         <input v-model="legalAccepted[document.key]" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-red-600" />
                         <span>
                             He leído y comprendido {{ document.article }}
-                            <a :href="document.url" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-700 underline dark:text-blue-400" @click.stop>{{ document.label }}</a>
-                            <small v-if="document.version" class="ml-1 text-[11px] font-bold uppercase text-gray-500">v{{ document.version }} vigente</small>.
+                            <a :href="document.url" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-700 underline dark:text-blue-400" @click.stop>{{ document.label }}</a>.
                         </span>
                     </label>
                     <p v-if="!allLegalAccepted" class="m-0 text-xs font-bold text-red-600">
