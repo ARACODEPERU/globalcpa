@@ -35,3 +35,4 @@ public/robots.txt
 public/llms.txt
 public/sitemap.xml
 LandingSuscripcion/*
+storage/framework/cache/*
