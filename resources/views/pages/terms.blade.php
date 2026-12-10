@@ -12,7 +12,7 @@
 @section('content')
 
 <style>
-    .text-navy-custom { color:#002060 !important; }
+    .text-navy-custom { color:#1d1d1b !important; }
     :is(.dark, .dark-only) .text-navy-custom { color:#f6f7fb !important; }
 
     .text-muted-custom { color:#6b7280; }
@@ -32,7 +32,7 @@
     :is(.dark, .dark-only) .why-section-alt { background-color:#111827; }
 
     .why-hero {
-        background:linear-gradient(135deg, #002060 0%, #004080 100%);
+        background:#1d1d1b;
         border-radius:20px;
         border:0;
         overflow:hidden;
@@ -62,7 +62,7 @@
     }
     .why-hero .btn-cta-white {
         background:#ffffff;
-        color:#002060;
+        color:#1d1d1b;
         font-weight:700;
         padding:12px 30px;
         border-radius:50px;
@@ -73,7 +73,7 @@
     .why-hero .btn-cta-white:hover {
         transform:translateY(-3px);
         box-shadow:0 10px 25px rgba(0,0,0,0.25);
-        color:#e30613;
+        color:#c7121b;
     }
 
     .why-feature-card {
@@ -120,7 +120,7 @@
         border:1px solid rgba(0,32,96,0.15);
     }
     .why-count-box h3 {
-        color:#002060;
+        color:#1d1d1b;
         font-size:3rem;
         font-weight:800;
         margin:0 0 4px;
@@ -134,7 +134,7 @@
     }
 
     .why-list-title {
-        background:#002060;
+        background:#1d1d1b;
         color:#ffffff;
         padding:10px 18px;
         border-radius:12px;
@@ -170,7 +170,7 @@
         width:34px;
         height:34px;
         border-radius:50%;
-        background:#002060;
+        background:#1d1d1b;
         color:#ffffff;
         font-weight:700;
         font-size:1rem;
@@ -182,7 +182,7 @@
         align-items:center;
         font-size:1.1rem;
         font-weight:700;
-        color:#002060;
+        color:#1d1d1b;
         margin-bottom:12px;
     }
     .why-list-body {
@@ -198,14 +198,14 @@
         margin-bottom:8px;
     }
     .why-list-body strong {
-        color:#002060;
+        color:#1d1d1b;
     }
     .why-list-body a {
-        color:#002060;
+        color:#1d1d1b;
         text-decoration:underline;
     }
     .why-list-body a:hover {
-        color:#e30613;
+        color:#c7121b;
     }
     :is(.dark, .dark-only) .why-list-body {
         color:#cbd2e1;
@@ -218,7 +218,7 @@
         background:linear-gradient(135deg, #ffc107 0%, #ffb600 100%);
         border-radius:18px;
         padding:22px 26px;
-        color:#002060;
+        color:#1d1d1b;
     }
     .why-highlight-box h3 {
         font-size:1.05rem;
@@ -457,7 +457,7 @@
                             INFORMACIÓN DE CONTACTO
                         </div>
                         <div class="why-list-body">
-                            <div class="why-highlight-box" style="background:none; border:1px solid #002060; color:#002060; padding:18px 20px;">
+                            <div class="why-highlight-box" style="background:none; border:1px solid #1d1d1b; color:#1d1d1b; padding:18px 20px;">
                                 <p style="margin:0 0 8px; font-size:0.9rem; font-weight:600; text-transform:uppercase; letter-spacing:0.6px;">Contactos oficiales</p>
                                 <p style="margin:0; font-size:1rem;">
                                     Correo: <a href="mailto:capacitacion@globalcpaperu.com">capacitacion@globalcpaperu.com</a> |

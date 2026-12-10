@@ -24,4 +24,4 @@
 </body>
 
 </html>
-<?php /**PATH C:\laragon\www\globalcpa\resources\views\errors/minimal.blade.php ENDPATH**/ ?>
+<?php /**PATH C:\laragon\www\globalcpa\resources\views/errors/minimal.blade.php ENDPATH**/ ?>

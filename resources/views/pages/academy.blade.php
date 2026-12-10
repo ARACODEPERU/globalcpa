@@ -54,21 +54,21 @@
             transition: all 0.3s ease;
         }
         .faq-modern .accordion-item:has(.show) {
-            border-color: #002060 !important;
+            border-color: #1d1d1b !important;
             box-shadow: 0 10px 25px rgba(0,32,96,0.1);
         }
         .faq-modern .accordion-button {
             padding: 1.5rem;
             font-weight: 600;
             background-color: white !important;
-            color: #002060;
+            color: #1d1d1b;
         }
         .faq-modern .accordion-button:not(.collapsed) {
-            color: #002060;
+            color: #1d1d1b;
             box-shadow: none;
         }
         .faq-modern .accordion-button::after {
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23002060'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%231d1d1b'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
             transition: transform 0.3s ease;
         }
     </style>
@@ -93,7 +93,7 @@
                 <div class="container-fluid mt-4">
                     {{-- Hero Section --}}
                     <div class="card border-0 overflow-hidden shadow mb-4"
-                        style="background: linear-gradient(135deg, #002060 0%, #004080 100%); border-radius: 15px;"
+                        style="background: #1d1d1b; border-radius: 15px;"
                         data-aos="fade-in">
                         <div class="card-body p-4 p-lg-5 text-white">
                             <div class="row align-items-center">
@@ -138,10 +138,10 @@
                             <div class="card-body p-4 p-lg-5">
                                 <div class="mb-4">
                                     <span class="badge rounded-pill bg-light text-primary px-3 py-2 mb-3 shadow-sm border"
-                                        style="color: #002060 !important;">
+                                        style="color: #1d1d1b !important;">
                                         <i class="fa fa-refresh me-1"></i> ACTUALIZACIÓN PROFESIONAL
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">
                                         Título de Sección
                                     </h2>
                                     <p class="text-muted fs-5">
@@ -157,7 +157,7 @@
                                                 <i class="fa fa-line-chart text-warning fs-4"></i>
                                             </div>
                                             <div>
-                                                <h5 class="mb-0 fw-bold" style="color: #002060;">Eficiencia</h5>
+                                                <h5 class="mb-0 fw-bold" style="color: #1d1d1b;">Eficiencia</h5>
                                                 <small class="text-muted">Automatiza tareas repetitivas.</small>
                                             </div>
                                         </div>
@@ -169,7 +169,7 @@
                                                 <i class="fa fa-database text-info fs-4"></i>
                                             </div>
                                             <div>
-                                                <h5 class="mb-0 fw-bold" style="color: #002060;">Data Driven</h5>
+                                                <h5 class="mb-0 fw-bold" style="color: #1d1d1b;">Data Driven</h5>
                                                 <small class="text-muted">Análisis predictivo financiero.</small>
                                             </div>
                                         </div>
@@ -180,7 +180,7 @@
                         <div class="col-md-6">
                             <div class="card-body p-4 p-lg-5">
                                 <div class="mb-4">
-                                    <h2 class="fw-bold" style="color: #002060;">¿Listo para empezar?</h2>
+                                    <h2 class="fw-bold" style="color: #1d1d1b;">¿Listo para empezar?</h2>
                                     <p class="text-muted">Completa tus datos para descargar el brochure detallado y recibir
                                         información sobre promociones exclusivas del programa.</p>
                                 </div>
@@ -192,7 +192,7 @@
                                         value="El usuario ha solicitado el temario desde la landing de Academy.">
 
                                     <div class="mb-3">
-                                        <label class="form-label fw-bold" style="color: #002060;">Nombres y
+                                        <label class="form-label fw-bold" style="color: #1d1d1b;">Nombres y
                                             Apellidos</label>
                                         <div class="input-group shadow-sm">
                                             <span class="input-group-text bg-white border-end-0"><i
@@ -204,7 +204,7 @@
 
                                     <div class="row">
                                         <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-bold" style="color: #002060;">WhatsApp</label>
+                                            <label class="form-label fw-bold" style="color: #1d1d1b;">WhatsApp</label>
                                             <div class="input-group shadow-sm">
                                                 <span class="input-group-text bg-white border-end-0"><i
                                                         class="fa fa-whatsapp text-muted"></i></span>
@@ -214,7 +214,7 @@
                                             </div>
                                         </div>
                                         <div class="col-md-6 mb-3">
-                                            <label class="form-label fw-bold" style="color: #002060;">Correo
+                                            <label class="form-label fw-bold" style="color: #1d1d1b;">Correo
                                                 Electrónico</label>
                                             <div class="input-group shadow-sm">
                                                 <span class="input-group-text bg-white border-end-0"><i
@@ -231,7 +231,7 @@
                                     <div class="mt-4">
                                         <button type="submit" id="submitPageContactButton"
                                             class="btn btn-warning btn-lg w-100 fw-bold shadow-sm py-3"
-                                            style="color: #002060; border-radius: 12px; transition: all 0.3s ease;">
+                                            style="color: #1d1d1b; border-radius: 12px; transition: all 0.3s ease;">
                                             <i class="fa fa-file-pdf-o me-2"></i> DESCARGAR BROCHURE
                                         </button>
                                     </div>
@@ -252,7 +252,7 @@
                                         style="background-color: rgba(220, 53, 69, 0.1); color: #dc3545;">
                                         <i class="fa fa-exclamation-triangle me-1"></i> EL PROBLEMA
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">Tu equipo está saturado y
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">Tu equipo está saturado y
                                         pierdes ventas todos los días</h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 800px;">No es solo traer tráfico,
                                         es atender rápido sin multiplicar tu equipo.</p>
@@ -265,7 +265,7 @@
                                             <div class="mb-4">
                                                 <i class="fa fa-clock-o text-warning" style="font-size: 3.5rem;"></i>
                                             </div>
-                                            <h4 class="fw-bold mb-3" style="color: #002060;">No ofreces atención 24/7</h4>
+                                            <h4 class="fw-bold mb-3" style="color: #1d1d1b;">No ofreces atención 24/7</h4>
                                             <p class="text-muted mb-0">en canales como WhatsApp e Instagram y eso te hace
                                                 perder ventas todos los días</p>
                                         </div>
@@ -276,7 +276,7 @@
                                             <div class="mb-4">
                                                 <i class="fa fa-users text-warning" style="font-size: 3.5rem;"></i>
                                             </div>
-                                            <h4 class="fw-bold mb-3" style="color: #002060;">Equipo saturado en post-venta
+                                            <h4 class="fw-bold mb-3" style="color: #1d1d1b;">Equipo saturado en post-venta
                                             </h4>
                                             <p class="text-muted mb-0">y eso consume el 70% de su tiempo</p>
                                         </div>
@@ -287,7 +287,7 @@
                                             <div class="mb-4">
                                                 <i class="fa fa-commenting-o text-warning" style="font-size: 3.5rem;"></i>
                                             </div>
-                                            <h4 class="fw-bold mb-3" style="color: #002060;">Tu Chatbot no vende</h4>
+                                            <h4 class="fw-bold mb-3" style="color: #1d1d1b;">Tu Chatbot no vende</h4>
                                             <p class="text-muted mb-0">Chatbots básicos que responden, pero no convierten
                                                 ni miden impacto.</p>
                                         </div>
@@ -306,10 +306,10 @@
                                 <!-- Header de Sección -->
                                 <div class="text-center mb-5">
                                     <span class="badge rounded-pill px-3 py-2 mb-3 shadow-sm border"
-                                        style="background-color: rgba(0, 32, 96, 0.1); color: #002060;">
+                                        style="background-color: rgba(0, 32, 96, 0.1); color: #1d1d1b;">
                                         <i class="fa fa-list-ul me-1"></i> PLAN DE ESTUDIOS
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">Lo que vas a aprender</h2>
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">Lo que vas a aprender</h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 800px;">Un temario diseñado para
                                         transformar tu perfil profesional con habilidades prácticas y de alta demanda.</p>
                                 </div>
@@ -335,10 +335,10 @@
                                                 <div class="flex-shrink-0">
                                                     <span
                                                         class="badge rounded-circle bg-primary d-flex align-items-center justify-content-center shadow"
-                                                        style="width: 45px; height: 45px; background-color: #002060 !important; font-size: 1.1rem;">1</span>
+                                                        style="width: 45px; height: 45px; background-color: #1d1d1b !important; font-size: 1.1rem;">1</span>
                                                 </div>
                                                 <div class="ms-3">
-                                                    <h5 class="fw-bold" style="color: #002060;">Fundamentos de IA y Prompt
+                                                    <h5 class="fw-bold" style="color: #1d1d1b;">Fundamentos de IA y Prompt
                                                         Engineering</h5>
                                                     <p class="text-muted">Domina el arte de comunicarte con modelos de
                                                         lenguaje para generar análisis técnicos precisos.</p>
@@ -349,10 +349,10 @@
                                                 <div class="flex-shrink-0">
                                                     <span
                                                         class="badge rounded-circle bg-primary d-flex align-items-center justify-content-center shadow"
-                                                        style="width: 45px; height: 45px; background-color: #002060 !important; font-size: 1.1rem;">2</span>
+                                                        style="width: 45px; height: 45px; background-color: #1d1d1b !important; font-size: 1.1rem;">2</span>
                                                 </div>
                                                 <div class="ms-3">
-                                                    <h5 class="fw-bold" style="color: #002060;">Automatización de Procesos
+                                                    <h5 class="fw-bold" style="color: #1d1d1b;">Automatización de Procesos
                                                         Financieros</h5>
                                                     <p class="text-muted">Conecta tus estados financieros con herramientas
                                                         de IA para detectar errores y tendencias automáticamente.</p>
@@ -363,10 +363,10 @@
                                                 <div class="flex-shrink-0">
                                                     <span
                                                         class="badge rounded-circle bg-primary d-flex align-items-center justify-content-center shadow"
-                                                        style="width: 45px; height: 45px; background-color: #002060 !important; font-size: 1.1rem;">3</span>
+                                                        style="width: 45px; height: 45px; background-color: #1d1d1b !important; font-size: 1.1rem;">3</span>
                                                 </div>
                                                 <div class="ms-3">
-                                                    <h5 class="fw-bold" style="color: #002060;">Análisis Predictivo y
+                                                    <h5 class="fw-bold" style="color: #1d1d1b;">Análisis Predictivo y
                                                         Auditoría Inteligente</h5>
                                                     <p class="text-muted">Aprende a proyectar flujos de caja y realizar
                                                         auditorías basadas en algoritmos de aprendizaje automático.</p>
@@ -377,10 +377,10 @@
                                                 <div class="flex-shrink-0">
                                                     <span
                                                         class="badge rounded-circle bg-primary d-flex align-items-center justify-content-center shadow"
-                                                        style="width: 45px; height: 45px; background-color: #002060 !important; font-size: 1.1rem;">4</span>
+                                                        style="width: 45px; height: 45px; background-color: #1d1d1b !important; font-size: 1.1rem;">4</span>
                                                 </div>
                                                 <div class="ms-3">
-                                                    <h5 class="fw-bold" style="color: #002060;">Estrategia y Consultoría
+                                                    <h5 class="fw-bold" style="color: #1d1d1b;">Estrategia y Consultoría
                                                         de Alto Valor</h5>
                                                     <p class="text-muted">Transforma tus entregables contables en asesoría
                                                         estratégica utilizando visualización de datos avanzada.</p>
@@ -483,7 +483,7 @@
 
                         .teacher-role-opt3 {
                             font-size: 0.8rem;
-                            color: #e30613;
+                            color: #c7121b;
                             /* color: #575656; */
                             font-weight: 400;
                             text-transform: uppercase;
@@ -534,10 +534,10 @@
                                 <!-- Header de Sección -->
                                 <div class="text-center mb-5">
                                     <span class="badge rounded-pill px-3 py-2 mb-3 shadow-sm border"
-                                        style="background-color: rgba(255, 193, 7, 0.1); color: #002060;">
+                                        style="background-color: rgba(255, 193, 7, 0.1); color: #1d1d1b;">
                                         <i class="fa fa-graduation-cap me-1"></i> STAFF ACADÉMICO
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">Expertos que Guiarán tu Aprendizaje</h2>
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">Expertos que Guiarán tu Aprendizaje</h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 800px;">
                                         Nuestra plana docente está conformada por líderes de opinión y especialistas activos en la implementación de IA en las firmas contables más importantes.
                                     </p>
@@ -569,7 +569,7 @@
                                                     </div>
                                                 </div>
                                                 <div class="card-body text-center p-4">
-                                                    <h5 class="fw-bold mb-1" style="color: #002060;">{{ $teacher['name'] }}</h5>
+                                                    <h5 class="fw-bold mb-1" style="color: #1d1d1b;">{{ $teacher['name'] }}</h5>
                                                     <p class="text-warning small fw-bold mb-0">{{ $teacher['role'] }}</p>
                                                 </div>
                                             </div>
@@ -590,10 +590,10 @@
                                 <!-- Header de Sección -->
                                 <div class="text-center mb-4">
                                     <span class="badge rounded-pill px-3 py-2 mb-3 shadow-sm border"
-                                        style="background-color: rgba(0, 32, 96, 0.05); color: #002060;">
+                                        style="background-color: rgba(0, 32, 96, 0.05); color: #1d1d1b;">
                                         <i class="fa fa-users me-1"></i> NUESTRO STAFF (DINÁMICO)
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">Líderes de la Industria</h2>
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">Líderes de la Industria</h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 800px;">
                                         Desliza para conocer a los profesionales que transformarán tu carrera.
                                     </p>
@@ -626,7 +626,7 @@
                                                         </div>
                                                     </div>
                                                     <div class="card-body text-center p-3">
-                                                        <h5 class="fw-bold mb-1" style="color: #002060; font-size: 1.1rem;">{{ $teacher['name'] }}</h5>
+                                                        <h5 class="fw-bold mb-1" style="color: #1d1d1b; font-size: 1.1rem;">{{ $teacher['name'] }}</h5>
                                                         <p class="text-warning small fw-bold mb-0" style="font-size: 0.8rem;">{{ $teacher['role'] }}</p>
                                                     </div>
                                                 </div>
@@ -649,7 +649,7 @@
                                         style="background-color: rgba(40, 167, 69, 0.1); color: #28a745;">
                                         <i class="fa fa-check-circle me-1"></i> RESULTADOS DEL PROGRAMA
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">
                                         Transforma tu Práctica Contable
                                     </h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 800px;">
@@ -682,7 +682,7 @@
                                                     <i class="fa {{ $item['icon'] }}" style="font-size: 2rem; color: {{ $item['color'] }};"></i>
                                                 </div>
                                                 
-                                                <h4 class="fw-bold mb-3" style="color: #002060;">{{ $item['title'] }}</h4>
+                                                <h4 class="fw-bold mb-3" style="color: #1d1d1b;">{{ $item['title'] }}</h4>
                                                 <p class="text-muted mb-0 small" style="line-height: 1.6;">
                                                     {{ $item['desc'] }}
                                                 </p>
@@ -708,7 +708,7 @@
                                         style="background-color: rgba(0, 123, 255, 0.05); color: #007bff;">
                                         <i class="fa fa-quote-right me-1"></i> TESTIMONIOS
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">Lo que dicen nuestros alumnos</h2>
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">Lo que dicen nuestros alumnos</h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 800px;">
                                         Historias de éxito que inspiran y demuestran el impacto de nuestra formación.
                                     </p>
@@ -782,7 +782,7 @@
 
                                     .testimonial-name {
                                         font-weight: 700;
-                                        color: #002060;
+                                        color: #1d1d1b;
                                         font-size: 1rem;
                                     }
 
@@ -865,10 +865,10 @@
                             <div class="card-body p-4 p-lg-5">
                                 <div class="text-center mb-5">
                                     <span class="badge rounded-pill px-3 py-2 mb-3 shadow-sm border"
-                                        style="background-color: rgba(255, 193, 7, 0.1); color: #002060;">
+                                        style="background-color: rgba(255, 193, 7, 0.1); color: #1d1d1b;">
                                         <i class="fa fa-money me-1"></i> INVERSIÓN
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">Planes de Inversión</h2>
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">Planes de Inversión</h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 800px;">
                                         Elige el plan que mejor se adapte a tus necesidades y comienza tu transformación profesional hoy mismo.
                                     </p>
@@ -879,12 +879,12 @@
                                     <div class="col-md-4" data-aos="zoom-in" data-aos-delay="100">
                                         <div class="card h-100 border-0 shadow-sm transition-all rounded-4 overflow-hidden bg-white text-center">
                                             <div class="p-4 border-bottom bg-light">
-                                                <h4 class="fw-bold mb-0" style="color: #002060;">Pronto Pago</h4>
+                                                <h4 class="fw-bold mb-0" style="color: #1d1d1b;">Pronto Pago</h4>
                                                 <small class="text-muted">Válido hasta el 15 de abril</small>
                                             </div>
                                             <div class="card-body p-4">
                                                 <div class="mb-4">
-                                                    <span class="display-4 fw-bold" style="color: #002060;">S/ 450</span>
+                                                    <span class="display-4 fw-bold" style="color: #1d1d1b;">S/ 450</span>
                                                     <span class="text-muted">/ pago único</span>
                                                 </div>
                                                 <ul class="list-unstyled text-start mb-4">
@@ -892,7 +892,7 @@
                                                     <li class="mb-2"><i class="fa fa-check text-success me-2"></i> Material digital descargable</li>
                                                     <li class="mb-2"><i class="fa fa-check text-success me-2"></i> Certificado de participación</li>
                                                 </ul>
-                                                <a href="#pageContactForm" class="btn btn-outline-warning w-100 fw-bold py-2" style="color: #002060; border-radius: 10px;">Inscribirse ahora</a>
+                                                <a href="#pageContactForm" class="btn btn-outline-warning w-100 fw-bold py-2" style="color: #1d1d1b; border-radius: 10px;">Inscribirse ahora</a>
                                             </div>
                                         </div>
                                     </div>
@@ -902,12 +902,12 @@
                                         <div class="card h-100 border-0 shadow-lg transition-all rounded-4 overflow-hidden bg-white border-top border-warning border-5" style="border-top: 5px solid #ffc107 !important;">
                                             <div class="p-4 border-bottom" style="background-color: rgba(255, 193, 7, 0.05);">
                                                 <span class="badge bg-warning text-dark mb-2">RECOMENDADO</span>
-                                                <h4 class="fw-bold mb-0" style="color: #002060;">Inversión Regular</h4>
+                                                <h4 class="fw-bold mb-0" style="color: #1d1d1b;">Inversión Regular</h4>
                                                 <small class="text-muted">Precio estándar</small>
                                             </div>
                                             <div class="card-body p-4 text-center">
                                                 <div class="mb-4">
-                                                    <span class="display-4 fw-bold" style="color: #002060;">S/ 600</span>
+                                                    <span class="display-4 fw-bold" style="color: #1d1d1b;">S/ 600</span>
                                                     <span class="text-muted">/ pago único</span>
                                                 </div>
                                                 <ul class="list-unstyled text-start mb-4">
@@ -915,7 +915,7 @@
                                                     <li class="mb-2"><i class="fa fa-check text-success me-2"></i> Sesiones de Q&A en vivo</li>
                                                     <li class="mb-2"><i class="fa fa-check text-success me-2"></i> Soporte prioritario vía WhatsApp</li>
                                                 </ul>
-                                                <a href="#pageContactForm" class="btn btn-warning w-100 fw-bold py-2 shadow-sm" style="color: #002060; border-radius: 10px;">Inscribirse ahora</a>
+                                                <a href="#pageContactForm" class="btn btn-warning w-100 fw-bold py-2 shadow-sm" style="color: #1d1d1b; border-radius: 10px;">Inscribirse ahora</a>
                                             </div>
                                         </div>
                                     </div>
@@ -924,12 +924,12 @@
                                     <div class="col-md-4" data-aos="zoom-in" data-aos-delay="300">
                                         <div class="card h-100 border-0 shadow-sm transition-all rounded-4 overflow-hidden bg-white text-center">
                                             <div class="p-4 border-bottom bg-light">
-                                                <h4 class="fw-bold mb-0" style="color: #002060;">Corporativo</h4>
+                                                <h4 class="fw-bold mb-0" style="color: #1d1d1b;">Corporativo</h4>
                                                 <small class="text-muted">Desde 3 inscritos</small>
                                             </div>
                                             <div class="card-body p-4">
                                                 <div class="mb-4">
-                                                    <span class="display-4 fw-bold" style="color: #002060;">S/ 400</span>
+                                                    <span class="display-4 fw-bold" style="color: #1d1d1b;">S/ 400</span>
                                                     <span class="text-muted">/ por persona</span>
                                                 </div>
                                                 <ul class="list-unstyled text-start mb-4">
@@ -937,7 +937,7 @@
                                                     <li class="mb-2"><i class="fa fa-check text-success me-2"></i> Sesión privada para el equipo</li>
                                                     <li class="mb-2"><i class="fa fa-check text-success me-2"></i> Facturación personalizada</li>
                                                 </ul>
-                                                <a href="#pageContactForm" class="btn btn-outline-warning w-100 fw-bold py-2" style="color: #002060; border-radius: 10px;">Contactar ventas</a>
+                                                <a href="#pageContactForm" class="btn btn-outline-warning w-100 fw-bold py-2" style="color: #1d1d1b; border-radius: 10px;">Contactar ventas</a>
                                             </div>
                                         </div>
                                     </div>
@@ -957,7 +957,7 @@
                                         style="background-color: rgba(111, 66, 193, 0.1); color: #6f42c1;">
                                         <i class="fa fa-magic me-1"></i> FAQ - VERSIÓN MODERNA
                                     </span>
-                                    <h2 class="fw-bold display-6" style="color: #002060;">Preguntas Frecuentes</h2>
+                                    <h2 class="fw-bold display-6" style="color: #1d1d1b;">Preguntas Frecuentes</h2>
                                     <p class="text-muted fs-5 mx-auto" style="max-width: 700px;">
                                         Todo lo que necesitas saber sobre la Especialización en IA.
                                     </p>
@@ -1026,7 +1026,7 @@
                                         </div>
 
                                         <div class="text-center mt-5 p-4 rounded-4" style="background-color: #f8f9fa; border: 1px dashed #dee2e6;">
-                                            <p class="mb-3 fw-bold" style="color: #002060;">¿Aún tienes dudas específicas?</p>
+                                            <p class="mb-3 fw-bold" style="color: #1d1d1b;">¿Aún tienes dudas específicas?</p>
                                             <a href="https://wa.link/3aaore" class="btn btn-success rounded-pill px-4 shadow-sm">
                                                 <i class="fa fa-whatsapp me-2"></i> Hablar con un Asesor
                                             </a>

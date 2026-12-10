@@ -13,7 +13,7 @@
 
 @if ($items->isNotEmpty())
     <style>
-        .ct-section .text-navy-custom { color: #002060 !important; }
+        .ct-section .text-navy-custom { color: #1d1d1b !important; }
         :is(.dark, .dark-only) .ct-section .text-navy-custom { color: #f6f7fb !important; }
 
         .ct-card {
@@ -36,7 +36,7 @@
         }
         .ct-card .ct-stars { color: #ffc107; font-size: 0.9rem; margin-bottom: 12px; }
         .ct-card .ct-quote-mark {
-            color: #e30613;
+            color: #c7121b;
             font-size: 1.9rem;
             line-height: 1;
             font-family: Georgia, serif;
@@ -55,12 +55,12 @@
             border: none;
             padding: 0;
             margin-top: 8px;
-            color: #002060;
+            color: #1d1d1b;
             font-weight: 700;
             font-size: 0.82rem;
         }
         :is(.dark, .dark-only) .ct-card .ct-read-more { color: #93c5fd; }
-        .ct-card .ct-read-more:hover { color: #e30613; }
+        .ct-card .ct-read-more:hover { color: #c7121b; }
         .ct-card .ct-author {
             display: flex;
             align-items: center;
@@ -74,7 +74,7 @@
             height: 52px;
             border-radius: 50%;
             object-fit: cover;
-            border: 3px solid #002060;
+            border: 3px solid #1d1d1b;
             flex-shrink: 0;
         }
         :is(.dark, .dark-only) .ct-card .ct-avatar { border-color: #93c5fd; }
@@ -90,14 +90,14 @@
             border: none;
             border-radius: 50px;
             padding: 8px 18px;
-            background: #e30613;
+            background: #c7121b;
             color: #ffffff;
             font-weight: 700;
             font-size: 0.82rem;
         }
         .ct-card .ct-video-btn:hover { background: #c00511; color: #ffffff; }
         .ct-video-modal .modal-content { border: none; border-radius: 16px; overflow: hidden; }
-        .ct-video-modal .modal-header { background: #002060; color: #ffffff; border-bottom: 0; }
+        .ct-video-modal .modal-header { background: #1d1d1b; color: #ffffff; border-bottom: 0; }
         .ct-video-modal .modal-header .btn-close { filter: invert(1); opacity: 0.85; }
     </style>
 

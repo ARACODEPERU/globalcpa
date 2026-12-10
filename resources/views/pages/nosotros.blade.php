@@ -177,7 +177,7 @@
             display: block;
             font-size: 1.4rem;
             font-weight: 800;
-            color: #e30613;
+            color: #c7121b;
             line-height: 1.2;
         }
         .nos-stats-float .float-stat span {
@@ -311,7 +311,7 @@
         .nos-cta .btn-cta-white:hover {
             transform: translateY(-3px);
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-            color: #e30613;
+            color: #c7121b;
         }
         .nos-cta .btn-cta-wa {
             background: #25d366;
@@ -465,7 +465,7 @@
                         <div class="row row-cols-1 row-cols-md-3 g-4">
                             <div class="col" data-aos="fade-up" data-aos-delay="100">
                                 <div class="nos-value-card bg-card-custom shadow-sm">
-                                    <div class="value-icon" style="background: linear-gradient(135deg, #e30613 0%, #a0040d 100%);">
+                                    <div class="value-icon" style="background: #c7121b;">
                                         <i class="fa fa-bullseye"></i>
                                     </div>
                                     <h3 class="text-navy-custom">Misión</h3>
@@ -478,7 +478,7 @@
                             </div>
                             <div class="col" data-aos="fade-up" data-aos-delay="200">
                                 <div class="nos-value-card bg-card-custom shadow-sm">
-                                    <div class="value-icon" style="background: linear-gradient(135deg, #002060 0%, #004080 100%);">
+                                    <div class="value-icon" style="background: #1d1d1b;">
                                         <i class="fa fa-eye"></i>
                                     </div>
                                     <h3 class="text-navy-custom">Visión</h3>
@@ -583,7 +583,7 @@
                             <img loading="lazy" decoding="async" style="width: 280px;" src="{{ asset('themes/webpage/images/acca.png') }}" alt="ACCA Approved Learning Partner">
                             <div>
                                 <h3 class="fw-bold text-navy-custom mb-2">
-                                    {{-- <i class="fa fa-certificate" style="color: #e30613;"></i> --}}
+                                    {{-- <i class="fa fa-certificate" style="color: #c7121b;"></i> --}}
                                     ACCA Silver Learning Partner
                                 </h3>
                                 <p class="text-muted-custom mb-0" style="line-height: 1.7;">

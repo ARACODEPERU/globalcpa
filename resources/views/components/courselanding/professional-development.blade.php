@@ -1,7 +1,7 @@
 @props(['landing'])
 
 <style>
-    .text-navy-custom { color: #002060 !important; }
+    .text-navy-custom { color: #1d1d1b !important; }
     :is(.dark, .dark-only) .text-navy-custom:not(button) { color: #f6f7fb !important; }
 
     /* Estilos para los campos del formulario */
@@ -187,7 +187,7 @@
                     <x-form-consent class="mb-3" />
 
                     <div class="mt-1">
-                        <button type="submit" id="submitPageContactButton" class="btn btn-warning btn-lg w-100 fw-bold shadow-sm py-3" style="border-radius: 12px; color: #002060 !important;">
+                        <button type="submit" id="submitPageContactButton" class="btn btn-warning btn-lg w-100 fw-bold shadow-sm py-3" style="border-radius: 12px; color: #1d1d1b !important;">
                             <i class="fa-solid fa-file-pdf me-2"></i>
                             Recibir información e inscribirme
                         </button>

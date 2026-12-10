@@ -1,5 +1,5 @@
-<?php $__env->startSection('title', __('Not Found')); ?>
-<?php $__env->startSection('code', '404'); ?>
+<?php $__env->startSection('title', __('messages.419PageExpired')); ?>
+<?php $__env->startSection('code', '419'); ?>
 <?php $__env->startSection('message'); ?>
     <div class="main-container min-h-screen text-black dark:text-white-dark">
         <!-- start main content section -->
@@ -9,10 +9,10 @@
                 <div class="relative">
                     
 
-                    <img src="<?php echo e(url('themes/vristo/images/error/404-light.svg')); ?>" alt="404"
+                    <img src="<?php echo e(url('themes/vristo/images/error/419-error-page-not-found-rafiki.svg')); ?>" alt="419"
                         class="mx-auto -mt-10 w-full max-w-xs object-cover md:-mt-14 md:max-w-xl" />
 
-                    <p class="mt-5 text-base dark:text-white"><?php echo e(__('messages.404NotFound')); ?></p>
+                    <p class="mt-5 text-base dark:text-white"><?php echo e(__('messages.419PageExpired')); ?></p>
                     <a href="<?php echo e(url()->previous()); ?>"
                         class="btn btn-gradient mx-auto !mt-7 w-max border-0 uppercase shadow-none">
                         <?php echo e(__('messages.btn_go_back')); ?>
@@ -25,4 +25,4 @@
     </div>
 <?php $__env->stopSection(); ?>
 
-<?php echo $__env->make('errors::minimal', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\laragon\www\globalcpa\resources\views\errors/404.blade.php ENDPATH**/ ?>
+<?php echo $__env->make('errors::minimal', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\laragon\www\globalcpa\resources\views/errors/419.blade.php ENDPATH**/ ?>

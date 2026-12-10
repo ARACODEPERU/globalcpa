@@ -35,7 +35,7 @@
         margin-top: 20px;
         font-family: 'Poppins', sans-serif;
         font-weight: 600;
-        color: #002060;
+        color: #1d1d1b;
         letter-spacing: 1px;
         text-transform: uppercase;
         display: flex;

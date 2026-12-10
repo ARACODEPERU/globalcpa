@@ -50,7 +50,7 @@
             margin-top: 20px;
             font-family: 'Poppins', sans-serif;
             font-weight: 600;
-            color: #002060;
+            color: #1d1d1b;
             letter-spacing: 1px;
             text-transform: uppercase;
             display: flex;
@@ -307,7 +307,7 @@
         }
 
         .blog-sidebar-box ul li a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .blog-latest-item {
@@ -370,15 +370,15 @@
         }
 
         .blog-pagination .page-link:hover {
-            background: #e30613;
+            background: #c7121b;
             color: #fff;
-            border-color: #e30613;
+            border-color: #c7121b;
         }
 
         .blog-pagination .page-item.active .page-link {
-            background: #e30613;
+            background: #c7121b;
             color: #fff;
-            border-color: #e30613;
+            border-color: #c7121b;
         }
 
         body.dark-only .blog-card {
@@ -391,7 +391,7 @@
         }
 
         body.dark-only .blog-card .card-title a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         body.dark-only .blog-card .card-desc {
@@ -424,7 +424,7 @@
         }
 
         body.dark-only .blog-sidebar-box details.blog-cat .cat-article-item a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         body.dark-only .blog-sidebar-box .blog-latest-item .latest-info a {
@@ -651,7 +651,7 @@
                                     }
 
                                     details.blog-cat .cat-article-item a:hover {
-                                        color: #e30613;
+                                        color: #c7121b;
                                     }
 
                                     details.blog-cat .cat-article-item span {
@@ -664,7 +664,7 @@
                                         padding: 8px 0 0 0;
                                         font-size: 0.8rem;
                                         font-weight: 600;
-                                        color: #e30613;
+                                        color: #c7121b;
                                         cursor: pointer;
                                         border: none;
                                         background: none;

@@ -16,7 +16,7 @@
            PÁGINA ¿POR QUÉ CPA ACADEMY?
            ========================================= */
 
-        .text-navy-custom { color: #002060 !important; }
+        .text-navy-custom { color: #1d1d1b !important; }
         :is(.dark, .dark-only) .text-navy-custom { color: #f6f7fb !important; }
 
         .text-muted-custom { color: #6b7280; }
@@ -334,7 +334,7 @@
             width: 64px;
             height: 64px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #e30613 0%, #a0040d 100%);
+            background: #c7121b;
             color: #ffffff;
             font-size: 1.5rem;
             font-weight: 800;
@@ -357,7 +357,7 @@
                 left: 12%;
                 right: 12%;
                 height: 2px;
-                background: repeating-linear-gradient(90deg, #e30613 0 10px, transparent 10px 20px);
+                background: repeating-linear-gradient(90deg, #c7121b 0 10px, transparent 10px 20px);
                 opacity: 0.4;
                 z-index: 1;
             }

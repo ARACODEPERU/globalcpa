@@ -10,7 +10,7 @@
     <style>
         /* Paginación - Modo Claro */
         .tst-pagination .page-item .page-link {
-            color: #002060;
+            color: #1d1d1b;
             border: 1px solid #d1d5db;
             margin: 0 3px;
             border-radius: 10px;
@@ -21,14 +21,14 @@
             background: #ffffff;
         }
         .tst-pagination .page-item .page-link:hover {
-            background: #002060;
+            background: #1d1d1b;
             color: #ffffff;
-            border-color: #002060;
+            border-color: #1d1d1b;
         }
         .tst-pagination .page-item.active .page-link {
-            background: #e30613;
+            background: #c7121b;
             color: #ffffff;
-            border-color: #e30613;
+            border-color: #c7121b;
             box-shadow: 0 4px 12px rgba(227, 6, 19, 0.3);
         }
         .tst-pagination .page-item.disabled .page-link {
@@ -45,14 +45,14 @@
             border-color: #374558;
         }
         body.dark-only .tst-pagination .page-item .page-link:hover {
-            background: #e30613;
+            background: #c7121b;
             color: #ffffff;
-            border-color: #e30613;
+            border-color: #c7121b;
         }
         body.dark-only .tst-pagination .page-item.active .page-link {
-            background: #e30613;
+            background: #c7121b;
             color: #ffffff;
-            border-color: #e30613;
+            border-color: #c7121b;
             box-shadow: 0 4px 12px rgba(227, 6, 19, 0.4);
         }
         body.dark-only .tst-pagination .page-item.disabled .page-link {
@@ -88,7 +88,7 @@
                     {{-- Hero de búsqueda --}}
                     <div class="row mb-4">
                         <div class="col-12">
-                            <div class="card" style="background: linear-gradient(135deg, #002060 0%, #004080 100%); border-radius: 16px; border: none;">
+                            <div class="card" style="background: #1d1d1b; border-radius: 16px; border: none;">
                                 <div class="card-body p-4 p-lg-5">
                                     <nav aria-label="breadcrumb" class="mb-3">
                                         <ol class="breadcrumb mb-0">
@@ -129,7 +129,7 @@
                                                    style="border-radius: 25px 0 0 25px; border: none;"
                                                    autocomplete="off">
                                             <button class="btn btn-warning btn-lg" type="submit"
-                                                    style="border-radius: 0 25px 25px 0; color: #002060; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                                                    style="border-radius: 0 25px 25px 0; color: #1d1d1b; font-weight: 700; display: flex; align-items: center; gap: 6px;">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16.66,10.08c0,3.63-2.95,6.58-6.58,6.58s-6.58-2.95-6.58-6.58S6.45,3.5,10.08,3.5s6.58,2.95,6.58,6.58Z"/><line x1="14.76" y1="14.71" x2="20.49" y2="20.49"/></svg> Buscar
                                             </button>
                                         </div>
@@ -157,9 +157,9 @@
                                                 @endif
                                             </a>
                                             <br>
-                                            <span style="color: #e30613;">{{ $item->additional }}</span>
+                                            <span style="color: #c7121b;">{{ $item->additional }}</span>
                                             @if ($item->course?->category?->description)
-                                                <span class="ms-1" style="font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #002060; color: #ffffff; display: inline-block;">
+                                                <span class="ms-1" style="font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: #1d1d1b; color: #ffffff; display: inline-block;">
                                                     {{ $item->course->category->description }}
                                                 </span>
                                             @endif

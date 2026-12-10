@@ -16,7 +16,7 @@
            PÁGINA FAG
            ========================================= */
 
-        .text-navy-custom { color: #002060 !important; }
+        .text-navy-custom { color: #1d1d1b !important; }
         :is(.dark, .dark-only) .text-navy-custom { color: #f6f7fb !important; }
 
         .text-muted-custom { color: #6b7280; }
@@ -41,7 +41,7 @@
 
         /* --- Hero --- */
         .fag-hero {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
+            background: #1d1d1b;
             border-radius: 20px;
             border: 0;
             overflow: hidden;
@@ -71,7 +71,7 @@
         }
         .fag-hero .btn-cta-white {
             background: #ffffff;
-            color: #002060;
+            color: #1d1d1b;
             font-weight: 700;
             padding: 12px 30px;
             border-radius: 50px;
@@ -82,7 +82,7 @@
         .fag-hero .btn-cta-white:hover {
             transform: translateY(-3px);
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-            color: #e30613;
+            color: #c7121b;
         }
 
         /* --- Qué es FAG: tarjeta flotante de datos --- */
@@ -118,7 +118,7 @@
             display: block;
             font-size: 1.4rem;
             font-weight: 800;
-            color: #e30613;
+            color: #c7121b;
             line-height: 1.2;
         }
         .fag-stats-float .float-stat span {
@@ -181,7 +181,7 @@
         .fag-mod-card:hover {
             transform: translateY(-4px);
             box-shadow: 0 12px 30px rgba(0, 32, 96, 0.1);
-            border-color: #e30613;
+            border-color: #c7121b;
         }
         .fag-mod-card .mod-number {
             width: 42px;
@@ -221,7 +221,7 @@
 
         /* --- Franja de números --- */
         .fag-stats-band {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
+            background: #1d1d1b;
             border-radius: 24px;
             padding: 45px 30px;
             position: relative;
@@ -244,7 +244,7 @@
 
         /* --- CTA final --- */
         .fag-cta {
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
+            background: #1d1d1b;
             border-radius: 24px;
             padding: 55px 40px;
             color: #ffffff;
@@ -263,7 +263,7 @@
         }
         .fag-cta .btn-cta-white {
             background: #ffffff;
-            color: #002060;
+            color: #1d1d1b;
             font-weight: 700;
             padding: 12px 30px;
             border-radius: 50px;
@@ -273,7 +273,7 @@
         .fag-cta .btn-cta-white:hover {
             transform: translateY(-3px);
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-            color: #e30613;
+            color: #c7121b;
         }
         .fag-cta .btn-cta-wa {
             background: #25d366;
@@ -374,7 +374,7 @@
                         <div class="row align-items-center g-5">
                             <div class="col-lg-6" data-aos="fade-right">
                                 <h2 class="fw-bold text-navy-custom mb-4">
-                                    Un programa pensado para el profesional <span style="color: #e30613;">que avanza</span>
+                                    Un programa pensado para el profesional <span style="color: #c7121b;">que avanza</span>
                                 </h2>
                                 <p class="text-muted-custom" style="line-height: 1.8; font-size: 1.02rem;">
                                     <strong>FAG (Formación Académica Guía)</strong> es la respuesta de CPA Academy
@@ -425,7 +425,7 @@
                         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
                             <div class="col" data-aos="fade-up" data-aos-delay="100">
                                 <div class="fag-obj-card bg-card-custom shadow-sm">
-                                    <div class="obj-icon" style="background: linear-gradient(135deg, #e30613 0%, #a0040d 100%);">
+                                    <div class="obj-icon" style="background: #c7121b;">
                                         <i class="fa fa-bullseye"></i>
                                     </div>
                                     <h3 class="text-navy-custom">Especialización técnica</h3>
@@ -437,7 +437,7 @@
                             </div>
                             <div class="col" data-aos="fade-up" data-aos-delay="200">
                                 <div class="fag-obj-card bg-card-custom shadow-sm">
-                                    <div class="obj-icon" style="background: linear-gradient(135deg, #002060 0%, #004080 100%);">
+                                    <div class="obj-icon" style="background: #1d1d1b;">
                                         <i class="fa fa-briefcase"></i>
                                     </div>
                                     <h3 class="text-navy-custom">Preparación profesional</h3>
@@ -489,7 +489,7 @@
                         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
                             <div class="col" data-aos="fade-up" data-aos-delay="100">
                                 <div class="fag-mod-card bg-card-custom shadow-sm">
-                                    <div class="mod-number" style="background: linear-gradient(135deg, #e30613 0%, #a0040d 100%);">1</div>
+                                    <div class="mod-number" style="background: #c7121b;">1</div>
                                     <h4 class="text-navy-custom">NIIF y Normativa Internacional</h4>
                                     <p class="text-muted-custom">
                                         Normas Internacionales de Información Financiera aplicadas a empresas
@@ -499,7 +499,7 @@
                             </div>
                             <div class="col" data-aos="fade-up" data-aos-delay="200">
                                 <div class="fag-mod-card bg-card-custom shadow-sm">
-                                    <div class="mod-number" style="background: linear-gradient(135deg, #002060 0%, #004080 100%);">2</div>
+                                    <div class="mod-number" style="background: #1d1d1b;">2</div>
                                     <h4 class="text-navy-custom">Auditoría y Control Interno</h4>
                                     <p class="text-muted-custom">
                                         Procesos de auditoría, evaluación de controles internos y criteria
@@ -559,7 +559,7 @@
                         <div class="row align-items-center g-5">
                             <div class="col-lg-6" data-aos="fade-right">
                                 <h2 class="fw-bold text-navy-custom mb-4">
-                                    Lo que obtienes con <span style="color: #e30613;">FAG</span>
+                                    Lo que obtienes con <span style="color: #c7121b;">FAG</span>
                                 </h2>
                                 <div class="fag-benefit-item">
                                     <i class="fa fa-check-circle" style="color: #4ade80; font-size: 1.1rem;"></i>

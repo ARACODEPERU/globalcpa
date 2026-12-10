@@ -103,7 +103,7 @@
             transition: border-color 0.3s ease, box-shadow 0.3s ease;
         }
         .faq-search-box:focus-within {
-            border-color: #e30613;
+            border-color: #c7121b;
             box-shadow: 0 10px 40px rgba(227, 6, 19, 0.1);
         }
         :is(.dark, .dark-only) .faq-search-box {
@@ -121,7 +121,7 @@
             border-radius: 8px;
         }
         .faq-search-btn {
-            background: linear-gradient(135deg, #e30613 0%, #a0040d 100%);
+            background: #c7121b;
             color: #ffffff;
             border: none;
             border-radius: 50px;
@@ -143,7 +143,7 @@
             font-weight: 800;
             padding-bottom: 15px;
             margin-bottom: 20px;
-            border-bottom: 3px solid #e30613;
+            border-bottom: 3px solid #c7121b;
             display: inline-block;
         }
 

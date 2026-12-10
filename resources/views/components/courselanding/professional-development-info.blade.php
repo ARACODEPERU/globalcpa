@@ -1,7 +1,7 @@
 @props(['landing'])
 
 <style>
-    .text-navy-custom { color: #002060 !important; }
+    .text-navy-custom { color: #1d1d1b !important; }
     :is(.dark, .dark-only) .text-navy-custom:not(button) { color: #f6f7fb !important; }
 
     /* Cabecera de la sección (estilo de la referencia) */

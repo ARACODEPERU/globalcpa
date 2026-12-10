@@ -62,7 +62,7 @@
                                                                     justify-content: center; /* Centra el contenido horizontalmente */
                                                                     align-items: center; /* Centra el contenido verticalmente */
                                                                     /* Propiedades originales */
-                                                                    background: #e30613;
+                                                                    background: #c7121b;
                                                                     width: 30px;
                                                                     height: 30px;
                                                                     border-radius: 50%;

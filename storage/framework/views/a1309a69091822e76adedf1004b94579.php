@@ -67,7 +67,7 @@
                                                             </a>
                                                         <?php endif; ?>
 
-                                                        <span style="color: #e30613;"><?php echo e($item->additional); ?></span>
+                                                        <span style="color: #c7121b;"><?php echo e($item->additional); ?></span>
                                                         <br>
                                                         <?php if($hasPublishedLanding): ?>
                                                         <a href="<?php echo e(route('course_url_slug', $item->course?->landing?->url_slug)); ?>"

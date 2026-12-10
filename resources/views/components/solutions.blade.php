@@ -107,7 +107,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: #e30613;
+        background: #c7121b;
         color: #ffffff;
         font-size: 22px;
         box-shadow: 0 0 18px rgba(227, 6, 19, 0.45);

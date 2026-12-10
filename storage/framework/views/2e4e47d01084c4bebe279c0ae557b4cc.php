@@ -80,7 +80,7 @@
             position: absolute;
             top: -14px;
             right: -12px;
-            background-color: #e22454;
+            background-color: #c7121b;
             color: #fff;
             font-size: 10px;
             font-weight: bold;
@@ -104,7 +104,7 @@
             object-fit: cover;
         }
         .custom-initials-box {
-            background-color: #7366ff;
+            background-color: #c7121b;
             color: #fff;
             display: flex;
             align-items: center;
@@ -127,7 +127,7 @@
         body.dark-only .custom-page-header {
             background-color: #111827 !important;
             /* border-bottom: 1px solid #374558; */
-            border-bottom: 1px solid #e30613;
+            border-bottom: 1px solid #c7121b;
         }
 
         /* En modo oscuro: mostrar el logo 100% blanco y ocultar el claro */
@@ -236,7 +236,7 @@
         }
         .user-dropdown-menu a:hover {
             background: #f3f4f6;
-            color: #e30613;
+            color: #c7121b;
         }
         .user-dropdown-menu .dropdown-divider {
             height: 1px;
@@ -252,7 +252,7 @@
         }
         body.dark-only .user-dropdown-menu a:hover {
             background: #374558;
-            color: #e30613;
+            color: #c7121b;
         }
         body.dark-only .user-dropdown-menu .dropdown-divider {
             background: #374558;
@@ -318,7 +318,7 @@
             color: #b4b7c5;
         }
         .header-search-wrap .search-toggle:hover svg {
-            color: #e30613;
+            color: #c7121b;
         }
         .header-search-form {
             display: flex;
@@ -347,20 +347,20 @@
             transition: border-color 0.25s;
         }
         .header-search-form input::placeholder { color: #9ca3af; }
-        .header-search-form input:focus { border-color: #002060; }
+        .header-search-form input:focus { border-color: #1d1d1b; }
         body.dark-only .header-search-form input {
             background: #1f2937;
             border-color: #374558;
             color: #f6f7fb;
         }
         body.dark-only .header-search-form input::placeholder { color: #6b7280; }
-        body.dark-only .header-search-form input:focus { border-color: #e30613; }
+        body.dark-only .header-search-form input:focus { border-color: #c7121b; }
         .header-search-form button {
             padding: 7px 14px;
-            border: 1px solid #002060;
+            border: 1px solid #c7121b;
             border-left: none;
             border-radius: 0 20px 20px 0;
-            background: #002060;
+            background: #c7121b;
             color: #ffffff;
             cursor: pointer;
             font-size: 14px;
@@ -372,12 +372,12 @@
         .header-search-form button svg {
             color: #ffffff;
         }
-        .header-search-form button:hover { background: #004080; }
+        .header-search-form button:hover { background: #a30f16; }
         body.dark-only .header-search-form button {
-            background: #e30613;
-            border-color: #e30613;
+            background: #c7121b;
+            border-color: #c7121b;
         }
-        body.dark-only .header-search-form button:hover { background: #c00511; }
+        body.dark-only .header-search-form button:hover { background: #a30f16; }
         @media only screen and (max-width: 575px) {
             .header-search-wrap:hover .header-search-form,
             .header-search-wrap.is-open .header-search-form {
@@ -430,13 +430,13 @@
             font-weight: 400;
         }
         .custom-breadcrumb-item a {
-            color: #002060;
+            color: #1d1d1b;
             text-decoration: none;
             white-space: nowrap;
             transition: color 0.2s;
         }
         .custom-breadcrumb-item a:hover {
-            color: #e30613;
+            color: #c7121b;
             text-decoration: underline;
         }
         .custom-breadcrumb-item.is-current {
@@ -504,7 +504,7 @@
             color: #b4b7c5;
         }
         body.dark-only .custom-breadcrumb-item a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
         body.dark-only .custom-breadcrumb-item.is-current span {
             color: #f6f7fb;
@@ -548,7 +548,7 @@
                     <button type="button" data-bs-toggle="modal"
                             data-bs-target="#modalFinanciamiento"
                             class="btn btn-warning btn-lg w-100 fw-bold shadow-sm py-1 mt-2 btn-sm btn-pill"
-                            style="color: #002060; border-radius: 12px;">
+                            style="color: #1d1d1b; border-radius: 12px;">
                             Hablar con un experto
                     </button>
                 </li>
@@ -710,7 +710,7 @@
                             <div class="dropdown-divider"></div>
                             <form method="POST" action="<?php echo e(route('logout')); ?>" style="margin: 0;">
                                 <?php echo csrf_field(); ?>
-                                <button type="submit" style="background: none; border: none; width: 100%; text-align: left; padding: 10px 16px; color: #e30613; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 10px;">
+                                <button type="submit" style="background: none; border: none; width: 100%; text-align: left; padding: 10px 16px; color: #c7121b; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 10px;">
                                     <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesion
                                 </button>
                             </form>
@@ -770,10 +770,7 @@
             ?>
             <script type="application/ld+json">
                 <?php echo json_encode([
-                    '<?php $__contextArgs = [];
-if (context()->has($__contextArgs[0])) :
-if (isset($value)) { $__contextPrevious[] = $value; }
-$value = context()->get($__contextArgs[0]); ?>' => 'https://schema.org',
+                    '@context' => 'https://schema.org',
                     '@type' => 'BreadcrumbList',
                     'itemListElement' => $breadcrumbSchema,
                 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>
@@ -787,7 +784,7 @@ $value = context()->get($__contextArgs[0]); ?>' => 'https://schema.org',
                 <button type="button" data-bs-toggle="modal"
                         data-bs-target="#modalFinanciamiento"
                         class="btn btn-warning btn-sm w-100 fw-bold shadow-sm py-2 btn-pill"
-                        style="color: #002060; border-radius: 12px; font-size: 14px;">
+                        style="color: #1d1d1b; border-radius: 12px; font-size: 14px;">
                         <i class="fa-solid fa-headset me-2"></i> Hablar con un experto
                 </button>
             </div>

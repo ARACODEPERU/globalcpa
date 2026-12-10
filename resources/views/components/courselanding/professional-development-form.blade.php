@@ -2,7 +2,7 @@
 
 <style>
     .text-navy-custom {
-        color: #002060 !important;
+        color: #1d1d1b !important;
     }
 
     :is(.dark, .dark-only) .text-navy-custom:not(button) {
