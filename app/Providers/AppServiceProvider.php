@@ -18,7 +18,16 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Register any application services.
      */
-    public function register(): void {}
+    public function register(): void
+    {
+        // El comando queue:work propio necesita el mismo worker y cache que el
+        // de Laravel, que se arman con los alias 'queue.worker' y
+        // 'cache.store'. Sin este binding el contenedor intenta construir
+        // Worker por su cuenta y falla (pide un callable $isDownForMaintenance).
+        $this->app->singleton(\App\Console\Commands\QueueWorkCommand::class, function ($app) {
+            return new \App\Console\Commands\QueueWorkCommand($app['queue.worker'], $app['cache.store']);
+        });
+    }
 
     /**
      * Bootstrap any application services.

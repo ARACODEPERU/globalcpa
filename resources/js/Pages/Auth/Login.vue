@@ -36,14 +36,15 @@ const submit = () => {
             <div class="login-split">
                 <!-- Panel rojo: marca y beneficios -->
                 <aside class="login-brand">
-                    <Link :href="route('index_main')" class="login-brand-link" aria-label="Ir al inicio">
+                    <!-- Ancla normal: el home es una pagina Blade, no una pagina Inertia. -->
+                    <a :href="route('index_main')" class="login-brand-link" aria-label="Ir al inicio">
                         <!-- Mismo logo blanco que el encabezado del sitio público. -->
                         <img
                             :src="`${baseUrl}themes/webpage/images/Logo_cpa_blanco.png`"
                             alt="Logo"
                             class="login-brand-logo"
                         />
-                    </Link>
+                    </a>
 
                     <div class="login-brand-body">
                         <h2>Tu formación contable, con respaldo oficial.</h2>
@@ -92,12 +93,12 @@ const submit = () => {
 
                 <!-- Formulario -->
                 <section class="login-form-side">
-                    <Link :href="route('index_main')" class="login-back">
+                    <a :href="route('index_main')" class="login-back">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M15 18l-6-6 6-6" />
                         </svg>
                         Volver al inicio
-                    </Link>
+                    </a>
 
                     <div class="login-form-wrap">
                         <h1>Iniciar sesión</h1>
