@@ -15,7 +15,7 @@
         z-index: 1049;
         background-color: #111827;
         color: #d1d5db;
-        border-top: 3px solid #e30613;
+        border-top: 3px solid #c7121b;
         box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         font-size: 0.9rem;
@@ -62,7 +62,7 @@
     }
 
     #cpaConsent a.cpa-consent__link:hover {
-        color: #e30613;
+        color: #c7121b;
     }
 
     #cpaConsent .cpa-consent__actions {
@@ -84,9 +84,9 @@
     }
 
     #cpaConsent .cpa-btn--primary {
-        background-color: #e30613;
+        background-color: #c7121b;
         color: #ffffff;
-        border: 1px solid #e30613;
+        border: 1px solid #c7121b;
         box-shadow: 0 4px 15px rgba(227, 6, 19, 0.3);
     }
 
@@ -136,7 +136,7 @@
         margin-top: 4px;
         width: 18px;
         height: 18px;
-        accent-color: #e30613;
+        accent-color: #c7121b;
         flex: 0 0 18px;
     }
 

@@ -1,0 +1,96 @@
+/* ==========================================================================
+   CPA Academy — variables del sitio público
+   Un solo rojo (#c7121b) y un solo negro (#1d1d1b).
+   Cargar DESPUÉS de style.css y color-1.css para ganar sin tocar el tema.
+   Iconos permitidos: Font Awesome 4 o SVG en línea.
+   ========================================================================== */
+
+:root {
+    --cpa-red: #c7121b;
+    --cpa-red-hover: #a30f16;
+    --cpa-ink: #1d1d1b;
+    --cpa-ink-soft: #6b7280;
+    --cpa-bg-soft: #f7f8f9;
+    --cpa-footer: #1a1a1a;
+    --cpa-line: #e5e7eb;
+    --cpa-surface: #ffffff;
+}
+
+body.dark-only {
+    --cpa-ink: #f6f7fb;
+    --cpa-ink-soft: #9ca3af;
+    --cpa-bg-soft: #111827;
+    --cpa-footer: #0f1115;
+    --cpa-line: #374151;
+    --cpa-surface: #1f2937;
+}
+
+/* --------------------------------------------------------------------------
+   Compatibilidad: restos del tema con el rojo anterior y el rosa del carrito
+   -------------------------------------------------------------------------- */
+.header-search-form button,
+.header-search-form button:hover {
+    background: var(--cpa-red);
+    border-color: var(--cpa-red);
+}
+
+.header-search-form button:hover {
+    background: var(--cpa-red-hover);
+}
+
+body.dark-only .header-search-form input:focus,
+.header-search-form input:focus {
+    border-color: var(--cpa-red);
+}
+
+/* Precios y acentos que el tema pinta con su rosa */
+.text-danger,
+.text-red {
+    color: var(--cpa-red) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Modo oscuro: superficies comunes de las secciones nuevas
+   Las páginas ya traen sus propias reglas; esto cubre lo que falta.
+   -------------------------------------------------------------------------- */
+body.dark-only .page-body {
+    background-color: var(--cpa-bg-soft);
+    color: var(--cpa-ink);
+}
+
+body.dark-only .cert-hero,
+body.dark-only .book-hero {
+    /* La banda roja se mantiene igual en modo oscuro. */
+    color: #ffffff;
+}
+
+body.dark-only .cert-card,
+body.dark-only .cert-result,
+body.dark-only .book-card {
+    background-color: var(--cpa-surface);
+    border-color: var(--cpa-line);
+    color: var(--cpa-ink);
+}
+
+/* Bloque "Ediciones anteriores" de /el-amauta-de-las-niif */
+body.dark-only .book-editions-wrap {
+    background: var(--cpa-bg-soft);
+}
+
+body.dark-only .book-editions-title,
+body.dark-only .book-edition h3 {
+    color: var(--cpa-ink);
+}
+
+body.dark-only .book-edition p {
+    color: var(--cpa-ink-soft);
+}
+
+body.dark-only .book-edition-cover {
+    background: var(--cpa-surface);
+}
+
+/* El botón negro no se distingue del fondo oscuro: pasa al rojo. */
+body.dark-only .book-btn--dark {
+    background: var(--cpa-red);
+}

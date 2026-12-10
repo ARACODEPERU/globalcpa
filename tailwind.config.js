@@ -1,7 +1,11 @@
-const defaultTheme = require("tailwindcss/defaultTheme");
+// El proyecto es ESM ("type": "module" en package.json). Tailwind 3.4.19
+// intenta cargar este archivo con require() y falla. Se usa sintaxis ESM.
+import defaultTheme from "tailwindcss/defaultTheme.js";
+import plugin from "tailwindcss/plugin.js";
+import forms from "@tailwindcss/forms";
+import typography from "@tailwindcss/typography";
 
 /** @type {import('tailwindcss').Config} */
-const plugin = require('tailwindcss/plugin');
 
 const rotateX = plugin(function ({ addUtilities }) {
     addUtilities({
@@ -10,7 +14,7 @@ const rotateX = plugin(function ({ addUtilities }) {
         },
     });
 });
-module.exports = {
+export default {
     content: [
         "./vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php",
         "./storage/framework/views/*.php",
@@ -140,10 +144,10 @@ module.exports = {
         },
     },
     plugins: [
-        require('@tailwindcss/forms')({
+        forms({
             strategy: 'class',
         }),
-        require('@tailwindcss/typography'),
+        typography,
         rotateX,
     ],
 };

@@ -17,7 +17,7 @@
         }
 
         .lnd-notes-title {
-            color: #002060;
+            color: #1d1d1b;
             font-size: 13px;
             font-weight: 700;
             letter-spacing: 0.2px;

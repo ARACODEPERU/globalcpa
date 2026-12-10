@@ -65,12 +65,12 @@
         left: 0;
         right: 0;
         height: 3px;
-        background: #e30613;
+        background: #c7121b;
     }
 
     .pbl-card i {
         font-size: 2.4rem;
-        color: #e30613;
+        color: #c7121b;
     }
 
     .pbl-card-title {

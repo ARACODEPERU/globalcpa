@@ -66,7 +66,7 @@
                                                             </a>
                                                         @endif
 
-                                                        <span style="color: #e30613;">{{ $item->additional }}</span>
+                                                        <span style="color: #c7121b;">{{ $item->additional }}</span>
                                                         <br>
                                                         @if ($hasPublishedLanding)
                                                         <a href="{{ route('course_url_slug', $item->course?->landing?->url_slug) }}"

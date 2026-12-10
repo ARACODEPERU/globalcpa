@@ -38,7 +38,7 @@
                 <div class="container-fluid mt-4">
                     {{-- Hero Section --}}
                     <div class="card border-0 overflow-hidden shadow mb-4"
-                        style="background: linear-gradient(135deg, #002060 0%, #004080 100%); border-radius: 15px;"
+                        style="background: #1d1d1b; border-radius: 15px;"
                         data-aos="fade-in">
                         <div class="card-body p-4 p-lg-5 text-white">
                             <div class="row align-items-center">
@@ -333,13 +333,13 @@
 
                                         <style>
                                             .btn-inscribir-gratis {
-                                                background: linear-gradient(135deg, #e30613 0%, #c00000 100%) !important;
+                                                background: #c7121b !important;
                                                 border: none !important;
                                                 color: #ffffff !important;
                                             }
 
                                             .btn-inscribir-gratis:hover {
-                                                background: linear-gradient(135deg, #c00000 0%, #a30000 100%) !important;
+                                                background: linear-gradient(135deg, #c7121b 0%, #a30000 100%) !important;
                                                 color: #ffffff !important;
                                             }
                                         </style>

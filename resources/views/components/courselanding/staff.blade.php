@@ -2,7 +2,7 @@
 
 @if (filled($landing->staff_section ?? null))
     <style>
-        .text-navy-custom { color: #002060 !important; }
+        .text-navy-custom { color: #1d1d1b !important; }
         :is(.dark, .dark-only) .text-navy-custom { color: #f6f7fb !important; }
 
         .bg-item-custom { background-color: #ffffff !important; }

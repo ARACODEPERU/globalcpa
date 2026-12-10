@@ -59,7 +59,7 @@
             position: absolute;
             left: 22px;
             bottom: 22px;
-            background: #e30613;
+            background: #c7121b;
             color: #ffffff;
             font-size: 11.5px;
             font-weight: 700;

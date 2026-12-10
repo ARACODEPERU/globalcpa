@@ -371,7 +371,7 @@
         position: absolute;
         left: 22px;
         bottom: 22px;
-        background: #e30613;
+        background: #c7121b;
         color: #FFFFFF;
         font-size: 11px;
         font-weight: 700;
@@ -588,7 +588,7 @@
         font-family: Georgia, serif;
         font-size: 22px;
         line-height: 1;
-        color: #e30613;
+        color: #c7121b;
         margin-bottom: 8px;
     }
     .incx-quote p {
@@ -776,8 +776,8 @@
     }
     .incx-btn svg { width: 14px; height: 14px; fill: currentColor; flex: 0 0 auto; }
     .incx-btn--red {
-        background: #e30613;
-        border-color: #e30613;
+        background: #c7121b;
+        border-color: #c7121b;
         color: #FFFFFF !important;
         box-shadow: 0 10px 22px rgba(227, 6, 19, 0.35);
     }

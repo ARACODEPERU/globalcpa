@@ -33,7 +33,7 @@
             width: 16px;
             height: 16px;
             flex: 0 0 16px;
-            accent-color: #e30613;
+            accent-color: #c7121b;
         }
 
         .cpa-consent-fields a {
@@ -42,7 +42,7 @@
         }
 
         .cpa-consent-fields a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         :is(.dark, .dark-only) .cpa-consent-fields .cpa-consent-field {

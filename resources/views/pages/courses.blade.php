@@ -14,7 +14,7 @@
                    HERO DE CURSOS (estilo institucional del sitio)
                    ========================================= */
         .crs-hero {
-            background: #e30613;
+            background: #c7121b;
             border-radius: 0;
             border: 0;
             overflow: hidden;
@@ -282,7 +282,7 @@
                                                                     </a>
                                                                     <br>
                                                                     <span
-                                                                        style="color: #e30613;">{{ $item->additional }}</span>
+                                                                        style="color: #c7121b;">{{ $item->additional }}</span>
                                                                     <br>
                                                                     <a href="{{ $courseUrl }}"
                                                                         style="text-decoration: none;">
@@ -366,7 +366,7 @@
                                                                         </a>
                                                                         <br>
                                                                         <span
-                                                                            style="color: #e30613;">{{ $item->additional }}</span>
+                                                                            style="color: #c7121b;">{{ $item->additional }}</span>
                                                                         <br>
                                                                         <a href="{{ $courseUrl }}"
                                                                             style="text-decoration: none;">

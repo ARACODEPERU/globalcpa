@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="https://cdn.tiny.cloud/1/no-api-key/tinymce/6/content.min.css" referrerpolicy="origin" />
     <style>
         .article-hero {
-            background: linear-gradient(135deg, #002060 0%, #1a3a7a 100%);
+            background: #1d1d1b;
             color: #fff;
             padding: 50px 0 30px;
         }
@@ -135,7 +135,7 @@
             width: 58px;
             padding: 10px;
             overflow: hidden;
-            background: #002060;
+            background: #1d1d1b;
             color: #fff !important;
             border-radius: 999px;
             text-decoration: none !important;
@@ -160,7 +160,7 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: #e30613;
+            background: #c7121b;
             font-size: 18px;
         }
 
@@ -221,7 +221,7 @@
             align-items: center;
             gap: 8px;
             padding: 9px 14px;
-            background: #002060;
+            background: #1d1d1b;
             color: #fff;
             border-radius: 10px;
             font-size: 0.8rem;
@@ -246,7 +246,7 @@
             top: 50%;
             width: 11px;
             height: 11px;
-            background: #002060;
+            background: #1d1d1b;
             transform: translateY(-50%) rotate(45deg);
         }
 
@@ -300,7 +300,7 @@
             border: 1px solid rgba(0, 32, 96, 0.12);
             border-radius: 50%;
             background: #fff;
-            color: #002060;
+            color: #1d1d1b;
             font-size: 15px;
             line-height: 1;
             cursor: pointer;
@@ -310,7 +310,7 @@
 
         .article-scroll-nav__btn:hover,
         .article-scroll-nav__btn:focus-visible {
-            background: #002060;
+            background: #1d1d1b;
             color: #fff;
             transform: translateY(-1px);
         }
@@ -323,9 +323,9 @@
 
         body.dark-only .article-scroll-nav__btn:hover,
         body.dark-only .article-scroll-nav__btn:focus-visible {
-            background: #e30613;
+            background: #c7121b;
             color: #fff;
-            border-color: #e30613;
+            border-color: #c7121b;
         }
 
         @media (max-width: 991.98px) {
@@ -389,7 +389,7 @@
             color: #1f2937;
             margin-bottom: 15px;
             padding-bottom: 10px;
-            border-bottom: 2px solid #e30613;
+            border-bottom: 2px solid #c7121b;
         }
 
         .sidebar-box ul {
@@ -409,7 +409,7 @@
         }
 
         .sidebar-box ul li a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .latest-item {
@@ -437,7 +437,7 @@
         }
 
         .latest-item .info a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .latest-item .info span {
@@ -480,7 +480,7 @@
         }
 
         .related-card .rc-body h6 a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .related-card .rc-body span {
@@ -569,7 +569,7 @@
         body.dark-only .article-body blockquote {
             background-color: #1f2937;
             color: #d1d5db;
-            border-left: 3px solid #e30613;
+            border-left: 3px solid #c7121b;
         }
 
         /* Tags del articulo (badges) en modo oscuro */
@@ -601,7 +601,7 @@
         }
 
         body.dark-only .blog-sidebar-box details.blog-cat .cat-article-item a:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         /* Modal de login en modo oscuro */
@@ -780,13 +780,13 @@
                                     details.blog-cat .cat-article-item { display: flex; align-items: start; gap: 10px; margin-bottom: 8px; }
                                     details.blog-cat .cat-article-item img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
                                     details.blog-cat .cat-article-item a { font-size: 0.8rem; font-weight: 500; color: #1f2937; line-height: 1.3; text-decoration: none; display: block; }
-                                    details.blog-cat .cat-article-item a:hover { color: #e30613; }
+                                    details.blog-cat .cat-article-item a:hover { color: #c7121b; }
                                     details.blog-cat .cat-article-item span { font-size: 0.7rem; color: #9ca3af; }
-                                    details.blog-cat .ver-mas-btn { display: block; padding: 8px 0 0 0; font-size: 0.8rem; font-weight: 600; color: #e30613; cursor: pointer; border: none; background: none; text-decoration: none; }
+                                    details.blog-cat .ver-mas-btn { display: block; padding: 8px 0 0 0; font-size: 0.8rem; font-weight: 600; color: #c7121b; cursor: pointer; border: none; background: none; text-decoration: none; }
                                     details.blog-cat .ver-mas-btn:hover { text-decoration: underline; }
-                                    details.blog-cat .cat-badge { font-size: 0.7rem; min-width: 22px; text-align: center; background: #e30613; color: #fff; border-radius: 10px; padding: 1px 6px; }
+                                    details.blog-cat .cat-badge { font-size: 0.7rem; min-width: 22px; text-align: center; background: #c7121b; color: #fff; border-radius: 10px; padding: 1px 6px; }
                                     .blog-sidebar-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-                                    .blog-sidebar-box h5 { font-size: 1rem; font-weight: 600; color: #1f2937; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e30613; }
+                                    .blog-sidebar-box h5 { font-size: 1rem; font-weight: 600; color: #1f2937; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #c7121b; }
                                 </style>
                                 @foreach ($categories as $category)
                                     <details class="blog-cat">
@@ -881,16 +881,16 @@
                             <input type="checkbox" name="remember" class="form-check-input" id="rememberMe">
                             <label class="form-check-label" for="rememberMe">Recordarme</label>
                         </div>
-                        <a href="{{ url('/forgot-password') }}" style="font-size: 0.85rem; color: #002060;">Olvidaste tu contrasena?</a>
+                        <a href="{{ url('/forgot-password') }}" style="font-size: 0.85rem; color: #1d1d1b;">Olvidaste tu contrasena?</a>
                     </div>
-                    <button type="submit" id="submitLoginArticle" class="btn btn-primary w-100 py-2" style="background-color: #002060; border-color: #002060; border-radius: 8px;">
+                    <button type="submit" id="submitLoginArticle" class="btn btn-primary w-100 py-2" style="background-color: #1d1d1b; border-color: #1d1d1b; border-radius: 8px;">
                         <i class="fa fa-sign-in-alt me-2"></i>Iniciar Sesion
                     </button>
                 </form>
                 <div class="text-center mt-3">
                     <span class="text-muted">No tienes cuenta?</span>
                     <a href="{{ url('/register') }}?redirect={{ urlencode($articleReturnUrl) }}"
-                        style="color: #002060; font-weight: 600;">Registrate aqui</a>
+                        style="color: #1d1d1b; font-weight: 600;">Registrate aqui</a>
                 </div>
             </div>
         </div>

@@ -6,7 +6,10 @@ use App\Services\JobOffersAccess;
 use App\Services\StudentTestimonyAccess;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
-use Tighten\Ziggy\Ziggy;
+// Parche: el vendor instalado tiene Ziggy v1 (namespace Tightenco). El
+// composer.json/lock piden Ziggy v2 (namespace Tighten), que exige PHP 8.4.
+// Volver a Tighten\Ziggy\Ziggy cuando se actualice vendor/ con composer install.
+use Tightenco\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {

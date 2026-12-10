@@ -65,7 +65,7 @@
             position: absolute;
             top: -8px;
             right: -8px;
-            background-color: #e22454;
+            background-color: #c7121b;
             color: #fff;
             font-size: 10px;
             font-weight: bold;
@@ -89,7 +89,7 @@
             object-fit: cover;
         }
         .custom-initials-box {
-            background-color: #7366ff;
+            background-color: #c7121b;
             color: #fff;
             display: flex;
             align-items: center;
@@ -112,7 +112,7 @@
         body.dark-only .custom-page-header {
             background-color: #111827 !important;
             /* border-bottom: 1px solid #374558; */
-            border-bottom: 1px solid #e30613;
+            border-bottom: 1px solid #c7121b;
         }
         
         body.dark-only .custom-nav-icon {

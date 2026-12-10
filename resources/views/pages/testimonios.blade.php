@@ -399,7 +399,7 @@
         }
 
         .tst-card .tst-quote-mark {
-            color: #e30613;
+            color: #c7121b;
             font-size: 2rem;
             line-height: 1;
             font-family: Georgia, serif;
@@ -438,7 +438,7 @@
             height: 52px;
             border-radius: 50%;
             object-fit: cover;
-            border: 3px solid #002060;
+            border: 3px solid #1d1d1b;
             flex-shrink: 0;
         }
 
@@ -534,7 +534,7 @@
             height: 44px;
             border-radius: 50%;
             object-fit: cover;
-            border: 2px solid #e30613;
+            border: 2px solid #c7121b;
         }
 
         .tst-mini-card .tst-mini-name {
@@ -554,7 +554,7 @@
             border-radius: 14px;
             overflow: hidden;
             margin-bottom: 18px;
-            background: linear-gradient(135deg, #002060 0%, #004080 100%);
+            background: #1d1d1b;
         }
 
         .tst-card-media img {
@@ -585,7 +585,7 @@
 
         .tst-play:hover {
             transform: scale(1.08);
-            background: #e30613;
+            background: #c7121b;
             color: #ffffff;
         }
 
@@ -611,13 +611,13 @@
             border: none;
             padding: 0;
             margin-top: 8px;
-            color: #002060;
+            color: #1d1d1b;
             font-weight: 700;
             font-size: 0.82rem;
         }
 
         .tst-read-more:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .tst-read-more i {
@@ -636,7 +636,7 @@
             border: 0;
             cursor: pointer;
             outline: none;
-            color: #002060;
+            color: #1d1d1b;
             font-weight: 700;
             font-size: 0.82rem;
         }
@@ -659,7 +659,7 @@
             border: none;
             padding: 0;
             margin: 0;
-            color: #002060;
+            color: #1d1d1b;
             font-weight: 700;
             font-size: 0.82rem;
             cursor: pointer;
@@ -670,7 +670,7 @@
         }
 
         .tst-quote-details .tst-read-more.tst-read-more-summary:hover {
-            color: #e30613;
+            color: #c7121b;
         }
 
         .tst-quote-details .tst-read-more.tst-read-more-summary i {
@@ -702,7 +702,7 @@
             border-radius: 50px;
             font-weight: 700;
             padding: 9px 22px;
-            background: #e30613;
+            background: #c7121b;
             border: none;
             color: #ffffff;
         }
@@ -719,7 +719,7 @@
         }
 
         .modal-header {
-            background: #002060;
+            background: #1d1d1b;
             color: #ffffff;
             border-bottom: 0;
         }
@@ -762,9 +762,9 @@
         }
 
         body.dark-only .modal-header {
-            background: #002060 !important;
+            background: #1d1d1b !important;
             color: #ffffff !important;
-            border-color: #004080 !important;
+            border-color: #1d1d1b !important;
         }
 
         body.dark-only .modal-header .modal-title {
@@ -846,8 +846,8 @@
         }
 
         :is(.dark, .dark-only) .tst-filter-chip.is-active {
-            background: #e30613;
-            border-color: #e30613;
+            background: #c7121b;
+            border-color: #c7121b;
             color: #ffffff;
         }
 

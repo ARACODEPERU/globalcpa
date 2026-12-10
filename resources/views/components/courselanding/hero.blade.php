@@ -5,7 +5,7 @@
     .lnd-hero {
         position: relative;
         overflow: hidden;
-        background: #e30613;
+        background: #c7121b;
         padding: 30px 45px 34px;
     }
 
