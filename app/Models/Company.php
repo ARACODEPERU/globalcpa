@@ -34,7 +34,12 @@ class Company extends Model
         'social_networks',
         'withdrawal_account_number',
         'brand_primary',
-        'brand_secondary'
+        'brand_secondary',
+        'brand_palette',
+    ];
+
+    protected $casts = [
+        'brand_palette' => 'array',
     ];
 
     public function district(): HasOne

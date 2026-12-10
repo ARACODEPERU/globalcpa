@@ -57,14 +57,16 @@ export default {
                     orange: '#f8aa4b',
                     'navy-light': '#f6f7fb',
                 },
+                // Los dos colores de marca salen de las variables que publica
+                // el layout del panel (Configuraciones → Branding).
                 primary: {
-                    DEFAULT: '#4361ee',
-                    light: '#eaf1ff',
+                    DEFAULT: 'rgb(var(--brand-primary) / <alpha-value>)',
+                    light: 'rgb(var(--brand-primary-light) / <alpha-value>)',
                     'dark-light': 'rgba(67,97,238,.15)',
                 },
                 secondary: {
-                    DEFAULT: '#805dca',
-                    light: '#ebe4f7',
+                    DEFAULT: 'rgb(var(--brand-secondary) / <alpha-value>)',
+                    light: 'rgb(var(--brand-secondary-light) / <alpha-value>)',
                     'dark-light': 'rgb(128 93 202 / 15%)',
                 },
                 success: {
