@@ -36,3 +36,4 @@ public/llms.txt
 public/sitemap.xml
 LandingSuscripcion/*
 storage/framework/cache/*
+storage/framework/*

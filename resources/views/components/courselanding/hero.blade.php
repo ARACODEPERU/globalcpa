@@ -137,8 +137,8 @@
 
                                 @php
                     // Linea de datos del curso, en este orden: inicio, fecha fin, N° de
-                    // sesiones, duracion, modalidad e idioma. Lo que el curso no tiene (o
-                    // la landing, cuando se trata de las fechas) no se muestra.
+                    // sesiones, modalidad e idioma. Lo que el curso no tiene (o la
+                    // landing, cuando se trata de las fechas) no se muestra.
                     $heroMeta = [];
                     $isAsync = (bool) ($courseDates['asincrono'] ?? false);
 
@@ -162,9 +162,6 @@
                             $heroMeta[] = ['icon' => 'fa-video', 'text' => 'N° de sesiones: ' . $courseDates['sesiones']];
                         }
 
-                        if (filled($courseDates['duracion'] ?? null)) {
-                            $heroMeta[] = ['icon' => null, 'text' => 'Duración: ' . $courseDates['duracion']];
-                        }
                     }
 
                     $heroMeta[] = [

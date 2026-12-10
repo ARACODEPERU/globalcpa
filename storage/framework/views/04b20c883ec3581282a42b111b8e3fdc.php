@@ -8,7 +8,7 @@
     #merchandising .mer {
         position: fixed;
         transition: all .3s ease;
-        background-color: #e30613;
+        background-color: #c7121b;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -47,7 +47,7 @@
         display: block;
         width: 60px;
         height: 60px;
-        background-color: #e30613;
+        background-color: #c7121b;
         border-radius: 50%;
         -webkit-animation: pulse-border 1500ms ease-out infinite;
         animation: pulse-border 1500ms ease-out infinite;

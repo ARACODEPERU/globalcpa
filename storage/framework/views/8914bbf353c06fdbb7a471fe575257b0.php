@@ -70,7 +70,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background-color: #e30613;
+            background-color: #c7121b;
             color: #ffffff !important;
             padding: 9px 18px;
             border-radius: 50px;
@@ -90,7 +90,7 @@
             height: 16px;
             border-radius: 50%;
             background: #ffffff;
-            color: #e30613;
+            color: #c7121b;
             font-size: 9px;
         }
 
@@ -117,7 +117,7 @@
             height: 20px;
             flex: 0 0 20px;
             border-radius: 4px;
-            background: #e30613;
+            background: #c7121b;
             color: #ffffff;
             font-size: 10px;
         }

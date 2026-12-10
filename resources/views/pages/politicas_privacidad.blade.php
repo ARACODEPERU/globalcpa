@@ -20,19 +20,19 @@
 
     .bg-card-custom {
         background-color:#ffffff !important;
-        border:1px solid #eef2f7;
+        border:1px solid #e5e7eb;
     }
     :is(.dark, .dark-only) .bg-card-custom {
-        background-color:#1d273a !important;
-        border-color:#374558 !important;
+        background-color:#1f2937 !important;
+        border-color:#374151 !important;
     }
 
     .why-section { padding:10px 0px 70px 0; }
-    .why-section-alt { background-color:#f8f9fa; }
+    .why-section-alt { background-color:#f7f8f9; }
     :is(.dark, .dark-only) .why-section-alt { background-color:#111827; }
 
     .why-hero {
-        background:#1d1d1b;
+        background:linear-gradient(135deg, #c7121b 0%, #a30f16 100%);
         border-radius:20px;
         border:0;
         overflow:hidden;
@@ -45,7 +45,7 @@
         right:-80px;
         width:300px;
         height:300px;
-        background:radial-gradient(circle, rgba(227,6,19,0.25) 0%, rgba(0,32,96,0) 70%);
+        background:radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 70%);
         pointer-events:none;
     }
     .why-hero-tag {
@@ -113,14 +113,14 @@
     }
 
     .why-count-box {
-        background:rgba(0,32,96,0.08);
+        background:rgba(199,18,27,0.08);
         border-radius:18px;
         padding:18px 22px;
         text-align:center;
-        border:1px solid rgba(0,32,96,0.15);
+        border:1px solid rgba(199,18,27,0.20);
     }
     .why-count-box h3 {
-        color:#1d1d1b;
+        color:#c7121b;
         font-size:3rem;
         font-weight:800;
         margin:0 0 4px;
@@ -134,7 +134,7 @@
     }
 
     .why-list-title {
-        background:#1d1d1b;
+        background:#c7121b;
         color:#ffffff;
         padding:10px 18px;
         border-radius:12px;
@@ -145,19 +145,19 @@
 
     .why-list-item {
         background:#ffffff;
-        border:1px solid #eef2f7;
+        border:1px solid #e5e7eb;
         border-radius:16px;
         padding:20px 22px;
         margin-bottom:16px;
         transition:background .2s ease, border-color .2s ease;
     }
     .why-list-item:hover {
-        background:#f6f8fc;
-        border-color:#d8e0ef;
+        background:#f7f8f9;
+        border-color:#f2c9cc;
     }
     :is(.dark, .dark-only) .why-list-item {
-        background:#1d273a;
-        border-color:#374558;
+        background:#1f2937;
+        border-color:#374151;
     }
     :is(.dark, .dark-only) .why-list-item:hover {
         background:#22304c;
@@ -170,7 +170,7 @@
         width:34px;
         height:34px;
         border-radius:50%;
-        background:#1d1d1b;
+        background:#c7121b;
         color:#ffffff;
         font-weight:700;
         font-size:1rem;
@@ -201,11 +201,11 @@
         color:#1d1d1b;
     }
     .why-list-body a {
-        color:#1d1d1b;
+        color:#c7121b;
         text-decoration:underline;
     }
     .why-list-body a:hover {
-        color:#c7121b;
+        color:#a30f16;
     }
     :is(.dark, .dark-only) .why-list-body {
         color:#cbd2e1;
@@ -512,7 +512,7 @@
                             CONTACTO
                         </div>
                         <div class="why-list-body">
-                            <div class="why-highlight-box" style="background:none; border:1px solid #1d1d1b; color:#1d1d1b; padding:18px 20px;">
+                            <div class="why-highlight-box" style="background:#fdf1f2; border:1px solid #f7d0d2; color:#1d1d1b; padding:18px 20px;">
                                 <p style="margin:0 0 8px; font-size:0.9rem; font-weight:600; text-transform:uppercase; letter-spacing:0.6px;">Contacto</p>
                                 <p style="margin:0; font-size:1rem;">
                                     Correo: <strong>capacitacion@globalcpaperu.com</strong> |

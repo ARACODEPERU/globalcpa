@@ -104,13 +104,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap"
         rel="stylesheet" />
 
-    <!-- Themify icon-->
-    <link rel="stylesheet" type="text/css" href="<?php echo e(asset('themes/webpage/assets/css/vendors/themify.css')); ?>">
-    <!-- Flag icon-->
-    <link rel="stylesheet" type="text/css" href="<?php echo e(asset('themes/webpage/assets/css/vendors/flag-icon.css')); ?>">
+    
     <!-- Feather icon-->
     <link rel="stylesheet" type="text/css" href="<?php echo e(asset('themes/webpage/assets/css/vendors/feather-icon.css')); ?>">
 
@@ -130,6 +127,8 @@
     <!-- App css-->
     <link rel="stylesheet" type="text/css" href="<?php echo e(asset('themes/webpage/assets/css/style.css')); ?>">
     <link id="color" rel="stylesheet" href="<?php echo e(asset('themes/webpage/assets/css/color-1.css')); ?>" media="screen">
+    
+    <link rel="stylesheet" href="<?php echo e(asset('themes/webpage/css/cpa-tokens.css')); ?>">
     <!-- Responsive css-->
     <link rel="stylesheet" type="text/css" href="<?php echo e(asset('themes/webpage/assets/css/responsive.css')); ?>">
 
