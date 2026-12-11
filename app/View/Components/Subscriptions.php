@@ -14,6 +14,7 @@ class Subscriptions extends Component
     public function __construct()
     {
         $this->subscriptions = AcaSubscriptionType::where('status', true)
+            ->publiclyVisible()
             ->orderBy('order_number')
             ->get();
     }

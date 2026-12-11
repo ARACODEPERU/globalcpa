@@ -580,6 +580,7 @@ class WebPageController extends Controller
     public function subscriptions()
     {
         $subscriptions = AcaSubscriptionType::where('status', true)
+            ->publiclyVisible()
             ->orderBy('order_number')
             ->orderBy('id')
             ->get();

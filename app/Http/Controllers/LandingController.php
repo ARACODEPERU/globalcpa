@@ -110,7 +110,9 @@ class LandingController extends Controller
 
     public function academicPrices()
     {
-        $subscriptions  = AcaSubscriptionType::orderBy('order_number')->get();
+        $subscriptions  = AcaSubscriptionType::publiclyVisible()
+            ->orderBy('order_number')
+            ->get();
         //dd($subscriptions);
         return Inertia::render('Landing/Academic/CoursesSubscriptions', [
             'subscriptions' => $subscriptions
@@ -119,6 +121,15 @@ class LandingController extends Controller
 
     public function academiCreatePayment($id)
     {
+        $subscription = AcaSubscriptionType::findOrFail($id);
+
+        // Un plan oculto no se compra desde el sitio público. El personal de
+        // ventas sí puede abrirlo para ofrecerlo o matricular al alumno.
+        if (! $subscription->isPubliclyVisible()
+            && ! AcaSubscriptionType::viewerCanSeeHidden(Auth::user())) {
+            abort(404);
+        }
+
         if (Auth::check()) {
             // Si el usuario está autenticado, lo redirige a la ruta `academic_step_verification`
             return redirect()->route('academic_step_verification', $id);
@@ -126,7 +137,7 @@ class LandingController extends Controller
 
         // Si no está autenticado, muestra la vista actual con la suscripción
         return Inertia::render('Landing/Academic/StepsPayLogin', [
-            'subscription' => AcaSubscriptionType::find($id)
+            'subscription' => $subscription
         ]);
     }
 }
