@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Support\MailSender;
+use Modules\Academic\Support\UsesEmailTemplate;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -16,6 +17,7 @@ use Modules\Commercial\Entities\CommercialNegotiation;
 class CommercialNegotiationConfirmedMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
+    use UsesEmailTemplate;
 
     public $negotiation;
     public $client;
@@ -51,12 +53,18 @@ class CommercialNegotiationConfirmedMail extends Mailable implements ShouldQueue
                 MailSender::address('contacto@globalcpa.com'),
                 MailSender::name()
             ),
-            subject: 'Negociacion confirmada por el cliente - ' . config('app.name'),
+            subject: $this->emailTemplateResult()['subject'] ?? ('Negociacion confirmada por el cliente - ' . config('app.name')),
         );
     }
 
     public function content(): Content
     {
+        $template = $this->emailTemplateResult();
+
+        if ($template) {
+            return new Content(htmlString: $template['html']);
+        }
+
         return new Content(
             view: 'emails.commercial_negotiation_confirmed',
             with: [
@@ -69,6 +77,56 @@ class CommercialNegotiationConfirmedMail extends Mailable implements ShouldQueue
     public function attachments(): array
     {
         return [];
+    }
+
+    protected function emailTemplateKey(): string
+    {
+        return 'negociacion_confirmada_interna';
+    }
+
+    /** @return array<string, mixed> */
+    protected function emailTemplateData(): array
+    {
+        $negotiation = $this->negotiation;
+        $client = $this->client;
+        $cursos = [];
+
+        foreach ($negotiation->items ?? [] as $item) {
+            $cursos[] = ['titulo' => (string) ($item->title ?? '')];
+        }
+
+        $clientName = $client?->full_name
+            ?: trim(($client?->father_lastname ?? '') . ' ' . ($client?->mother_lastname ?? '') . ' ' . ($client?->names ?? ''))
+            ?: 'Cliente sin nombre registrado';
+
+        return [
+            'empresa' => ['nombre' => (string) config('app.name')],
+            'cliente' => [
+                'nombre' => $clientName,
+                'documento' => (string) ($client?->number ?: 'No registrado'),
+                'correo' => (string) ($client?->email ?: 'No registrado'),
+                'telefono' => (string) ($client?->telephone ?: 'No registrado'),
+                'ubicacion' => (string) ($client?->ubigeo_description ?: ''),
+                'direccion' => (string) ($client?->address ?: ''),
+            ],
+            'acuerdo' => [
+                'titulo' => (string) ($negotiation->title ?? ''),
+                'cursos' => $cursos,
+                'cantidad' => (string) count($cursos),
+                'total' => trim((string) $negotiation->currency . ' ' . number_format((float) $negotiation->total_price, 2)),
+                'moneda' => (string) $negotiation->currency,
+                'fecha' => now()->format('d/m/Y H:i'),
+                'estado' => 'Confirmada por el cliente',
+            ],
+            'asesor' => [
+                'nombre' => (string) ($negotiation->creator?->name ?: ($negotiation->contact_detail ?: 'No registrado')),
+            ],
+            'pago' => [
+                'medio' => (string) (\Modules\Commercial\Entities\CommercialNegotiation::paymentMethodLabel($negotiation->payment_method) ?: 'Por definir'),
+                'plazo_dias' => (string) ($negotiation->single_payment_days ?? ''),
+            ],
+            'enlaces' => ['revision' => (string) $this->reviewUrl],
+        ];
     }
 
     /**
