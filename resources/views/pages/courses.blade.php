@@ -268,7 +268,7 @@
                                                                         'course_url_slug',
                                                                         $item->course->landing->url_slug,
                                                                     )
-                                                                    : route('web_course_description', $item->id);
+                                                                    : route('web_courses');
                                                         @endphp
                                                         <div class="col-xl-4 col-md-6 col-sm-12 box-col-4">
                                                             <div class="card weekend-card">
@@ -346,7 +346,7 @@
                                                                             'course_url_slug',
                                                                             $item->course->landing->url_slug,
                                                                         )
-                                                                        : route('web_course_description', $item->id);
+                                                                        : route('web_courses');
                                                             @endphp
                                                             <div class="col-xl-4 col-md-6 col-sm-12 box-col-4">
                                                                 <div class="card weekend-card">

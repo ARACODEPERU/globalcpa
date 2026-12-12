@@ -59,7 +59,7 @@
                                                                     alt="{{ $item->name }}">
                                                             </a>
                                                         @else
-                                                            <a href="{{ route('web_course_description', $item->id) }}">
+                                                            <a href="{{ route('web_courses') }}">
                                                                 <img loading="lazy" decoding="async" class="w-100 mb-3"
                                                                     src="{{ asset('storage/' . $item->course->image) }}"
                                                                     alt="{{ $item->name }}">
@@ -75,7 +75,7 @@
                                                             </h4>
                                                         </a>
                                                         @else
-                                                        <a href="{{ route('web_course_description', $item->id) }}"
+                                                        <a href="{{ route('web_courses') }}"
                                                             style="text-decoration: none;">
                                                             <h4 style=" height: 30px;">{{ $item->name }}
                                                             </h4>
@@ -97,7 +97,7 @@
                                                                         </a>
                                                                 @else
                                                                         <a
-                                                                            href="{{ route('web_course_description', $item->id) }}">
+                                                                            href="{{ route('web_courses') }}">
                                                                             <button
                                                                                 class="btn btn-pill btn-light btn-air-light btn-sm"
                                                                                 type="button"
@@ -153,7 +153,7 @@
                                                                 </a>
                                                                 @else
                                                                     <a
-                                                                        href="{{ route('web_course_description', $item->id) }}">
+                                                                        href="{{ route('web_courses') }}">
                                                                         @if($item->course?->image)
                                                                             <img loading="lazy" decoding="async" class="w-100 mb-3" src="{{ asset('storage/' . $item->course->image) }}" alt="{{ $item->name }}">
                                                                         @endif
@@ -164,7 +164,7 @@
                                                                 <span
                                                                     style="color: #6a4c93;">{{ $item->additional }}</span>
                                                                 <br>
-                                                                <a href="{{ route('web_course_description', $item->id) }}"
+                                                                <a href="{{ route('web_courses') }}"
                                                                     style="text-decoration: none;">
                                                                     <h4 style=" height: 30px; color: #000;">
                                                                         {{ $item->name }}</h4>
@@ -185,7 +185,7 @@
                                                                                 </a>
                                                                             @else
                                                                             <a
-                                                                                href="{{ route('web_course_description', $item->id) }}">
+                                                                                href="{{ route('web_courses') }}">
                                                                                 <button
                                                                                     class="btn btn-pill btn-light btn-air-light btn-sm"
                                                                                     type="button"

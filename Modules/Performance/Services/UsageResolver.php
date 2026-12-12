@@ -273,8 +273,6 @@ class UsageResolver
 
             if ($slug && Route::has('course_url_slug')) {
                 $url = $this->toRelative(route('course_url_slug', $slug));
-            } elseif (Route::has('web_course_description')) {
-                $url = $this->toRelative(route('web_course_description', $row->id));
             }
 
             $map[strtolower($basename)][] = [

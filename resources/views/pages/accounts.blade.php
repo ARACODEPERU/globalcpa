@@ -273,7 +273,7 @@
                 var price = respuesta.price;
                 var modalidad = respuesta.additional;
                 var tieneLanding = respuesta.url_slug && respuesta.landing_published == 1;
-                var url_descripcion_programa = tieneLanding ? "/curso/" + respuesta.url_slug : "/curso-descripcion/" + id;
+                var url_descripcion_programa = tieneLanding ? "/curso/" + respuesta.url_slug : "{{ route('web_courses') }}";
 
                 cart.innerHTML += `
                     <tr class="border-y border-transparent border-b-slate-200 dark:border-b-navy-500" id="${id}_pc">

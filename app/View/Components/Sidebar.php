@@ -41,7 +41,7 @@ class Sidebar extends Component
 
         //$this->courses = OnliItem::with('course')->orderBy('id','desc')->get();
         $this->courses = OnliItem::select('id', 'name', 'additional', 'item_id')
-        ->whereHas('course')
+        ->whereHas('course', fn ($query) => $query->where('status', true))
         ->with(['course', 'course.landing'])
         ->latest()
         ->get();

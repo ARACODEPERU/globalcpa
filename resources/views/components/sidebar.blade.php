@@ -1,6 +1,6 @@
 @php
     $isHome = request()->routeIs('index_main', 'index_main_home');
-    $isFormacion = request()->routeIs('web_courses', 'web_search_courses', 'web_course_description', 'course_url_slug')
+    $isFormacion = request()->routeIs('web_courses', 'web_search_courses', 'course_url_slug')
         || request()->is('cursos', 'cursos/*', 'curso/*', 'buscar-cursos');
     $isSuscripciones = request()->routeIs('web_subscriptions') || request()->is('planes-de-suscripcion');
     $isBlog = request()->routeIs('blog_principal', 'blog_article_by_url', 'blog_stories_article_by_url', 'blog_stories_policies')
@@ -76,7 +76,7 @@
                                                             $hasPublishedLanding = filled($landing?->url_slug) && ($landing?->is_published ?? false);
                                                         @endphp
                                                         <a class="truncated-link"
-                                                            href="{{ $hasPublishedLanding ? route('course_url_slug', $landing->url_slug) : route('web_course_description', $course->id) }}"
+                                                            href="{{ $hasPublishedLanding ? route('course_url_slug', $landing->url_slug) : route('web_courses') }}"
                                                             title="{{ $course->name }}">{{ $course->name }}</a>
                                                     </li>
                                                     @php

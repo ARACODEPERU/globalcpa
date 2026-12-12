@@ -108,14 +108,14 @@ class WebPageController extends Controller
      */
     private function freeCourseLandingData(?CmsLanding $landingPage, bool $previewMode = false): array
     {
-        $courses = OnliItem::whereHas('course')->with('course')->latest()->get();
+        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))->with('course')->latest()->get();
         //$courses = $courses->shuffle();
         $categories = AcaCategoryCourse::all();
         $types = getEnumValues('onli_items', 'additional', 0, 1);
 
         $ids = $landingPage ? ($landingPage->data_related['items'] ?? []) : [];
 
-        $coursesFree = AcaCourse::whereIn('id', $ids)->get();
+        $coursesFree = AcaCourse::whereIn('id', $ids)->where('status', true)->get();
 
         // Cuantos cursos gratis puede elegir el usuario en la landing (1 a 3).
         $freeCoursesCount = max(1, min(3, (int) ($landingPage->free_courses_count ?? 1) ?: 1));
@@ -679,7 +679,8 @@ class WebPageController extends Controller
 
     public function courses()
     {
-        $courses = OnliItem::whereHas('course') // Filtra para que solo traiga items con curso existente
+        // Solo cursos activos: los inactivos no se muestran en la web.
+        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))
                     ->with(['course', 'course.landing', 'course.category']) // Evita el problema de N+1
                     ->latest()
                     ->get();
@@ -726,7 +727,7 @@ class WebPageController extends Controller
                         'name' => $course?->description ?: $item->name,
                         'url' => $hasPublishedLanding
                             ? route('course_url_slug', $course->landing->url_slug)
-                            : route('web_course_description', $item->id),
+                            : route('web_courses'),
                         'provider' => [
                             '@type' => 'Organization',
                             'name' => 'CPA Academy',
@@ -765,7 +766,7 @@ class WebPageController extends Controller
     {
         $query = trim($request->input('q', ''));
 
-        $courses = OnliItem::whereHas('course')
+        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))
             ->whereHas('course.landing', function ($landingQ) {
                 $landingQ->where('is_published', true)->whereNotNull('url_slug');
             })
@@ -793,40 +794,6 @@ class WebPageController extends Controller
             'query'   => $query,
             'total'   => $total,
         ]);
-    }
-
-    public function coursedescription($id)
-    {
-        if(is_numeric($id) && $id >0){
-            $item = OnliItem::find($id);
-
-            $course = AcaCourse::with('category')
-                ->with('modality')
-                ->with('modules')
-                ->with('teachers.teacher.person.resumes')
-                ->with('brochure')
-                ->with('agreements')
-                ->where('id', $item->item_id)
-                ->first();
-
-            $latest_courses = OnliItem::with('course')
-                ->orderBy('id', 'desc')
-                ->where('id', '!=', $id)
-                ->take(10)
-                ->get()
-                ->shuffle()
-                ->take(3);
-
-
-            return view('pages.course-description', [
-                'course' => $course,
-                'item' => $item,
-                'latest_courses' => $latest_courses
-            ]);
-        }else{
-            return redirect()->route('course_url_slug', $id);
-        }
-
     }
 
     /**
@@ -902,6 +869,11 @@ class WebPageController extends Controller
             ->with('course.modality')
             ->with('course.brochure')
             ->where('url_slug', $id)->first();
+
+        // Un curso inactivo no tiene ficha publica.
+        if ($landing && $landing->course && ! $landing->course->status) {
+            abort(404);
+        }
 
         $teachersPremium = [];
 
@@ -1070,35 +1042,6 @@ class WebPageController extends Controller
             'duration_faq' => $this->courseLandingDurationFaq($courseDates),
         ]);
     }
-
-    public function cursodescripcion($id)
-    {
-        $item = OnliItem::find($id);
-
-        $course = AcaCourse::with('category')
-            ->with('modality')
-            ->with('modules')
-            ->with('teachers.teacher.person.resumes')
-            ->with('brochure')
-            ->with('agreements')
-            ->where('id', $item->item_id)
-            ->first();
-
-        $latest_courses = OnliItem::with('course')
-            ->orderBy('id', 'desc')
-            ->where('id', '!=', $id)
-            ->take(10)
-            ->get()
-            ->shuffle()
-            ->take(3);
-
-        return view('pages.course-description', [
-            'course' => $course,
-            'item' => $item,
-            'latest_courses' => $latest_courses
-        ]);
-    }
-
 
 
     public function index2()
@@ -2963,7 +2906,7 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->first();
 
-        $courses = OnliItem::whereHas('course')->with('course')->latest()->get();
+        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))->with('course')->latest()->get();
         $types = getEnumValues('onli_items', 'additional', 0, 1);
         $p = 12;
         $lines = 2;

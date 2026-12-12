@@ -78,7 +78,14 @@ class LandingController extends Controller
     public function computerStore()
     {
         $categories = OnliItem::select('category_description')->groupBy('category_description')->get();
-        $products = OnliItem::where('status', true)->inRandomOrder()->get();
+        // Los productos de cursos inactivos no se muestran en la tienda.
+        $products = OnliItem::where('status', true)
+            ->where(function ($query) {
+                $query->whereNotIn('entitie', [\Modules\Onlineshop\Entities\OnliItem::COURSE_ENTITIE, \Modules\Academic\Entities\AcaCourse::class])
+                    ->orWhereHas('course', fn ($course) => $course->where('status', true));
+            })
+            ->inRandomOrder()
+            ->get();
 
         $promotions = CmsSection::where('component_id', 'carrusel_productos_2')
             ->with('items.item.items')

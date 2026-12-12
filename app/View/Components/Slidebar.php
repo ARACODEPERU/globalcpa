@@ -38,7 +38,10 @@ class Slidebar extends Component
         //     ->orderBy('cms_section_items.position')
         //     ->get();
 
-        $this->courses = OnliItem::whereHas('course')->with('course')->orderBy('id','desc')->get();
+        $this->courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))
+            ->with('course')
+            ->orderBy('id','desc')
+            ->get();
 
     }
 

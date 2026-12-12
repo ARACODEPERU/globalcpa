@@ -110,7 +110,7 @@
                             @foreach ($courses as $item)
                                 @php
                                     $hasPublishedLanding = filled($item->course?->landing?->url_slug) && ($item->course?->landing?->is_published ?? false);
-                                    $courseUrl = $hasPublishedLanding ? route('course_url_slug', $item->course?->landing?->url_slug) : route('web_course_description', $item->id);
+                                    $courseUrl = $hasPublishedLanding ? route('course_url_slug', $item->course?->landing?->url_slug) : route('web_courses');
                                 @endphp
                                 <li>
                                     <a x-data="navLink" href="{{ $courseUrl }}"

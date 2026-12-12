@@ -60,7 +60,7 @@
             let price = respuesta.price;
             let modalidad = respuesta.additional;
             let tieneLanding = respuesta.url_slug && respuesta.landing_published == 1;
-            let url_descripcion_programa = tieneLanding ? "/curso/" + respuesta.url_slug : "{{ url('curso-descripcion') }}/" + id;
+            let url_descripcion_programa = tieneLanding ? "/curso/" + respuesta.url_slug : "{{ route('web_courses') }}";
 
             cart.innerHTML += `
                 <tr class="border-y border-transparent border-b-slate-200 dark:border-b-navy-500" id="${id}_pc">

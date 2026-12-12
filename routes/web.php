@@ -43,7 +43,8 @@ Route::get('/fag', [WebPageController::class, 'fag'])->name('web_fag');
 Route::get('/faq', [WebPageController::class, 'faq'])->name('web_faq');
 Route::get('/docentes', [WebPageController::class, 'teachers'])->name('web_teachers');
 Route::get('/landing/{slug}', [WebPageController::class, 'landing'])->name('web_landing');
-Route::get('/academy', [WebPageController::class, 'academy'])->name('web_academy');
+// Ruta desactivada: /academy ya no debe mostrarse.
+// Route::get('/academy', [WebPageController::class, 'academy'])->name('web_academy');
 
 // Registro de la vista del articulo. Va aparte del render para que el navegador
 // decida con localStorage si corresponde contarla (una vez por dia por articulo).
@@ -71,7 +72,7 @@ Route::get('/documentos-legales/{type}', [CmsLegalDocumentPublicController::clas
 
 Route::get('/cursos', [WebPageController::class, 'courses'])->name('web_courses');
 Route::get('/buscar-cursos', [WebPageController::class, 'searchCourses'])->name('web_search_courses');
-Route::get('/curso-descripcion/{id}', [WebPageController::class, 'coursedescription'])->name('web_course_description');
+// La ficha antigua /curso-descripcion se retiro: solo queda la landing /curso/{slug}.
 Route::get('/curso/{id}', [WebPageController::class, 'course_url_slug'])->name('course_url_slug'); // ruta de cursos landing
 
 // Landing publica de suscripciones: todo el contenido de la plantilla y solo
@@ -90,7 +91,6 @@ Route::get('/pagar', [WebPageController::class, 'pay'])->name('web_pay');
 Route::post('/safe_pay', [WebPageController::class, 'pagar'])->name('paying');
 Route::post('/user_safe_pay', [WebPageController::class, 'pagar_auth'])->name('paying_auth');
 Route::get('/gracias/{id}', [WebPageController::class, 'thanks'])->name('web_thanks');
-Route::get('/curso-descripcion-x/{id}', [WebPageController::class, 'cursodescripcion'])->name('web_curso_descripcion');
 Route::get('/prices/academic', [LandingController::class, 'academicPrices'])->name('academic_prices');
 
 

@@ -15,7 +15,7 @@ class ListCard extends Component
 
     public function __construct()
     {
-        $this->courses = OnliItem::whereHas('course')
+        $this->courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))
             ->with([
                 'course.teacher.person',
                 'course.landing'
