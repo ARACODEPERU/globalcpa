@@ -195,7 +195,9 @@
                         <div class="solution-icon-modern"><i class="fa fa-handshake" aria-hidden="true"></i></div>
                         <div class="solution-text-modern">
                             <h3>Ruta a la certificación ACCA</h3>
-                            <p>En NIIF y auditoría: preparación para los exámenes de ACCA con un Approved Learning Partner.</p>
+                            <p>
+                                En NIIF y auditoría: preparación para los exámenes de ACCA con un con un ACCA Silver Learning Partner.
+                            </p>
                         </div>
                     </div>
                     <!-- Item 4 -->

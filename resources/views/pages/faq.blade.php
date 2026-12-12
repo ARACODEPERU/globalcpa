@@ -763,7 +763,10 @@
                                                 </svg>
                                             </button>
                                             <div class="faq-accordion-body collapse" id="faq-certificados-0">
-                                                <p>Porque somos la única escuela en Perú reconocida como Approved Learning Partner por la ACCA. Es un estándar global exigido por las mejores corporaciones.</p>
+                                                <p>
+                                                    Porque CPA Academy es ACCA Silver Learning Partner: ACCA reconoce la calidad de nuestra preparación para sus exámenes. 
+                                                    Es un estándar global valorado por las principales corporaciones.
+                                                </p>
                                             </div>
                                         </div>
                                         <div class="faq-accordion-item" data-aos="fade-up" data-aos-delay="150">
