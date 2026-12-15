@@ -43,8 +43,14 @@ class AiConfiguracionController extends Controller
                 ['value' => '1', 'label' => 'OpenAI'],
                 ['value' => '2', 'label' => 'Gemini AI'],
             ],
+            'analysisProviderOptions' => [
+                ['value' => '1', 'label' => 'OpenAI'],
+                ['value' => '2', 'label' => 'Gemini AI'],
+                ['value' => '3', 'label' => 'DeepSeek'],
+            ],
             'effective' => [
                 'provider' => IaSettings::provider(),
+                'analysis_provider' => IaSettings::analysisProvider(),
                 'openai_model' => IaSettings::openAiModel(),
                 'gemini_model' => IaSettings::geminiModel(),
                 'max_output_tokens' => IaSettings::maxOutputTokens(),
@@ -82,6 +88,11 @@ class AiConfiguracionController extends Controller
             'values.IA-00018' => 'nullable|string|max:500',
             'values.IA-00019' => 'nullable|string|max:500',
             'values.IA-00020' => 'nullable|string|max:500',
+            'values.IA-00021' => 'nullable|string|max:500',
+            'values.IA-00022' => 'nullable|string|max:100',
+            'values.IA-00023' => 'nullable|string|max:255',
+            'values.IA-00024' => 'nullable|in:1,2,3',
+            'values.IA-00025' => 'nullable|in:1,2,3',
         ]);
 
         foreach ($data['values'] as $code => $value) {
@@ -99,7 +110,7 @@ class AiConfiguracionController extends Controller
 
             if (! $parameter->exists) {
                 $parameter->description = $this->descripcionPorDefecto($code);
-                $parameter->control_type = in_array($code, ['IA-00001', 'IA-00012', 'IA-00018', 'IA-00019', 'IA-00020'], true) ? 'pwd' : 'tx';
+                $parameter->control_type = in_array($code, ['IA-00001', 'IA-00012', 'IA-00018', 'IA-00019', 'IA-00020', 'IA-00021'], true) ? 'pwd' : 'tx';
             }
 
             $parameter->value_default = $value;
@@ -286,6 +297,11 @@ class AiConfiguracionController extends Controller
             'IA-00018' => 'API Key de OpenAI del Agente contable',
             'IA-00019' => 'API Key de OpenAI del Agente tributario',
             'IA-00020' => 'API Key de OpenAI del Agente laboral',
+            'IA-00021' => 'API Key de DeepSeek para el dictado por voz',
+            'IA-00022' => 'Modelo de texto de DeepSeek que ordena el dictado',
+            'IA-00023' => 'URL base de la API de DeepSeek',
+            'IA-00024' => 'Proveedor del dictado por voz (1 OpenAI, 2 DeepSeek, 3 Gemini)',
+            'IA-00025' => 'Proveedor para el análisis de imágenes y documentos (1 OpenAI, 2 Gemini, 3 DeepSeek)',
             default => 'Parámetro de inteligencia artificial',
         };
     }

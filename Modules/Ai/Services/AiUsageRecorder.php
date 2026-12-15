@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Ai\Entities\AiUsage;
+use Modules\Ai\Support\AiModules;
 use Modules\Ai\Support\AiPricing;
 use Modules\Ai\Support\AiResult;
 use Modules\Ai\Support\IaSettings;
@@ -23,7 +24,9 @@ class AiUsageRecorder
         int|string|null $userId,
         AiResult $result,
         ?string $screen = null,
-        ?string $prompt = null
+        ?string $prompt = null,
+        ?string $module = null,
+        ?string $agent = null
     ): ?AiUsage {
         return $this->recordTokens(
             $userId,
@@ -36,7 +39,10 @@ class AiUsageRecorder
             null,
             $prompt,
             $result->totalTokens,
-            $result->costUsd
+            $result->costUsd,
+            $module,
+            $agent,
+            AiPricing::saleCost($result->provider, $result->model, $result->promptTokens, $result->completionTokens)
         );
     }
 
@@ -54,7 +60,10 @@ class AiUsageRecorder
         ?string $error = null,
         ?string $prompt = null,
         ?int $totalTokens = null,
-        ?float $costUsd = null
+        ?float $costUsd = null,
+        ?string $module = null,
+        ?string $agent = null,
+        ?float $saleCostUsd = null
     ): ?AiUsage {
         if (! Schema::hasTable('ai_usages')) {
             return null;
@@ -67,6 +76,13 @@ class AiUsageRecorder
             : $promptTokens + $completionTokens;
 
         $costUsd ??= AiPricing::cost($provider, $model, $promptTokens, $completionTokens);
+        // Precio que se cobra al usuario final, con las tarifas de venta. Si
+        // el llamador ya lo calculó (voz, que se cobra por minuto), se respeta.
+        $saleCostUsd ??= AiPricing::saleCost($provider, $model, $promptTokens, $completionTokens);
+
+        // El módulo se guarda explícito; si el llamador no lo indica se
+        // deduce del prefijo de la pantalla para no dejar el dato vacío.
+        $module = AiModules::deRegistro($module, $screen);
 
         try {
             return AiUsage::create([
@@ -74,11 +90,14 @@ class AiUsageRecorder
                 'provider' => $provider,
                 'model' => $model,
                 'screen' => $screen,
+                'module' => $module,
+                'agent' => $agent !== null && trim($agent) !== '' ? Str::limit(trim($agent), 120, '') : null,
                 'status' => $status,
                 'prompt_tokens' => $promptTokens,
                 'completion_tokens' => $completionTokens,
                 'total_tokens' => $totalTokens,
                 'cost_usd' => $costUsd,
+                'sale_cost_usd' => $saleCostUsd,
                 'prompt_excerpt' => $this->excerpt($prompt),
                 'error' => $error !== null ? Str::limit($error, 490) : null,
             ]);

@@ -19,10 +19,13 @@ use Modules\Health\Http\Controllers\HealActivityController;
 use Modules\Health\Http\Controllers\HealSettingController;
 use Modules\Health\Http\Controllers\HealTestDataController;
 use Modules\Health\Http\Controllers\HealAttentionPdfController;
+use Modules\Health\Http\Controllers\HealAttentionVoiceController;
+use Modules\Health\Http\Controllers\HealAttentionExamAiController;
 use Modules\Health\Http\Controllers\HealAppointmentNoticeController;
 use Modules\Health\Http\Controllers\HealGoogleCalendarController;
 use Modules\Health\Http\Controllers\HealDoctorGoogleCalendarController;
 use Modules\Health\Http\Controllers\HealParametersController;
+use Modules\Health\Http\Controllers\HealAiSettingsController;
 use Modules\Health\Http\Controllers\Odontology\HealOdoAppointmentController;
 
 Route::middleware(['auth', 'verified'])->prefix('health')->group(function () {
@@ -103,6 +106,13 @@ Route::middleware(['auth', 'verified'])->prefix('health')->group(function () {
         Route::post('avisos/deliveries/{delivery}/retry', [HealAppointmentNoticeController::class, 'retry'])->name('heal_appointment_notices_retry');
     });
 
+    // Configuración IA de Salud: API Keys y proveedor del dictado por voz.
+    // Son los mismos parámetros IA-... del sistema.
+    Route::middleware(['permission:heal_configuracion'])->prefix('configuracion-ia')->group(function () {
+        Route::get('/', [HealAiSettingsController::class, 'index'])->name('heal_ai_configuration');
+        Route::post('update', [HealAiSettingsController::class, 'update'])->name('heal_ai_configuration_update');
+    });
+
     // Google Calendar (sincronizacion bidireccional de la Agenda).
     Route::middleware(['permission:heal_google_calendar'])->prefix('google-calendar')->group(function () {
         Route::get('/', [HealGoogleCalendarController::class, 'index'])->name('heal_google_calendar');
@@ -141,6 +151,19 @@ Route::middleware(['auth', 'verified'])->prefix('health')->group(function () {
     Route::middleware(['permission:heal_atenciones_nuevo'])->group(function () {
         Route::get('attentions/create', [HealAttentionController::class, 'create'])->name('heal_attentions_create');
         Route::post('attentions/store', [HealAttentionController::class, 'store'])->name('heal_attentions_store');
+    });
+
+    // Dictado por voz: solo quien puede crear o editar una atención.
+    Route::post('attentions/voice/fill', [HealAttentionVoiceController::class, 'fill'])
+        ->middleware('permission:heal_atenciones_nuevo|heal_atenciones_editar')
+        ->name('heal_attentions_voice_fill');
+
+    // Exámenes complementarios: archivo del estudio y lectura con IA.
+    Route::middleware('permission:heal_atenciones_nuevo|heal_atenciones_editar')->group(function () {
+        Route::post('attentions/exams/upload', [HealAttentionExamAiController::class, 'upload'])
+            ->name('heal_attentions_exams_upload');
+        Route::post('attentions/exams/analyze', [HealAttentionExamAiController::class, 'analyze'])
+            ->name('heal_attentions_exams_analyze');
     });
 
     Route::middleware(['permission:heal_atenciones_editar'])->group(function () {

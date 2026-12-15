@@ -19,11 +19,14 @@ class AiUsage extends Model
         'provider',
         'model',
         'screen',
+        'module',
+        'agent',
         'status',
         'prompt_tokens',
         'completion_tokens',
         'total_tokens',
         'cost_usd',
+        'sale_cost_usd',
         'prompt_excerpt',
         'error',
     ];
@@ -33,6 +36,7 @@ class AiUsage extends Model
         'completion_tokens' => 'integer',
         'total_tokens' => 'integer',
         'cost_usd' => 'float',
+        'sale_cost_usd' => 'float',
     ];
 
     public function user(): BelongsTo

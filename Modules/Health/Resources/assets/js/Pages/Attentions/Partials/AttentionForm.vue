@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import Multiselect from '@suadelabs/vue3-multiselect';
 
@@ -59,6 +59,19 @@ const props = defineProps({
         type: [Array, Object],
         default: () => [],
     },
+    // Proveedor del dictado (IA-00024) y topes de grabación de cada uno.
+    voiceProvider: {
+        type: String,
+        default: 'openai',
+    },
+    voiceMaxSeconds: {
+        type: Number,
+        default: 180,
+    },
+    voiceWarningSeconds: {
+        type: Number,
+        default: 10,
+    },
 });
 
 const isEdit = computed(() => Boolean(props.attention?.id));
@@ -99,15 +112,42 @@ const cie10Option = (item) => {
         return null;
     }
 
+    // En los resultados se muestran el código y la descripción juntos, para
+    // que se elija el diagnóstico correcto.
+    const descripcion = item.description || item.cie10;
+
     return {
         id: item.id,
         cie10x: item.cie10x,
         cie10: item.cie10,
         description: item.description,
         code_label: item.cie10x,
-        description_label: item.description || item.cie10,
+        description_label: descripcion,
+        full_label: [item.cie10x, descripcion].filter(Boolean).join(' - '),
+        key: item.id,
     };
 };
+
+// Diagnósticos CIE10 ya guardados: una atención puede tener varios.
+const initialCie10Diagnoses = (() => {
+    const guardados = Array.isArray(props.attention?.diagnoses) ? props.attention.diagnoses : [];
+
+    if (guardados.length) {
+        return guardados.map((item, index) => ({
+            id: item.cie10_id || null,
+            cie10x: item.code || '',
+            description: item.description || '',
+            code_label: item.code || '',
+            description_label: item.description || '',
+            full_label: [item.code, item.description].filter(Boolean).join(' - '),
+            // Observación: pieza dental, lugar u otra nota del diagnóstico.
+            comment: item.comment || '',
+            key: item.cie10_id || `guardado-${index}`,
+        }));
+    }
+
+    return props.attention?.cie10 ? [cie10Option(props.attention.cie10)] : [];
+})();
 
 const formatDateTime = (value = null) => {
     const date = value ? new Date(value) : new Date();
@@ -285,6 +325,24 @@ const normalizeProcedureCharge = (charge = {}) => ({
     suggested: false,
 });
 
+/**
+ * Fila vacía de un examen complementario, con el archivo y la lectura de IA.
+ */
+const defaultExam = () => ({
+    exam_type: 'radiografia',
+    name: null,
+    description: null,
+    result: null,
+    file_path: null,
+    file_name: null,
+    file_url: null,
+    ai_instructions: null,
+    ai_result: null,
+    ai_provider: null,
+    ai_model: null,
+    ai_analyzed_at: null,
+});
+
 const initialAttentionMoment = splitDateTime(props.attention?.attention_at);
 const defaultDoctorOption = computed(() => {
     if (props.attentionDefaults?.doctor_id) {
@@ -309,6 +367,12 @@ const form = useForm({
     doctor_observation: props.attention?.doctor_observation || props.attentionDefaults?.doctor_observation || null,
     clinical_findings: props.attention?.clinical_findings || null,
     cie10_id: props.attention?.cie10_id || null,
+    diagnoses: initialCie10Diagnoses.map((item) => ({
+        cie10_id: item.id || null,
+        code: item.cie10x || null,
+        description: item.description_label || item.description || null,
+        comment: item.comment || null,
+    })),
     diagnosis: props.attention?.diagnosis || null,
     treatment_plan: props.attention?.treatment_plan || null,
     observations: props.attention?.observations || null,
@@ -321,13 +385,20 @@ const form = useForm({
     weight: props.attention?.weight || null,
     body_mass_index: props.attention?.body_mass_index || null,
     exams: props.attention?.exams?.length ? props.attention.exams.map((exam) => ({
+        ...defaultExam(),
         exam_type: exam.exam_type,
         name: exam.name,
         description: exam.description,
         result: exam.result,
-    })) : [
-        { exam_type: 'radiografia', name: null, description: null, result: null },
-    ],
+        file_path: exam.file_path || null,
+        file_name: exam.file_name || null,
+        file_url: exam.file_url || null,
+        ai_instructions: exam.ai_instructions || null,
+        ai_result: exam.ai_result || null,
+        ai_provider: exam.ai_provider || null,
+        ai_model: exam.ai_model || null,
+        ai_analyzed_at: exam.ai_analyzed_at || null,
+    })) : [defaultExam()],
     treatments: props.attention?.treatments?.length ? props.attention.treatments.map(normalizeTreatment) : [
         normalizeTreatment(),
     ],
@@ -336,13 +407,27 @@ const form = useForm({
     odontogram: props.attention?.odontogram || { teeth: {}, notes: null, condition: 'caries' },
 });
 
-const selectedCie10 = ref(cie10Option(props.attention?.cie10));
-const cie10CodeOptions = ref(selectedCie10.value ? [selectedCie10.value] : []);
-const cie10DescriptionOptions = ref(selectedCie10.value ? [selectedCie10.value] : []);
+// Diagnósticos CIE10 elegidos. Se pueden agregar varios y se muestran en la
+// lista, en el campo de código y en el diagnóstico clínico.
+const cie10Diagnoses = ref(initialCie10Diagnoses);
+const cie10CodePicker = ref(null);
+const cie10DescriptionPicker = ref(null);
+const cie10CodeOptions = ref([...initialCie10Diagnoses]);
+const cie10DescriptionOptions = ref([...initialCie10Diagnoses]);
 const cie10SearchTerms = reactive({
     code: '',
     description: '',
 });
+// Código, descripción y, si se escribió, la observación entre paréntesis.
+const cie10BlockLine = (item) => {
+    const linea = [item.cie10x, item.description_label || item.description].filter(Boolean).join(' - ');
+    const observacion = String(item.comment || '').trim();
+
+    return observacion ? `${linea} (${observacion})` : linea;
+};
+// Bloque de códigos que se agrega al diagnóstico clínico: evita duplicarlo
+// cuando se edita la atención varias veces.
+const cie10TextBlock = ref(cie10Diagnoses.value.map(cie10BlockLine).join('\n'));
 const signing = ref(false);
 const showVitalSigns = ref(Boolean(
     props.attention?.blood_pressure_systolic
@@ -353,6 +438,492 @@ const showVitalSigns = ref(Boolean(
     || props.attention?.weight
     || props.attention?.body_mass_index
 ));
+
+// Modo táctil: agranda campos y botones para usar la atención en celulares y tablets.
+const TOUCH_MODE_STORAGE_KEY = 'health.attention.touch-mode';
+const touchMode = ref(false);
+
+const setTouchMode = (enabled) => {
+    touchMode.value = enabled;
+
+    try {
+        window.localStorage.setItem(TOUCH_MODE_STORAGE_KEY, enabled ? '1' : '0');
+    } catch (error) {
+        // Si el navegador bloquea el almacenamiento, el modo sigue activo en esta sesión.
+    }
+};
+
+const toggleTouchMode = () => {
+    setTouchMode(!touchMode.value);
+};
+
+const restoreTouchMode = () => {
+    try {
+        touchMode.value = window.localStorage.getItem(TOUCH_MODE_STORAGE_KEY) === '1';
+    } catch (error) {
+        touchMode.value = false;
+    }
+};
+
+// Dictado por voz: graba el audio y lo envía al proveedor configurado para llenar los campos.
+const voice = reactive({
+    recording: false,
+    processing: false,
+    seconds: 0,
+    transcript: '',
+    filled: [],
+    showTranscript: false,
+    warning: false,
+    warningSpoken: false,
+});
+
+// DeepSeek exige un audio corto: el tope lo manda el backend por proveedor.
+const voiceProvider = computed(() => (
+    ['deepseek', 'gemini'].includes(props.voiceProvider) ? props.voiceProvider : 'openai'
+));
+const voiceMaxSeconds = computed(() => {
+    const fallback = voiceProvider.value === 'deepseek' ? 115 : 180;
+    const configured = Number(props.voiceMaxSeconds) || fallback;
+
+    return Math.max(30, Math.min(180, configured));
+});
+const voiceWarningSeconds = computed(() => Math.max(5, Math.min(30, Number(props.voiceWarningSeconds) || 10)));
+
+let voiceRecorder = null;
+let voiceStream = null;
+let voiceChunks = [];
+let voiceTimer = null;
+// Grabador Ogg Opus (opus-recorder) que usa DeepSeek, y su carga diferida.
+let voiceOpusRecorder = null;
+let opusRecorderCache = null;
+
+const formatVoiceTime = (total = 0) => (
+    `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+);
+
+const stopVoiceTracks = () => {
+    voiceStream?.getTracks?.().forEach((track) => track.stop());
+    voiceStream = null;
+};
+
+const bestVoiceMimeType = () => {
+    if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return '';
+    }
+
+    return ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+        .find((type) => MediaRecorder.isTypeSupported(type)) || '';
+};
+
+// La grabación del micrófono exige HTTPS o localhost. En una URL http normal
+// el navegador oculta navigator.mediaDevices y no hay forma de pedir el audio.
+const voiceRequiresSecureContext = computed(() => (
+    typeof window !== 'undefined' && !window.isSecureContext
+));
+
+const voiceUnavailableReason = () => {
+    if (voiceRequiresSecureContext.value) {
+        return 'El dictado necesita una conexión segura. Entra al sistema con https:// o con http://localhost; en http:// Chrome y Firefox bloquean el micrófono.';
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+        return 'Este navegador no permite usar el micrófono. Usa Chrome, Edge o Firefox actualizados.';
+    }
+
+    return '';
+};
+
+// Carga opus-recorder solo cuando se usa DeepSeek: evita pesos y errores
+// en navegadores donde nunca se graba en Ogg Opus.
+const loadOpusRecorder = async () => {
+    if (!opusRecorderCache) {
+        const [recorderModule, encoder] = await Promise.all([
+            import('opus-recorder'),
+            import('opus-recorder/dist/encoderWorker.min.js?url'),
+        ]);
+
+        opusRecorderCache = {
+            Recorder: recorderModule.default || recorderModule,
+            encoderPath: encoder.default || encoder,
+        };
+    }
+
+    return opusRecorderCache;
+};
+
+// Aviso de voz con la voz del sistema, segundos antes del tope.
+const speakVoiceWarning = (remaining) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+        return;
+    }
+
+    try {
+        window.speechSynthesis.cancel();
+        const message = new SpeechSynthesisUtterance(
+            `Faltan ${remaining} segundos para el límite. Termina tu dictado.`
+        );
+        message.lang = 'es-ES';
+        message.rate = 1;
+        message.volume = 0.7;
+        window.speechSynthesis.speak(message);
+    } catch (error) {
+        // Sin voz del sistema queda el aviso en pantalla.
+    }
+};
+
+const cancelVoiceWarning = () => {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+    }
+};
+
+// Arranca el contador: avisa antes del tope y al llegar corta y envía solo.
+const beginVoiceTimer = () => {
+    voice.recording = true;
+    voice.seconds = 0;
+    voice.filled = [];
+    voice.warning = false;
+    voice.warningSpoken = false;
+    clearInterval(voiceTimer);
+
+    voiceTimer = setInterval(() => {
+        voice.seconds += 1;
+        const remaining = voiceMaxSeconds.value - voice.seconds;
+
+        if (!voice.warningSpoken && remaining <= voiceWarningSeconds.value) {
+            voice.warningSpoken = true;
+            voice.warning = true;
+            speakVoiceWarning(remaining);
+        }
+
+        if (remaining <= 0) {
+            stopVoiceRecording();
+        }
+    }, 1000);
+};
+
+// Mensajes por nombre de error que devuelve getUserMedia.
+const voiceMicrophoneErrors = {
+    NotAllowedError: 'El navegador bloqueó el micrófono. Pulsa el candado de la barra de direcciones y permite el micrófono para este sitio.',
+    SecurityError: 'El navegador bloqueó el micrófono por la conexión. Entra con https:// o con http://localhost.',
+    NotFoundError: 'No se encontró ningún micrófono conectado a este equipo.',
+    NotReadableError: 'El micrófono está siendo usado por otro programa. Ciérralo y vuelve a intentar.',
+    OverconstrainedError: 'El micrófono no admite la configuración pedida. Prueba con otro micrófono.',
+};
+
+// Pasa la página actual a https; el navegador solo habilita el micrófono ahí.
+const switchVoiceToHttps = () => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    window.location.href = window.location.href.replace(/^http:/, 'https:');
+};
+
+const voiceFieldLabels = {
+    patient_story: 'Relato del paciente',
+    doctor_observation: 'Hallazgos por observación',
+    clinical_findings: 'Hallazgos clínicos',
+    diagnosis: 'Diagnóstico',
+    treatment_plan: 'Plan de tratamiento',
+    observations: 'Observaciones',
+    non_pharmacological_indications: 'Indicaciones no farmacológicas',
+};
+
+/**
+ * Una fila de tratamiento está vacía si no tiene ningún dato clínico.
+ */
+const isEmptyTreatment = (treatment) => {
+    if (!treatment) {
+        return true;
+    }
+
+    if (treatment.treatment_type === 'farmacologica') {
+        const data = treatment.pharmacological_data || {};
+
+        return !data.active_ingredient && !data.dosage && !data.frequency
+            && !data.brand && !data.administration_indications;
+    }
+
+    return !treatment.name && !treatment.description && !treatment.indications;
+};
+
+/**
+ * Aplica a la atención los campos que devolvió la IA.
+ * Solo reemplaza lo que la IA entendió; el doctor revisa antes de guardar.
+ */
+const applyVoiceFields = (fields = {}) => {
+    const filled = [];
+
+    Object.entries(voiceFieldLabels).forEach(([key, label]) => {
+        const value = fields[key];
+
+        if (value === null || value === undefined || value === '') {
+            return;
+        }
+
+        form[key] = value;
+        filled.push(label);
+    });
+
+    const vitalKeys = ['blood_pressure_systolic', 'blood_pressure_diastolic', 'heart_rate', 'respiratory_rate', 'height', 'weight'];
+    const vitalFilled = vitalKeys.some((key) => fields[key] !== null && fields[key] !== undefined);
+
+    if (vitalFilled) {
+        vitalKeys.forEach((key) => {
+            if (fields[key] !== null && fields[key] !== undefined) {
+                form[key] = fields[key];
+            }
+        });
+        showVitalSigns.value = true;
+        filled.push('Signos vitales');
+        updateBodyMassIndex();
+    }
+
+    // Tratamientos farmacológicos: reemplazan la fila vacía del formulario.
+    const treatments = fields.treatments || [];
+
+    if (treatments.length) {
+        const incoming = treatments.map((treatment) => normalizeTreatment(treatment));
+
+        form.treatments = [
+            ...(form.treatments || []).filter((treatment) => !isEmptyTreatment(treatment)),
+            ...incoming,
+        ];
+        filled.push(`Tratamientos (${incoming.length})`);
+    }
+
+    const teeth = fields.odontogram?.teeth || {};
+    const bridges = fields.odontogram?.bridges || [];
+
+    if (Object.keys(teeth).length || bridges.length) {
+        form.odontogram = {
+            ...(form.odontogram || {}),
+            teeth: {
+                ...(form.odontogram?.teeth || {}),
+                ...teeth,
+            },
+            bridges: [
+                ...(form.odontogram?.bridges || []),
+                ...bridges,
+            ],
+            condition: form.odontogram?.condition || 'caries',
+        };
+        filled.push(bridges.length
+            ? `Odontograma (${Object.keys(teeth).length} piezas, ${bridges.length} puente${bridges.length === 1 ? '' : 's'})`
+            : `Odontograma (${Object.keys(teeth).length} piezas)`);
+    }
+
+    if (fields.odontogram?.notes) {
+        form.odontogram = {
+            ...(form.odontogram || {}),
+            notes: fields.odontogram.notes,
+        };
+        filled.push('Notas del odontograma');
+    }
+
+    voice.filled = filled;
+
+    // Diagnósticos CIE10 que encontró el servidor para el dictado.
+    if (Array.isArray(fields.diagnoses) && fields.diagnoses.length) {
+        const entrantes = fields.diagnoses.map((item, index) => ({
+            id: item.cie10_id || null,
+            cie10x: item.code || '',
+            description: item.description || '',
+            code_label: item.code || '',
+            description_label: item.description || '',
+            full_label: [item.code, item.description].filter(Boolean).join(' - '),
+            comment: '',
+            key: item.cie10_id || `dictado-${index}`,
+        }));
+
+        cie10Diagnoses.value = entrantes;
+        filled.push(`CIE10 (${entrantes.length})`);
+    }
+};
+
+const uploadVoiceRecording = (blob) => {
+    if (!blob || !blob.size) {
+        window.alertaSistema('Audio vacío', 'No se grabó sonido. Revisa el micrófono e intenta de nuevo.', 'error');
+        return;
+    }
+
+    const extension = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+    const payload = new FormData();
+    payload.append('audio', blob, `dictado.${extension}`);
+    payload.append('service_type', form.service_type || 'general');
+    // Segundos grabados: el consumo de IA calcula el costo del audio con ellos.
+    payload.append('seconds', String(voice.seconds || 0));
+
+    if (seeker.patient?.person?.full_name) {
+        payload.append('patient_name', seeker.patient.person.full_name);
+    }
+
+    voice.processing = true;
+
+    axios.post(route('heal_attentions_voice_fill'), payload, {
+        headers: { Accept: 'application/json' },
+    })
+        .then((response) => {
+            if (!response.data?.success) {
+                throw new Error(response.data?.message || 'No se pudo procesar el dictado.');
+            }
+
+            voice.transcript = response.data.transcript || '';
+            applyVoiceFields(response.data.fields || {});
+
+            if (voice.filled.length) {
+                window.alertaSistema(
+                    'Atención llenada por voz',
+                    `Se llenaron: ${voice.filled.join(', ')}. Revisa y corrige antes de guardar.`,
+                    'success'
+                );
+            } else {
+                window.alertaSistema(
+                    'No se detectaron campos',
+                    'La IA entendió el audio, pero no encontró datos clínicos para llenar. Dicta de nuevo con más detalle.',
+                    'warning'
+                );
+            }
+        })
+        .catch((error) => {
+            window.alertaSistema(
+                'No se pudo usar el dictado',
+                error.response?.data?.message || error.message || 'Revisa la conexión y la API Key en Salud → Configuración IA.',
+                'error'
+            );
+        })
+        .finally(() => {
+            voice.processing = false;
+        });
+};
+
+/**
+ * DeepSeek necesita Ogg Opus: se graba con opus-recorder en el navegador y
+ * se envía tal cual, sin convertir nada en el servidor.
+ */
+const startOpusRecording = async () => {
+    try {
+        const { Recorder, encoderPath } = await loadOpusRecorder();
+        const recorder = new Recorder({
+            encoderPath,
+            encoderSampleRate: 16000,
+            numberOfChannels: 1,
+            encoderBitRate: 24000,
+            streamPages: false,
+        });
+
+        voiceChunks = [];
+        recorder.ondataavailable = (buffer) => {
+            if (buffer?.byteLength) {
+                voiceChunks.push(buffer);
+            }
+        };
+        recorder.onstop = () => {
+            const blob = new Blob(voiceChunks, { type: 'audio/ogg' });
+            voiceChunks = [];
+            uploadVoiceRecording(blob);
+        };
+
+        await recorder.start();
+        voiceOpusRecorder = recorder;
+    } catch (error) {
+        voiceChunks = [];
+        stopVoiceTracks();
+        const reason = voiceMicrophoneErrors[error?.name]
+            || 'No se pudo iniciar la grabación en Ogg Opus. Da permiso al micrófono e intenta de nuevo.';
+        window.alertaSistema('No se pudo usar el micrófono', reason, 'error');
+        return;
+    }
+
+    beginVoiceTimer();
+};
+
+const startVoiceRecording = async () => {
+    if (!canEdit.value || voice.recording || voice.processing) {
+        return;
+    }
+
+    const unavailableReason = voiceUnavailableReason();
+
+    if (unavailableReason) {
+        window.alertaSistema('Micrófono no disponible', unavailableReason, 'error');
+        return;
+    }
+
+    if (voiceProvider.value === 'deepseek') {
+        await startOpusRecording();
+        return;
+    }
+
+    if (typeof MediaRecorder === 'undefined') {
+        window.alertaSistema('Micrófono no disponible', 'Este navegador no permite grabar audio. Usa Chrome, Edge o Firefox actualizados.', 'error');
+        return;
+    }
+
+    try {
+        voiceStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true },
+        });
+    } catch (error) {
+        const reason = voiceMicrophoneErrors[error?.name]
+            || 'Da permiso al navegador para grabar y revisa que el micrófono funcione.';
+        window.alertaSistema('No se pudo usar el micrófono', reason, 'error');
+        return;
+    }
+
+    const mimeType = bestVoiceMimeType();
+    voiceRecorder = mimeType ? new MediaRecorder(voiceStream, { mimeType }) : new MediaRecorder(voiceStream);
+    voiceChunks = [];
+
+    voiceRecorder.ondataavailable = (event) => {
+        if (event.data?.size) {
+            voiceChunks.push(event.data);
+        }
+    };
+
+    voiceRecorder.onstop = () => {
+        const blob = new Blob(voiceChunks, { type: voiceRecorder?.mimeType || 'audio/webm' });
+        voiceChunks = [];
+        uploadVoiceRecording(blob);
+    };
+
+    voiceRecorder.start();
+    beginVoiceTimer();
+};
+
+const stopVoiceRecording = () => {
+    if (!voice.recording) {
+        return;
+    }
+
+    clearInterval(voiceTimer);
+    voice.recording = false;
+    voice.warning = false;
+    cancelVoiceWarning();
+
+    // Ogg Opus: el grabador se encarga de cerrar el archivo y avisar en onstop.
+    if (voiceOpusRecorder) {
+        const recorder = voiceOpusRecorder;
+        voiceOpusRecorder = null;
+
+        try {
+            recorder.stop();
+        } catch (error) {
+            // Si el grabador ya se detuvo, no hay audio nuevo que enviar.
+        }
+
+        return;
+    }
+
+    try {
+        voiceRecorder?.stop();
+    } catch (error) {
+        // Si el grabador ya se detuvo, no hay audio nuevo que enviar.
+    }
+
+    stopVoiceTracks();
+};
 
 const treatmentTypes = [
     { value: 'farmacologica', label: 'Terapia farmacológica' },
@@ -388,7 +959,7 @@ const ubigeoOptions = computed(() => (
         : Object.values(props.ubigeo || {})
 ));
 const createPatientForm = reactive({
-    document_type_id: 1,
+    document_type_id: '',
     number: null,
     telephone: null,
     email: null,
@@ -409,6 +980,7 @@ const baseUrl = assetUrl;
 
 const blankOdontogram = (condition = form.odontogram?.condition || 'caries') => ({
     teeth: {},
+    bridges: [],
     notes: null,
     condition,
 });
@@ -497,7 +1069,9 @@ const selectPatient = (patient) => {
 
 const resetCreatePatientForm = () => {
     Object.assign(createPatientForm, {
-        document_type_id: identityDocumentTypeOptions.value[0]?.id || 1,
+        // El tipo de documento es obligatorio: arranca vacio para que el
+        // usuario lo elija antes de registrar.
+        document_type_id: '',
         number: null,
         telephone: null,
         email: null,
@@ -546,25 +1120,17 @@ const createPatientFromAttention = () => {
 
             selectPatient(patient);
             showCreatePatientModal.value = false;
-            Swal.fire({
-                icon: 'success',
-                title: 'Paciente registrado',
-                text: 'El paciente se cargo en esta atencion.',
-                customClass: 'sweet-alerts',
-                padding: '2em',
-            });
+            window.alertaSistema('Paciente registrado', 'El paciente se cargó en esta atención.', 'success');
         })
         .catch((error) => {
             createPatientErrors.value = error.response?.data?.errors || {};
             const message = Object.values(createPatientErrors.value).flat().filter(Boolean).join(' ');
 
-            Swal.fire({
-                icon: 'error',
-                title: 'No se pudo registrar el paciente',
-                text: message || error.response?.data?.message || error.message || 'Revisa los campos obligatorios.',
-                customClass: 'sweet-alerts',
-                padding: '2em',
-            });
+            window.alertaSistema(
+                'No se pudo registrar el paciente',
+                message || error.response?.data?.message || error.message || 'Revisa los campos obligatorios.',
+                'error'
+            );
         })
         .finally(() => {
             creatingPatient.value = false;
@@ -710,6 +1276,8 @@ const loadLatestOdontogram = () => {
 
     form.odontogram = {
         teeth: cloneOdontogramTeeth(summary.value.latest_odontogram.teeth),
+        bridges: cloneOdontogramTeeth(summary.value.latest_odontogram.bridges || []),
+        edentulous: summary.value.latest_odontogram.edentulous || { upper: false, lower: false },
         notes: summary.value.latest_odontogram.notes || null,
         condition: form.odontogram?.condition || 'caries',
     };
@@ -876,12 +1444,7 @@ const updateBodyMassIndex = () => {
 };
 
 const addExam = () => {
-    form.exams.push({
-        exam_type: 'laboratorio',
-        name: null,
-        description: null,
-        result: null,
-    });
+    form.exams.push(defaultExam());
 };
 
 const removeExam = (index) => {
@@ -890,6 +1453,104 @@ const removeExam = (index) => {
             form.exams.splice(index, 1);
         }
     });
+};
+
+// Subida del archivo y análisis con IA de cada fila de exámenes.
+const examUploading = reactive({});
+const examAnalyzing = reactive({});
+
+// Una imagen subida se muestra en miniatura; PDF y Word quedan como enlace.
+const isExamImage = (exam) => /\.(jpe?g|png|webp|gif)$/i.test(String(exam?.file_name || exam?.file_path || ''));
+
+const uploadExamFile = (exam, index, event) => {
+    const file = event.target.files && event.target.files[0];
+
+    if (!file) {
+        return;
+    }
+
+    const payload = new FormData();
+    payload.append('file', file);
+    examUploading[index] = true;
+
+    axios.post(route('heal_attentions_exams_upload'), payload, {
+        headers: { Accept: 'application/json' },
+    })
+        .then((response) => {
+            exam.file_path = response.data.path;
+            exam.file_name = response.data.name;
+            exam.file_url = response.data.url;
+            // Archivo nuevo: la lectura anterior ya no corresponde.
+            exam.ai_result = null;
+            exam.ai_provider = null;
+            exam.ai_model = null;
+            exam.ai_analyzed_at = null;
+            window.alertaSistema('Archivo cargado', 'El archivo del estudio se cargó. Ya puedes pedir la lectura de la IA.', 'success');
+        })
+        .catch((error) => {
+            window.alertaSistema(
+                'No se pudo subir el archivo',
+                error.response?.data?.message || 'Revisa el archivo e intenta de nuevo.',
+                'error'
+            );
+        })
+        .finally(() => {
+            examUploading[index] = false;
+            event.target.value = '';
+        });
+};
+
+const analyzeExam = (exam, index) => {
+    if (!exam.file_path) {
+        window.alertaSistema('Falta el archivo', 'Sube primero la imagen, el PDF o el Word del estudio.', 'error');
+        return;
+    }
+
+    examAnalyzing[index] = true;
+
+    axios.post(route('heal_attentions_exams_analyze'), {
+        file_path: exam.file_path,
+        file_name: exam.file_name,
+        exam_type: exam.exam_type,
+        name: exam.name,
+        description: exam.description,
+        instructions: exam.ai_instructions,
+        patient_id: seeker.patient?.id || form.patient_id || null,
+    }, {
+        headers: { Accept: 'application/json' },
+        // La IA puede tardar más que el timeout global de 20 s.
+        timeout: 200000,
+    })
+        .then((response) => {
+            exam.ai_result = response.data.result;
+            exam.ai_provider = response.data.provider;
+            exam.ai_model = response.data.model;
+            exam.ai_analyzed_at = response.data.analyzed_at;
+            window.alertaSistema('Lectura lista', 'La IA terminó de analizar el estudio. Revísala antes de guardar.', 'success');
+        })
+        .catch((error) => {
+            window.alertaSistema(
+                'No se pudo analizar el examen',
+                error.response?.data?.message
+                    || (error.code === 'ECONNABORTED'
+                        ? 'La IA tardó demasiado en responder. Intenta de nuevo.'
+                        : 'Revisa el archivo e intenta de nuevo.'),
+                'error'
+            );
+        })
+        .finally(() => {
+            examAnalyzing[index] = false;
+        });
+};
+
+// Copia la lectura de la IA al resultado del examen para guardarlo con la atención.
+const useExamAiResult = (exam) => {
+    if (!exam.ai_result) {
+        return;
+    }
+
+    exam.result = exam.ai_result;
+    window.alertaSistema('Lectura copiada', 'La lectura de la IA quedó en el resultado del examen. Revísala y ajusta lo que haga falta.', 'success');
 };
 
 const addTreatment = () => {
@@ -1432,7 +2093,27 @@ const saveAttention = () => {
     submitAttention();
 };
 
+onBeforeUnmount(() => {
+    clearInterval(voiceTimer);
+    cancelVoiceWarning();
+
+    if (voice.recording) {
+        try {
+            voiceOpusRecorder?.stop();
+            voiceRecorder?.stop();
+        } catch (error) {
+            // El componente se está cerrando: no hace falta enviar el audio.
+        }
+    }
+
+    voiceRecorder = null;
+    voiceOpusRecorder = null;
+    stopVoiceTracks();
+});
+
 onMounted(() => {
+    restoreTouchMode();
+
     if (!form.odontogram?.teeth) {
         form.odontogram = blankOdontogram('caries');
     }
@@ -1454,24 +2135,168 @@ watch(() => form.doctor_id, (doctor) => {
 
 watch(() => [form.height, form.weight], updateBodyMassIndex);
 
-watch(selectedCie10, (value) => {
-    form.cie10_id = value?.id || null;
-    form.diagnosis = value?.description || value?.cie10 || form.diagnosis;
-
-    if (value) {
-        if (!cie10CodeOptions.value.some((item) => item.id === value.id)) {
-            cie10CodeOptions.value = [value, ...cie10CodeOptions.value];
-        }
-
-        if (!cie10DescriptionOptions.value.some((item) => item.id === value.id)) {
-            cie10DescriptionOptions.value = [value, ...cie10DescriptionOptions.value];
-        }
+const addCie10 = (option) => {
+    if (!option?.id || cie10Diagnoses.value.some((item) => item.id === option.id)) {
+        return;
     }
+
+    cie10Diagnoses.value = [...cie10Diagnoses.value, { ...option, comment: '' }];
+};
+
+const removeCie10 = (item) => {
+    cie10Diagnoses.value = cie10Diagnoses.value.filter((actual) => actual.key !== item.key);
+};
+
+/**
+ * Sincroniza los diagnósticos CIE10 con el formulario y con el texto del
+ * diagnóstico clínico: cada código va junto a su descripción.
+ */
+const syncCie10 = () => {
+    form.cie10_id = cie10Diagnoses.value[0]?.id || null;
+    form.diagnoses = cie10Diagnoses.value.map((item) => ({
+        cie10_id: item.id || null,
+        code: item.cie10x || null,
+        description: item.description_label || item.description || null,
+        comment: String(item.comment || '').trim() || null,
+    }));
+
+    const bloque = cie10Diagnoses.value.map(cie10BlockLine).join('\n');
+    let texto = String(form.diagnosis || '');
+
+    if (cie10TextBlock.value && texto.includes(cie10TextBlock.value)) {
+        texto = texto.replace(cie10TextBlock.value, '').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    cie10TextBlock.value = bloque;
+    form.diagnosis = bloque ? (texto ? `${texto}\n\n${bloque}` : bloque) : texto;
+};
+
+// Elegir en cualquiera de los dos buscadores agrega el diagnóstico a la lista.
+watch(cie10CodePicker, (value) => {
+    if (!value) {
+        return;
+    }
+
+    addCie10(value);
+    cie10CodePicker.value = null;
 });
+
+watch(cie10DescriptionPicker, (value) => {
+    if (!value) {
+        return;
+    }
+
+    addCie10(value);
+    cie10DescriptionPicker.value = null;
+});
+
+watch(cie10Diagnoses, syncCie10, { deep: true });
 </script>
 
 <template>
-    <form @submit.prevent="saveAttention" class="health-attention-shell">
+    <form @submit.prevent="saveAttention" :class="['health-attention-shell', { 'health-attention-touch': touchMode }]">
+        <div class="health-touch-bar">
+            <div class="health-touch-copy">
+                <span class="health-touch-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="4" y="2.5" width="16" height="19" rx="2.5" />
+                        <path d="M10 18.5h4" />
+                    </svg>
+                </span>
+                <span class="health-touch-text">
+                    <strong>Modo tablet / celular</strong>
+                    <small>Campos y botones grandes para escribir con el dedo.</small>
+                </span>
+            </div>
+            <button
+                type="button"
+                class="health-touch-toggle"
+                :class="{ 'is-active': touchMode }"
+                :aria-pressed="touchMode ? 'true' : 'false'"
+                @click="toggleTouchMode"
+            >
+                <HealthFormIcon :name="touchMode ? 'eye-off' : 'clipboard'" class="h-6 w-6" />
+                {{ touchMode ? 'Desactivar modo tablet' : 'Activar modo tablet' }}
+            </button>
+        </div>
+
+        <div v-if="canEdit" class="panel health-voice-panel" :class="{ 'is-recording': voice.recording }">
+            <div class="health-voice-head">
+                <span class="health-voice-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="2.5" width="6" height="11" rx="3" />
+                        <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
+                        <path d="M12 17.5V21" />
+                        <path d="M8.5 21h7" />
+                    </svg>
+                </span>
+                <div class="health-voice-copy">
+                    <strong>Dictado con {{ voiceProvider === 'deepseek' ? 'DeepSeek' : 'OpenAI' }}</strong>
+                    <small>Habla y la IA llena el relato, los hallazgos, el diagnóstico, el tratamiento, los signos vitales y el odontograma.</small>
+                </div>
+                <span v-if="voice.recording" class="health-voice-time">
+                    <span class="health-voice-dot"></span>
+                    {{ formatVoiceTime(voice.seconds) }}
+                </span>
+            </div>
+
+            <div class="health-voice-actions">
+                <button
+                    v-if="voice.transcript"
+                    type="button"
+                    class="btn btn-outline-primary"
+                    @click="voice.showTranscript = !voice.showTranscript"
+                >
+                    {{ voice.showTranscript ? 'Ocultar lo dictado' : 'Ver lo que se entendió' }}
+                </button>
+            </div>
+
+            <div v-if="voiceRequiresSecureContext" class="health-voice-warning">
+                <p class="health-voice-note is-warning">
+                    Esta página se abrió con http, y ahí el navegador no permite el micrófono. Abre el sistema con https:// o con http://localhost.
+                </p>
+                <button type="button" class="btn btn-sm btn-outline-primary" @click="switchVoiceToHttps">
+                    Abrir con HTTPS
+                </button>
+            </div>
+            <p v-if="voice.processing" class="health-voice-note">La IA está ordenando el audio. Puede tardar unos segundos.</p>
+            <p v-else-if="voice.recording && voice.warning" class="health-voice-note is-warning">
+                Quedan pocos segundos: termina tu dictado, el audio se enviará solo.
+            </p>
+            <p v-else-if="voice.recording" class="health-voice-note">
+                Grabando en {{ voiceProvider === 'deepseek' ? 'Ogg Opus' : 'WebM' }}... habla claro y dicta el relato,
+                los hallazgos, el diagnóstico y las piezas dentales. Se detiene y envía solo a los {{ voiceMaxSeconds }} segundos.
+            </p>
+            <p v-else-if="voice.filled.length" class="health-voice-note">Se llenaron: {{ voice.filled.join(', ') }}. Revisa y corrige antes de guardar.</p>
+
+            <div v-if="voice.showTranscript && voice.transcript" class="health-voice-transcript">
+                {{ voice.transcript }}
+            </div>
+        </div>
+
+        <!-- Dictado: botón redondo flotante, siempre visible al costado derecho. -->
+        <button
+            v-if="canEdit"
+            type="button"
+            class="health-voice-fab"
+            :class="{ 'is-recording': voice.recording, 'is-processing': voice.processing }"
+            :disabled="voice.processing"
+            :aria-label="voice.processing ? 'Procesando dictado' : voice.recording ? 'Detener y llenar' : 'Hablar y llenar la atención'"
+            :title="voice.processing ? 'Procesando dictado...' : voice.recording ? 'Detener y llenar' : 'Hablar y llenar la atención'"
+            @click="voice.recording ? stopVoiceRecording() : startVoiceRecording()"
+        >
+            <svg v-if="voice.processing" class="health-voice-fab-icon animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" stroke-dasharray="31.4 31.4" stroke-linecap="round" />
+            </svg>
+            <svg v-else class="health-voice-fab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="2.5" width="6" height="11" rx="3" />
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
+                <path d="M12 17.5V21" />
+                <path d="M8.5 21h7" />
+            </svg>
+            <span v-if="voice.recording" class="health-voice-fab-time">{{ formatVoiceTime(voice.seconds) }}</span>
+        </button>
+
         <div v-if="isSigned" class="panel health-alert border-danger/40 bg-danger/10 text-danger">
             <div class="font-semibold">Atención firmada</div>
             <div class="text-sm">Este documento médico legal fue firmado el {{ formatSummaryDate(props.attention.signed_at) }} y ya no puede modificarse.</div>
@@ -1480,7 +2305,7 @@ watch(selectedCie10, (value) => {
             {{ form.errors.appointment_id }}
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-4 gap-4">
+        <div class="health-attention-layout grid grid-cols-1 xl:grid-cols-4 gap-4">
             <div class="space-y-4 xl:order-2">
                 <div class="panel health-side-hero">
                     <div class="flex flex-col items-center">
@@ -1620,7 +2445,7 @@ watch(selectedCie10, (value) => {
             </div>
 
             <div class="xl:col-span-3 xl:order-1 space-y-4">
-                <div class="panel health-card grid grid-cols-1 md:grid-cols-6 gap-4">
+                <div class="panel health-card health-main-grid grid grid-cols-1 md:grid-cols-6 gap-4">
                     <div class="md:col-span-6 health-section-title">
                         <span class="health-title-icon health-title-icon-blue"><HealthFormIcon name="patient" /></span>
                         <h3>Información principal</h3>
@@ -1777,7 +2602,7 @@ watch(selectedCie10, (value) => {
                 </div>
 
                 <div class="panel health-card health-clinical-card">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="health-clinical-grid grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <div>
                     <div class="health-field-title health-pink"><HealthFormIcon name="chat" />Relato del paciente</div>
                     <textarea v-model="form.patient_story" class="form-textarea" rows="5" :disabled="!canEdit"></textarea>
@@ -1793,21 +2618,21 @@ watch(selectedCie10, (value) => {
                     <textarea v-model="form.clinical_findings" class="form-textarea" rows="5" :disabled="!canEdit"></textarea>
                     <InputError :message="form.errors.clinical_findings" class="mt-1" />
                 </div>
-                <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="health-cie10-grid lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <div class="health-field-title health-green"><HealthFormIcon name="tag" />Código CIE10</div>
                         <multiselect
-                            v-model="selectedCie10"
+                            v-model="cie10CodePicker"
                             :options="cie10CodeOptions"
                             class="custom-multiselect"
                             :searchable="true"
                             :internal-search="false"
                             :disabled="!canEdit"
-                            placeholder="Buscar código"
+                            placeholder="Buscar código y elegir"
                             selected-label="seleccionado"
                             select-label="Elegir"
                             deselect-label="Quitar"
-                            label="code_label"
+                            label="full_label"
                             track-by="id"
                             @search-change="queueCie10Search($event, 'code')"
                             @keydown.enter.stop.prevent="searchCie10('code')"
@@ -1816,23 +2641,61 @@ watch(selectedCie10, (value) => {
                     <div>
                         <div class="health-field-title health-green"><HealthFormIcon name="document" />Descripción CIE10</div>
                         <multiselect
-                            v-model="selectedCie10"
+                            v-model="cie10DescriptionPicker"
                             :options="cie10DescriptionOptions"
                             class="custom-multiselect"
                             :searchable="true"
                             :internal-search="false"
                             :disabled="!canEdit"
-                            placeholder="Buscar descripción"
+                            placeholder="Buscar descripción y elegir"
                             selected-label="seleccionado"
                             select-label="Elegir"
                             deselect-label="Quitar"
-                            label="description_label"
+                            label="full_label"
                             track-by="id"
                             @search-change="queueCie10Search($event, 'description')"
                             @keydown.enter.stop.prevent="searchCie10('description')"
                         />
                     </div>
+                    <div class="md:col-span-2">
+                        <div class="health-field-title health-green"><HealthFormIcon name="clipboard" />Diagnósticos CIE10 agregados</div>
+                        <ul v-if="cie10Diagnoses.length" class="health-cie10-list space-y-2">
+                            <li
+                                v-for="item in cie10Diagnoses"
+                                :key="item.key"
+                                class="health-cie10-item flex items-start justify-between gap-3 rounded-md border border-gray-200 px-3 py-2 dark:border-gray-700"
+                            >
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-sm">
+                                        <span class="mr-2 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-primary">{{ item.cie10x }}</span>
+                                        <span>{{ item.description_label || item.description }}</span>
+                                    </div>
+                                    <input
+                                        v-model="item.comment"
+                                        type="text"
+                                        class="form-input mt-2 w-full text-xs"
+                                        maxlength="500"
+                                        :disabled="!canEdit"
+                                        placeholder="Observación: pieza dental, cuadrante, lugar u otra nota (opcional)"
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    class="mt-1 text-danger disabled:opacity-50"
+                                    :disabled="!canEdit"
+                                    title="Quitar diagnóstico"
+                                    @click="removeCie10(item)"
+                                >
+                                    <iconTrash class="h-4 w-4" />
+                                </button>
+                            </li>
+                        </ul>
+                        <p v-else class="text-xs text-white-dark">
+                            Sin diagnósticos. Busca por código o por descripción y elige el más adecuado; puedes agregar más de uno.
+                        </p>
+                    </div>
                     <InputError :message="form.errors.cie10_id" class="md:col-span-2 mt-1" />
+                    <InputError :message="form.errors.diagnoses" class="md:col-span-2 mt-1" />
                 </div>
                 <div>
                     <div class="health-field-title health-blue"><HealthFormIcon name="document" />Diagnóstico / comentario clínico</div>
@@ -1999,7 +2862,7 @@ watch(selectedCie10, (value) => {
 
             <div class="space-y-4">
                 <div v-for="(treatment, index) in form.treatments" :key="index" :class="[
-                    'grid grid-cols-1 md:grid-cols-12 gap-3 border rounded p-3',
+                    'health-repeat-row grid grid-cols-1 md:grid-cols-12 gap-3 border rounded p-3',
                     index % 2 === 0
                         ? 'border-blue-200 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-900/15'
                         : 'border-yellow-200 bg-yellow-50/40 dark:border-yellow-800 dark:bg-yellow-900/15'
@@ -2095,7 +2958,7 @@ watch(selectedCie10, (value) => {
 
             <div class="space-y-4">
                 <div v-for="(exam, index) in form.exams" :key="index" :class="[
-                    'grid grid-cols-1 md:grid-cols-12 gap-3 border rounded p-3',
+                    'health-repeat-row grid grid-cols-1 md:grid-cols-12 gap-3 border rounded p-3',
                     index % 2 === 0
                         ? 'border-blue-200 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-900/15'
                         : 'border-yellow-200 bg-yellow-50/40 dark:border-yellow-800 dark:bg-yellow-900/15'
@@ -2125,6 +2988,98 @@ watch(selectedCie10, (value) => {
                         <button type="button" class="btn btn-danger w-full" @click="removeExam(index)">
                             <icon-trash class="w-4 h-4 mx-auto text-white" />
                         </button>
+                    </div>
+
+                    <!-- Archivo del estudio e indicaciones para la lectura con IA -->
+                    <div class="md:col-span-12 rounded border border-primary/20 bg-primary/5 p-3">
+                        <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                            <div class="md:col-span-5">
+                                <InputLabel value="Archivo del estudio" />
+                                <label
+                                    class="btn btn-outline-primary btn-sm mb-0 inline-flex cursor-pointer items-center"
+                                    :class="{ 'opacity-50 cursor-not-allowed': !canEdit || examUploading[index] }"
+                                >
+                                    <icon-plus class="h-4 w-4 ltr:mr-1 rtl:ml-1" />
+                                    {{ examUploading[index] ? 'Subiendo archivo...' : 'Subir archivo' }}
+                                    <input
+                                        type="file"
+                                        class="hidden"
+                                        accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx"
+                                        :disabled="!canEdit || examUploading[index]"
+                                        @change="uploadExamFile(exam, index, $event)"
+                                    />
+                                </label>
+                                <p class="mt-1 text-xs text-white-dark">
+                                    Imagen, PDF o Word (.docx). Máximo 10 MB.
+                                </p>
+                                <div v-if="exam.file_url" class="mt-2">
+                                    <a
+                                        v-if="isExamImage(exam)"
+                                        :href="exam.file_url"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="inline-block overflow-hidden rounded border border-slate-300 dark:border-slate-600"
+                                        title="Ver la imagen en grande"
+                                    >
+                                        <img
+                                            :src="exam.file_url"
+                                            :alt="exam.file_name || 'Vista previa del estudio'"
+                                            class="h-24 w-36 max-w-full bg-white object-contain"
+                                        />
+                                    </a>
+                                    <a
+                                        :href="exam.file_url"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="mt-1 flex items-center gap-1 text-sm text-primary underline"
+                                    >
+                                        {{ exam.file_name || 'Ver archivo subido' }}
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="md:col-span-7">
+                                <InputLabel value="Indicaciones para la IA" />
+                                <textarea
+                                    v-model="exam.ai_instructions"
+                                    class="form-textarea"
+                                    rows="2"
+                                    :disabled="!canEdit"
+                                    placeholder="Ej: revisa la pieza 16, compara el nivel óseo, revisa los valores de hemoglobina."
+                                ></textarea>
+                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-primary btn-sm"
+                                        :disabled="!canEdit || examAnalyzing[index] || !exam.file_path"
+                                        @click="analyzeExam(exam, index)"
+                                    >
+                                        <icon-processing v-if="examAnalyzing[index]" class="h-4 w-4 ltr:mr-1 rtl:ml-1 animate-spin" />
+                                        {{ examAnalyzing[index] ? 'Analizando...' : 'Analizar con IA' }}
+                                    </button>
+                                    <span class="text-xs text-white-dark">
+                                        Usa el proveedor elegido en IA → Configuración (OpenAI, Gemini o DeepSeek).
+                                    </span>
+                                </div>
+                            </div>
+                            <div v-if="exam.ai_result" class="md:col-span-12">
+                                <div class="rounded border border-success/30 bg-success/5 p-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="font-semibold text-success">
+                                            Lectura de la IA
+                                        </div>
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline-primary btn-sm"
+                                            :disabled="!canEdit"
+                                            @click="useExamAiResult(exam)"
+                                        >
+                                            Copiar al resultado
+                                        </button>
+                                    </div>
+                                    <p class="mt-2 whitespace-pre-line text-sm">{{ exam.ai_result }}</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2211,7 +3166,7 @@ watch(selectedCie10, (value) => {
                             <InputError :message="createPatientErrors.mother_lastname?.[0]" class="mt-1" />
                         </div>
                         <div class="md:col-span-3">
-                            <InputLabel value="Direccion *" />
+                            <InputLabel value="Direccion" />
                             <TextInput v-model="createPatientForm.address" type="text" class="form-input" />
                             <InputError :message="createPatientErrors.address?.[0]" class="mt-1" />
                         </div>
@@ -2221,26 +3176,26 @@ watch(selectedCie10, (value) => {
                                 v-model:description="createPatientForm.ubigeo_description"
                                 :options="ubigeoOptions"
                                 label="Ciudad"
-                                required
                                 :error="createPatientErrors.ubigeo?.[0]"
                             />
                         </div>
                         <div class="md:col-span-2">
-                            <InputLabel value="Telefono *" />
+                            <InputLabel value="Telefono" />
                             <TextInput v-model="createPatientForm.telephone" type="text" class="form-input" />
                             <InputError :message="createPatientErrors.telephone?.[0]" class="mt-1" />
                         </div>
                         <div class="md:col-span-3">
-                            <InputLabel value="Email *" />
+                            <InputLabel value="Email" />
                             <TextInput v-model="createPatientForm.email" type="email" class="form-input" />
                             <InputError :message="createPatientErrors.email?.[0]" class="mt-1" />
                         </div>
                         <div class="md:col-span-1">
-                            <InputLabel value="Sexo" />
+                            <InputLabel value="Sexo *" />
                             <select v-model="createPatientForm.gender" class="form-select">
                                 <option value="M">M</option>
                                 <option value="F">F</option>
                             </select>
+                            <InputError :message="createPatientErrors.gender?.[0]" class="mt-1" />
                         </div>
                     </div>
                 </div>
@@ -2994,6 +3949,533 @@ watch(selectedCie10, (value) => {
 @media (min-width: 768px) and (max-width: 1199px) {
     .health-vitals-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Modo tablet / celular: barra de activación y campos grandes para pantallas táctiles */
+.health-touch-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid rgba(186, 202, 245, 0.72);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f4f7ff, #ecebff);
+    box-shadow: 0 12px 32px rgba(31, 45, 108, 0.08);
+}
+
+.health-touch-copy {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.health-touch-icon {
+    display: inline-flex;
+    height: 46px;
+    width: 46px;
+    flex: 0 0 46px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    color: var(--health-blue, #4f63f6);
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(79, 99, 246, 0.18);
+}
+
+.health-touch-icon svg {
+    height: 26px;
+    width: 26px;
+}
+
+.health-touch-text strong {
+    display: block;
+    color: #101a44;
+    font-size: 0.95rem;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.health-touch-text small {
+    display: block;
+    margin-top: 0.2rem;
+    color: #516083;
+    font-size: 0.8rem;
+}
+
+.health-touch-toggle {
+    display: inline-flex;
+    min-height: 62px;
+    min-width: 280px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0 1.4rem;
+    border: 2px solid #4f63f6;
+    border-radius: 12px;
+    color: #2935d8;
+    background: #ffffff;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 12px 26px rgba(79, 99, 246, 0.18);
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.health-touch-toggle:hover {
+    background: #eef2ff;
+}
+
+.health-touch-toggle:active {
+    transform: scale(0.98);
+}
+
+.health-touch-toggle:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(79, 99, 246, 0.3);
+}
+
+.health-touch-toggle.is-active {
+    border-color: transparent;
+    color: #ffffff;
+    background: linear-gradient(135deg, #5968ff, #2935d8);
+}
+
+.health-touch-toggle.is-active:hover {
+    filter: brightness(1.06);
+}
+
+.health-touch-toggle svg {
+    height: 24px;
+    width: 24px;
+}
+
+.health-attention-touch .health-touch-bar {
+    border-color: rgba(79, 99, 246, 0.55);
+}
+
+/* Campos y botones más grandes con el modo táctil activo */
+.health-attention-touch :deep(.form-input),
+.health-attention-touch :deep(.form-select),
+.health-attention-touch :deep(.multiselect__tags) {
+    min-height: 60px;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+    font-size: 1.05rem;
+}
+
+.health-attention-touch :deep(.form-textarea) {
+    min-height: 130px;
+    padding: 0.85rem 1rem;
+    font-size: 1.05rem;
+    line-height: 1.55;
+}
+
+.health-attention-touch :deep(label),
+.health-attention-touch :deep(.form-label) {
+    font-size: 0.95rem;
+}
+
+.health-attention-touch :deep(.btn) {
+    min-height: 54px;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    font-size: 0.95rem;
+}
+
+.health-attention-touch :deep(.multiselect__option) {
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    font-size: 1rem;
+}
+
+.health-attention-touch :deep(.multiselect__input),
+.health-attention-touch :deep(.multiselect__single) {
+    font-size: 1rem;
+}
+
+.health-attention-touch .health-unit-input :deep(.form-input) {
+    height: 60px;
+    min-height: 60px;
+    font-size: 1.15rem;
+}
+
+/* Una sola columna para que cada campo ocupe todo el ancho */
+.health-attention-touch .health-attention-layout,
+.health-attention-touch .health-main-grid,
+.health-attention-touch .health-clinical-grid,
+.health-attention-touch .health-cie10-grid,
+.health-attention-touch .health-vitals-grid,
+.health-attention-touch .health-repeat-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.health-attention-touch .health-main-grid > *,
+.health-attention-touch .health-clinical-grid > *,
+.health-attention-touch .health-cie10-grid > *,
+.health-attention-touch .health-repeat-row > * {
+    grid-column: 1 / -1 !important;
+}
+
+.health-attention-touch .health-pressure-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.health-attention-touch .health-pressure-grid > b {
+    display: none;
+}
+
+.health-attention-touch .health-action-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    margin: 0 -1.25rem;
+    padding: 1rem 1.25rem;
+    background: rgba(248, 250, 255, 0.96);
+    backdrop-filter: blur(10px);
+}
+
+.health-attention-touch .health-action-buttons {
+    width: 100%;
+    gap: 0.65rem;
+}
+
+.health-attention-touch .health-action-buttons > * {
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 60px;
+    font-size: 0.95rem;
+}
+
+/* Dictado por voz */
+.health-voice-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    border: 1px solid rgba(67, 97, 238, 0.28);
+    background: linear-gradient(135deg, rgba(238, 242, 255, 0.95), rgba(255, 255, 255, 0.95));
+}
+
+.health-voice-panel.is-recording {
+    border-color: rgba(231, 81, 90, 0.55);
+    background: linear-gradient(135deg, rgba(255, 241, 242, 0.95), rgba(255, 255, 255, 0.95));
+}
+
+/* Botón de dictado: redondo, traslúcido y fijo en el centro del costado derecho. */
+.health-voice-fab {
+    position: fixed;
+    top: 50%;
+    right: 1.25rem;
+    z-index: 99999;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 50%;
+    color: #ffffff;
+    background: rgba(67, 97, 238, 0.55);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transform: translateY(-50%);
+    opacity: 0.65;
+    cursor: pointer;
+    transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.health-voice-fab:hover,
+.health-voice-fab:focus-visible,
+.health-voice-fab.is-recording,
+.health-voice-fab.is-processing {
+    opacity: 1;
+    background: #4361ee;
+    box-shadow: 0 14px 32px rgba(67, 97, 238, 0.45);
+    transform: translateY(-50%) scale(1.05);
+}
+
+.health-voice-fab:disabled {
+    cursor: wait;
+}
+
+.health-voice-fab.is-recording {
+    background: #e7515a;
+    box-shadow: 0 14px 32px rgba(231, 81, 90, 0.45);
+    animation: health-voice-pulse 1.4s ease-in-out infinite;
+}
+
+.health-voice-fab-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.health-voice-fab-time {
+    font-size: 0.65rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+@media (max-width: 767px) {
+    .health-voice-fab {
+        /* La página desborda unos píxeles a 360: más margen para que no se corte. */
+        right: 3rem;
+        width: 56px;
+        height: 56px;
+    }
+
+    .health-voice-fab-icon {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+.health-voice-head {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.health-voice-icon {
+    display: inline-flex;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    color: #4361ee;
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(67, 97, 238, 0.25);
+}
+
+.health-voice-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.health-voice-panel.is-recording .health-voice-icon {
+    color: #e7515a;
+    box-shadow: inset 0 0 0 1px rgba(231, 81, 90, 0.4);
+    animation: health-voice-pulse 1.4s ease-in-out infinite;
+}
+
+.health-voice-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.health-voice-copy strong {
+    font-size: 0.98rem;
+    color: #101a44;
+}
+
+.health-voice-copy small {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #64748b;
+}
+
+.health-voice-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: auto;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #e7515a;
+    background: rgba(231, 81, 90, 0.12);
+}
+
+.health-voice-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #e7515a;
+    animation: health-voice-pulse 1s ease-in-out infinite;
+}
+
+.health-voice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.health-voice-btn {
+    display: inline-flex;
+    min-height: 56px;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0 1.35rem;
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+.health-voice-warning {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    background: rgba(254, 243, 199, 0.55);
+}
+
+.health-voice-note.is-warning {
+    flex: 1 1 240px;
+    color: #b45309;
+}
+
+.health-voice-note {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+.health-voice-transcript {
+    max-height: 220px;
+    overflow: auto;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    border: 1px dashed rgba(67, 97, 238, 0.35);
+    background: rgba(255, 255, 255, 0.85);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: #334155;
+    white-space: pre-wrap;
+}
+
+@keyframes health-voice-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+.dark .health-voice-panel {
+    border-color: rgba(129, 140, 248, 0.4);
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(30, 27, 75, 0.92));
+}
+
+.dark .health-voice-panel.is-recording {
+    border-color: rgba(248, 113, 113, 0.5);
+    background: linear-gradient(135deg, rgba(59, 30, 38, 0.92), rgba(30, 27, 75, 0.92));
+}
+
+.dark .health-voice-warning {
+    border-color: rgba(251, 191, 36, 0.4);
+    background: rgba(253, 230, 138, 0.12);
+}
+
+.dark .health-voice-note.is-warning {
+    color: #fbbf24;
+}
+
+.dark .health-voice-icon {
+    color: #a5b4fc;
+    background: rgba(15, 23, 42, 0.85);
+    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.3);
+}
+
+.dark .health-voice-copy strong {
+    color: #eef4ff;
+}
+
+.dark .health-voice-copy small,
+.dark .health-voice-note {
+    color: #b6c2d6;
+}
+
+.dark .health-voice-transcript {
+    border-color: rgba(129, 140, 248, 0.4);
+    background: rgba(15, 23, 42, 0.7);
+    color: #dbe4f3;
+}
+
+/* En modo táctil los botones del dictado ocupan todo el ancho */
+.health-attention-touch .health-voice-actions > * {
+    flex: 1 1 100%;
+    width: 100%;
+}
+
+@media (max-width: 767px) {
+    .health-voice-head {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .health-voice-time {
+        margin-left: 0;
+    }
+
+    .health-voice-actions > * {
+        width: 100%;
+    }
+}
+
+.dark .health-touch-bar {
+    border-color: rgba(71, 85, 105, 0.78);
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(30, 27, 75, 0.92));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+}
+
+.dark .health-touch-icon {
+    color: #a5b4fc;
+    background: rgba(30, 41, 59, 0.86);
+    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.28);
+}
+
+.dark .health-touch-text strong {
+    color: #eef4ff;
+}
+
+.dark .health-touch-text small {
+    color: #b6c2d6;
+}
+
+.dark .health-touch-toggle {
+    border-color: rgba(129, 140, 248, 0.7);
+    color: #a5b4fc;
+    background: rgba(15, 23, 42, 0.86);
+}
+
+.dark .health-touch-toggle:hover {
+    background: rgba(30, 41, 59, 0.96);
+}
+
+.dark .health-touch-toggle.is-active {
+    border-color: transparent;
+    color: #ffffff;
+    background: linear-gradient(135deg, #5968ff, #2935d8);
+}
+
+.dark .health-attention-touch .health-action-bar {
+    background: rgba(15, 23, 42, 0.96);
+}
+
+@media (max-width: 767px) {
+    .health-touch-bar {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 0.85rem;
+    }
+
+    .health-touch-toggle {
+        width: 100%;
+        min-width: 0;
+        min-height: 64px;
     }
 }
 </style>

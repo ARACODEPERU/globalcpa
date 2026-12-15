@@ -28,6 +28,7 @@ use Modules\Health\Entities\HealPatient;
 use Modules\Health\Entities\HealPatientCharge;
 use Modules\Health\Entities\HealProcedure;
 use Modules\Dental\Entities\DentAppointment;
+use Modules\Health\Services\AttentionVoiceService;
 use Modules\Health\Support\PendingSignatureReminder;
 
 class HealAttentionController extends Controller
@@ -77,6 +78,8 @@ class HealAttentionController extends Controller
             $appointmentDefaults = $this->appointmentDefaults($appointment);
         }
 
+        $voice = app(AttentionVoiceService::class);
+
         return Inertia::render('Health::Attentions/Create', [
             'doctors' => $this->doctorOptions(),
             'allergyTypes' => $this->allergyOptions(),
@@ -87,6 +90,9 @@ class HealAttentionController extends Controller
             'pendingSignatures' => PendingSignatureReminder::items(),
             'identityDocumentTypes' => $this->identityDocumentTypes(),
             'ubigeo' => $this->ubigeoOptions(),
+            'voiceProvider' => $voice->provider(),
+            'voiceMaxSeconds' => $voice->maxSeconds(),
+            'voiceWarningSeconds' => $voice->warningSeconds(),
         ]);
     }
 
@@ -130,6 +136,7 @@ class HealAttentionController extends Controller
 
             $this->syncExams($attention, $request->get('exams', []));
             $this->syncTreatments($attention, $request->get('treatments', []));
+            $this->syncDiagnoses($attention, $request->get('diagnoses', []));
             if (count($request->get('procedure_charges', []))) {
                 $this->syncProcedureCharges($attention, $request->get('procedure_charges', []));
             }
@@ -137,6 +144,8 @@ class HealAttentionController extends Controller
             if ($this->isDentalServiceType($data['service_type'])) {
                 $attention->odontogram()->create([
                     'teeth' => $request->input('odontogram.teeth', []),
+                    'bridges' => $request->input('odontogram.bridges', []),
+                    'edentulous' => $request->input('odontogram.edentulous', []),
                     'notes' => $request->input('odontogram.notes'),
                 ]);
             }
@@ -158,11 +167,14 @@ class HealAttentionController extends Controller
             'treatments',
             'odontogram',
             'cie10',
+            'diagnoses',
             'charges' => fn ($query) => $query->where('status', 'pending')->with('procedure'),
         ])
             ->findOrFail($id);
 
         $this->authorizeAttentionDoctor($attention);
+
+        $voice = app(AttentionVoiceService::class);
 
         return Inertia::render('Health::Attentions/Edit', [
             'attention' => $attention,
@@ -174,6 +186,9 @@ class HealAttentionController extends Controller
             'pendingSignatures' => PendingSignatureReminder::items(),
             'identityDocumentTypes' => $this->identityDocumentTypes(),
             'ubigeo' => $this->ubigeoOptions(),
+            'voiceProvider' => $voice->provider(),
+            'voiceMaxSeconds' => $voice->maxSeconds(),
+            'voiceWarningSeconds' => $voice->warningSeconds(),
         ]);
     }
 
@@ -227,6 +242,7 @@ class HealAttentionController extends Controller
 
             $this->syncExams($attention, $request->get('exams', []));
             $this->syncTreatments($attention, $request->get('treatments', []));
+            $this->syncDiagnoses($attention, $request->get('diagnoses', []));
             if (count($request->get('procedure_charges', []))) {
                 $this->syncProcedureCharges($attention, $request->get('procedure_charges', []));
             }
@@ -236,6 +252,8 @@ class HealAttentionController extends Controller
                     ['attention_id' => $attention->id],
                     [
                         'teeth' => $request->input('odontogram.teeth', []),
+                        'bridges' => $request->input('odontogram.bridges', []),
+                        'edentulous' => $request->input('odontogram.edentulous', []),
                         'notes' => $request->input('odontogram.notes'),
                     ]
                 );
@@ -562,7 +580,19 @@ class HealAttentionController extends Controller
             'body_mass_index' => ['nullable', 'numeric', 'min:1', 'max:200'],
             'appointment_id' => ['nullable', 'exists:dent_appointments,id'],
             'exams' => ['nullable', 'array'],
+            'exams.*.file_path' => ['nullable', 'string', 'max:255'],
+            'exams.*.file_name' => ['nullable', 'string', 'max:255'],
+            'exams.*.ai_instructions' => ['nullable', 'string'],
+            'exams.*.ai_result' => ['nullable', 'string'],
+            'exams.*.ai_provider' => ['nullable', 'string', 'max:20'],
+            'exams.*.ai_model' => ['nullable', 'string', 'max:100'],
+            'exams.*.ai_analyzed_at' => ['nullable', 'date'],
             'treatments' => ['nullable', 'array'],
+            'diagnoses' => ['nullable', 'array'],
+            'diagnoses.*.cie10_id' => ['nullable', 'exists:heal_cie10s,id'],
+            'diagnoses.*.code' => ['nullable', 'string', 'max:20'],
+            'diagnoses.*.description' => ['nullable', 'string', 'max:500'],
+            'diagnoses.*.comment' => ['nullable', 'string'],
             'treatments.*.endodontic_data.session_number' => ['nullable', 'integer', 'min:1'],
             'treatments.*.endodontic_data.status' => ['nullable', 'in:proceso,finalizado'],
             'treatments.*.endodontic_data.is_final_session' => ['nullable', 'boolean'],
@@ -882,6 +912,7 @@ class HealAttentionController extends Controller
             'attention_id' => $attention->id,
             'attention_at' => $attention->attention_at,
             'teeth' => $attention->odontogram->teeth ?: [],
+            'bridges' => $attention->odontogram->bridges ?: [],
             'notes' => $attention->odontogram->notes,
         ];
     }
@@ -900,6 +931,13 @@ class HealAttentionController extends Controller
                 'name' => $exam['name'] ?? null,
                 'description' => $exam['description'] ?? null,
                 'result' => $exam['result'] ?? null,
+                'file_path' => $exam['file_path'] ?? null,
+                'file_name' => $exam['file_name'] ?? null,
+                'ai_instructions' => $exam['ai_instructions'] ?? null,
+                'ai_result' => $exam['ai_result'] ?? null,
+                'ai_provider' => $exam['ai_provider'] ?? null,
+                'ai_model' => $exam['ai_model'] ?? null,
+                'ai_analyzed_at' => $exam['ai_analyzed_at'] ?? null,
             ]);
         }
     }
@@ -932,6 +970,45 @@ class HealAttentionController extends Controller
                 'pharmacological_data' => $treatmentType === 'farmacologica'
                     ? ($treatment['pharmacological_data'] ?? null)
                     : null,
+            ]);
+        }
+    }
+
+    /**
+     * Guarda los diagnósticos CIE10 de la atención. Puede haber más de uno.
+     *
+     * El código y la descripción se copian del catálogo: si luego se edita el
+     * catálogo, el historial conserva lo que se eligió ese día.
+     *
+     * @param  array<int, array<string, mixed>>  $diagnoses
+     */
+    private function syncDiagnoses(HealAttention $attention, array $diagnoses): void
+    {
+        $attention->diagnoses()->delete();
+
+        $position = 0;
+
+        foreach (array_slice($diagnoses, 0, 10) as $item) {
+            $catalogo = null;
+            $cie10Id = (int) ($item['cie10_id'] ?? 0);
+
+            if ($cie10Id > 0) {
+                $catalogo = HealCie10::find($cie10Id);
+            }
+
+            $code = trim((string) ($catalogo?->cie10x ?? ($item['code'] ?? '')));
+            $description = trim((string) ($catalogo?->description ?? ($item['description'] ?? '')));
+
+            if ($code === '' && $description === '') {
+                continue;
+            }
+
+            $attention->diagnoses()->create([
+                'cie10_id' => $catalogo?->id,
+                'code' => $code !== '' ? $code : null,
+                'description' => $description !== '' ? $description : null,
+                'comment' => $item['comment'] ?? null,
+                'position' => $position++,
             ]);
         }
     }
@@ -1135,7 +1212,7 @@ class HealAttentionController extends Controller
 
     private function attentionSnapshot(HealAttention $attention): array
     {
-        return $attention->loadMissing(['exams', 'treatments', 'odontogram', 'cie10'])->toArray();
+        return $attention->loadMissing(['exams', 'treatments', 'odontogram', 'cie10', 'diagnoses'])->toArray();
     }
 
     private function audit(string $event, HealAttention $attention, ?array $before, ?array $after, Request $request): void
