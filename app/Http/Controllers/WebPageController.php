@@ -656,25 +656,48 @@ class WebPageController extends Controller
         return $value === null || $value === '' ? null : mb_substr($value, 0, $length);
     }
 
+    /**
+     * Página fija de un documento legal.
+     *
+     * Si el CMS tiene una versión vigente de ese tipo, se muestra esa página
+     * (la misma que enlaza la casilla de aceptación). Así lo que se edita en
+     * Documentos legales es lo que se ve en la ruta pública. Si no hay versión
+     * publicada, se usa la vista fija histórica.
+     */
+    private function legalDocumentOrView(string $type, string $view)
+    {
+        $document = CmsLegalDocument::activeVersion($type);
+
+        if ($document !== null) {
+            return view('pages.legal-document', [
+                'document' => $document,
+                'sections' => $document->displaySections(),
+                'design' => $document->displayDesign(),
+            ]);
+        }
+
+        return view($view);
+    }
+
     public function privacypolicies()
     {
-        return view('pages/politicas_privacidad');
+        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_PRIVACY, 'pages/politicas_privacidad');
     }
 
     public function politicas_devoluciones()
     {
-        return view('pages/politicas_devoluciones');
+        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_REFUNDS, 'pages/politicas_devoluciones');
     }
 
     public function politicas_cookies()
     {
-        return view('pages/politicas_cookies');
+        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_COOKIES, 'pages/politicas_cookies');
     }
     
 
     public function terms()
     {
-        return view('pages/terminos-y-condiciones');
+        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_TERMS, 'pages/terminos-y-condiciones');
     }
 
     public function courses()
