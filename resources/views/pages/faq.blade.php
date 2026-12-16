@@ -757,15 +757,15 @@
                                         <div class="faq-accordion-item" data-aos="fade-up" data-aos-delay="100">
                                             <button class="faq-accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq-certificados-0" aria-expanded="false" aria-controls="faq-certificados-0">
                                                 <span class="faq-question-number">1</span>
-                                                <span class="faq-question-text">¿Por qué su certificado pesa más en el mercado?</span>
+                                                <span class="faq-question-text">¿Qué relación tiene CPA Academy con ACCA?</span>
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
                                                     <path d="M4.5 6.5 8 10l3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                                 </svg>
                                             </button>
                                             <div class="faq-accordion-body collapse" id="faq-certificados-0">
                                                 <p>
-                                                    Porque CPA Academy es ACCA Silver Learning Partner: ACCA reconoce la calidad de nuestra preparación para sus exámenes. 
-                                                    Es un estándar global valorado por las principales corporaciones.
+                                                    CPA Academy es ACCA Silver Learning Partner: ACCA la reconoce como centro que prepara a estudiantes para sus exámenes.
+                                                    El certificado de CPA Academy acredita tu participación en el programa; las calificaciones de ACCA las otorga ACCA cuando apruebas sus exámenes.
                                                 </p>
                                             </div>
                                         </div>
@@ -904,7 +904,7 @@
                     </div>
                 </section>
 
-                
+
 
                 {{-- ============================================ --}}
                 {{-- 5. CTA FINAL --}}
