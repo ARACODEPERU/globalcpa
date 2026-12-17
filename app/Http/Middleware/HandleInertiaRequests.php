@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\JobOffersAccess;
 use App\Services\StudentTestimonyAccess;
+use App\Support\SupportWhatsapp;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -71,14 +72,21 @@ class HandleInertiaRequests extends Middleware
             'canViewJobOffers' => fn () => JobOffersAccess::canView($request->user()),
             // Acceso al apartado "Testimonios" del alumno (misma regla de acceso)
             'canLeaveTestimonials' => fn () => StudentTestimonyAccess::canParticipate($request->user()),
+            // Enlace de WhatsApp del botón "Necesito Ayuda/Soporte" del alumno (parámetro PE).
+            // Null si el parámetro no existe o está vacío: el botón no se muestra.
+            'supportWhatsappUrl' => fn () => SupportWhatsapp::url(),
             'ziggy' => function () use ($request) {
                 return array_merge((new Ziggy)->toArray(), [
                     'location' => $request->url(),
                 ]);
             },
             'flash' => [
-                'message' => fn () => $request->session()->get('message')
+                'message' => fn () => $request->session()->get('message'),
+                'diagnostics' => fn () => $request->session()->get('diagnostics'),
+                'error' => fn () => $request->session()->get('error'),
+                'success' => fn () => $request->session()->get('success'),
             ],
+            'csrf_token' => fn () => csrf_token(),
             // Estado del Modo Super Editor (activo, borrador pendiente, vencimiento).
             // El frontend no guarda este estado: lo recibe en cada respuesta, así
             // que sobrevive a los reloads que vuelven a montar las directivas.
