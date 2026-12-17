@@ -1048,7 +1048,7 @@
                             <div class="subsx-kicker">Elige tu plan</div>
                             <h2>Todos los planes, con sus <em>detalles y precios.</em></h2>
 
-                            @if ($periods->count() > 1)
+                            {{-- @if ($periods->count() > 1)
                                 <div class="subsx-tabs" role="tablist" aria-label="Filtrar planes por periodo">
                                     @foreach ($periods as $period)
                                         <button type="button" class="subsx-tab{{ $loop->first ? ' is-active' : '' }}"
@@ -1056,7 +1056,7 @@
                                             aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ $period }}</button>
                                     @endforeach
                                 </div>
-                            @endif
+                            @endif --}}
 
                             @if ($subscriptions->isEmpty())
                                 <div class="subsx-empty">
@@ -1147,7 +1147,7 @@
                                     @endforeach
                                 </div>
                             @endif
-
+                            <br />
                             <p class="subsx-note">
                                 Los importes se muestran tal como se registraron en cada plan. Si resides fuera
                                 del Perú y el plan que te interesa no muestra precio en dólares, escríbenos por
