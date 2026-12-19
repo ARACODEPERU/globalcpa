@@ -580,7 +580,7 @@
                 <section class="nos-section">
                     <div class="container">
                         <div class="nos-acca bg-card-custom shadow-sm mb-5" data-aos="fade-up">
-                            <img loading="lazy" decoding="async" style="width: 280px;" src="{{ asset('themes/webpage/images/acca.png') }}" alt="ACCA Approved Learning Partner">
+                            <img loading="lazy" decoding="async" style="width: 280px;" src="{{ asset('themes/webpage/images/acca.png') }}" alt="ACCA Silver Learning Partner">
                             <div>
                                 <h3 class="fw-bold text-navy-custom mb-2">
                                     {{-- <i class="fa fa-certificate" style="color: #c7121b;"></i> --}}
