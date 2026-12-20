@@ -1980,9 +1980,19 @@ class WebPageController extends Controller
     }
 
 
-    public function pay()
+    public function pay($sale = null)
     {
-        return view('pages.pay');
+        $sale = $sale ? OnliSale::find($sale) : null;
+
+        if (! $sale) {
+            return redirect()->route('web_carrito');
+        }
+
+        if ($sale->response_status === 'approved') {
+            return redirect()->route('web_gracias_por_cursos', $sale->id);
+        }
+
+        return redirect()->route('web_carrito');
     }
 
     public function pagar_auth(Request $request){ //pago cuando es usuario autenticado

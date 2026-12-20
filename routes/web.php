@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Log;
 // Route::get('/', [WebPageController::class, 'construction'])->name('construction');
 Route::get('/', [WebPageController::class, 'index'])->name('index_main');
 Route::get('/home', [WebPageController::class, 'index'])->name('index_main_home');
+Route::get('/inicio', function () { return redirect()->route('index_main'); })->name('web_inicio');
 //Route::get('/home2', [WebPageController::class, 'index2'])->name('index_main_home2');
 Route::get('/nosotros', [WebPageController::class, 'about'])->name('web_about');
 Route::get('/por-que-cpa-academy', [WebPageController::class, 'whyCpa'])->name('web_why_cpa');
@@ -42,6 +43,10 @@ Route::get('/testimonios', [WebPageController::class, 'testimonials'])->name('we
 Route::get('/fag', [WebPageController::class, 'fag'])->name('web_fag');
 Route::get('/faq', [WebPageController::class, 'faq'])->name('web_faq');
 Route::get('/docentes', [WebPageController::class, 'teachers'])->name('web_teachers');
+// Landing pública de cursos gratis (enlace público que muestra el panel CMS).
+Route::get('/landing/{menu_id}', [WebPageController::class, 'landing'])
+    ->whereNumber('menu_id')
+    ->name('cms_free_course_landing');
 Route::get('/landing/{slug}', [WebPageController::class, 'landing'])->name('web_landing');
 // Ruta desactivada: /academy ya no debe mostrarse.
 // Route::get('/academy', [WebPageController::class, 'academy'])->name('web_academy');
@@ -62,6 +67,8 @@ Route::get('/politicas-de-devolucion', [WebPageController::class, 'politicas_dev
 
 Route::get('/Terminos-y-condiciones', [WebPageController::class, 'terms'])->name('terms_main');  //terminos y condiciones
 Route::get('/politicas_privacidad', [WebPageController::class, 'privacypolicies'])->name('politicas_privacidad');
+Route::get('/terminos-condiciones', [WebPageController::class, 'terms'])->name('terminos_condiciones');
+Route::get('/politica-privacidad', [WebPageController::class, 'privacypolicies'])->name('politica_privacidad');
 Route::get('/politicas-de-cookies', [WebPageController::class, 'politicas_cookies'])->name('politicas_cookies');
 
 // Página pública de los documentos legales del CMS: siempre muestra la versión
@@ -88,9 +95,11 @@ Route::post('/carrito/finalize', [WebPageController::class, 'cartFinalize'])->na
 Route::post('/carrito/abandoned', [WebPageController::class, 'saveAbandonedCart'])->name('web_cart_abandoned');
 Route::get('/metodos-de-pago', [WebPageController::class, 'accounts'])->name('web_accounts');
 Route::get('/pagar', [WebPageController::class, 'pay'])->name('web_pay');
+Route::get('/pagar/{sale?}', [WebPageController::class, 'pay'])->name('web_pagar');
 Route::post('/safe_pay', [WebPageController::class, 'pagar'])->name('paying');
 Route::post('/user_safe_pay', [WebPageController::class, 'pagar_auth'])->name('paying_auth');
 Route::get('/gracias/{id}', [WebPageController::class, 'thanks'])->name('web_thanks');
+Route::get('/gracias-cursos/{id}', [WebPageController::class, 'thanks'])->name('web_gracias_por_cursos');
 Route::get('/prices/academic', [LandingController::class, 'academicPrices'])->name('academic_prices');
 
 
@@ -112,6 +121,7 @@ Route::post('/find/invoice', [SalesController::class, 'clientSearchDocument'])->
 
 // Route::get('/blog/home', [BlogController::class, 'index'])->name('blog_principal');
 Route::get('/article/{url}', [BlogController::class, 'article'])->name('blog_article_by_url');
+Route::get('/blog/{url}', [BlogController::class, 'article'])->name('blog_article')->fallback();
 // Descarga del PDF adjunto del articulo. Solo con sesion: la vista muestra el
 // boton unicamente cuando hay usuario autenticado y el articulo tiene archivo.
 Route::get('/article/{url}/pdf', [WebPageController::class, 'blog_article_pdf'])

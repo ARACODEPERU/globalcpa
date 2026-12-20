@@ -2,6 +2,8 @@
 
 namespace App\Helpers\Invoice\Documents;
 
+use App\Helpers\Invoice\Sunat\SunatResilience;
+
 use Greenter\Model\Client\Client;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Sale\Legend;
@@ -25,6 +27,7 @@ use App\Models\Sale;
 use App\Models\SaleDocumentItem;
 use App\Models\SaleProduct;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\FormaPagos\FormaPagoCredito;
 class Boleta
@@ -33,6 +36,8 @@ class Boleta
     protected $util;
     protected $mycompany;
 
+    /** @var \App\Helpers\Invoice\Sunat\SunatSendOutcome|null */
+    private $lastOutcome = null;
 
     public function __construct()
     {
@@ -42,17 +47,58 @@ class Boleta
 
     public function create($document_id)
     {
-
+        $this->lastOutcome = null;
         $document = SaleDocument::find($document_id);
 
+        if (! $document instanceof SaleDocument) {
+            return [
+                'success' => false,
+                'duplicate' => false,
+                'manual' => false,
+                'code' => SunatResilience::CODE_CONNECTION,
+                'message' => 'No se encontró el comprobante solicitado.',
+                'notes' => null,
+            ];
+        }
+
+        try {
+            return $this->sendDocument($document);
+        } catch (\Throwable $e) {
+            if (! $this->lastOutcome || ! $this->lastOutcome->isSuccess()) {
+                return app(SunatResilience::class)->markPreparationFailure($document, $e);
+            }
+
+            return [
+                'success' => false,
+                'duplicate' => false,
+                'manual' => false,
+                'code' => SunatResilience::CODE_CONNECTION,
+                'message' => get_class($e).': '.$e->getMessage(),
+                'notes' => null,
+            ];
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sendDocument(SaleDocument $document): array
+    {
         $invoice = $this->setDocument($document);
 
-        $see = $this->util->getSee();
-        $res = $see->send($invoice);
+        // Resiliencia: nunca se propaga una excepción de red a la caja.
+        $resilience = app(SunatResilience::class);
+        $send = $resilience->send($this->util, $invoice);
+        $res = $send['outcome'];
+        $this->lastOutcome = $res;
+        $failure = $res->isSuccess() ? null : $resilience->describeFailure($res);
+
         //fecha en la que se envio a sunat el documento
         $document->invoice_send_date = Carbon::now();
 
-        $document->invoice_xml = $this->util->writeXml($invoice, $see->getFactory()->getLastXml());
+        if ($send['xml'] !== null) {
+            $document->invoice_xml = $this->util->writeXml($invoice, $send['xml']);
+        }
         $document->invoice_document_name = $invoice->getName();
 
         $notes = null;
@@ -66,6 +112,8 @@ class Boleta
                 $status = 'Aceptada';
             } elseif ($cdr->getCode() == 2325) {
                 $status = 'Pendiente';
+            } else {
+                $status = 'Rechazada';
             }
             $document->invoice_cdr = $this->util->writeCdr($invoice, $res->getCdrZip());
         } else {
@@ -76,6 +124,50 @@ class Boleta
             //return array('success' => $res->isSuccess(), 'details' => $this->util->getErrorResponse($res->getError()));
 
         }
+        // Resultado no exitoso: 1033 se revisa, lo reintentable queda
+        // pendiente para reenvío manual y el rechazo de negocio sale de él.
+        $duplicate = false;
+        $manual = false;
+
+        if (! $res->isSuccess() && $failure !== null && $failure['kind'] === SunatResilience::KIND_DUPLICATE) {
+            // 1033: el comprobante posiblemente ya está registrado. No se
+            // reenvía automáticamente; queda para revisar la constancia.
+            $status = 'Posiblemente registrado';
+            $messageError = $failure['friendly'];
+            $notes = null;
+            $duplicate = true;
+
+            $resilience->markDuplicate($document, (string) $codeError);
+
+            Log::warning('SUNAT: comprobante posiblemente ya registrado', [
+                'document_id' => $document->id,
+                'comprobante' => trim($document->invoice_serie.'-'.$document->invoice_correlative),
+                'codigo' => (string) $codeError,
+            ]);
+        } elseif (! $res->isSuccess() && $failure !== null && $failure['retryable']) {
+            $status = 'Pendiente';
+            // Se muestra el error original; no se encola, el reenvío es manual.
+            $messageError = $failure['technical'];
+            $notes = null;
+            $manual = true;
+
+            $resilience->markPendingManual($document, $failure['kind'], $failure['technical']);
+
+            Log::warning('SUNAT: comprobante pendiente para envío manual', [
+                'document_id' => $document->id,
+                'comprobante' => trim($document->invoice_serie.'-'.$document->invoice_correlative),
+                'tipo' => $document->invoice_type_doc,
+                'kind' => $failure['kind'],
+                'technical' => mb_substr((string) $failure['technical'], 0, 500),
+            ]);
+        } elseif ($res->isSuccess()) {
+            // Un CDR con observaciones (2325) también es una aceptación.
+            $resilience->markSent($document, $status !== 'Rechazada');
+        } elseif ($failure !== null && ! $failure['retryable']) {
+            // Rechazo de negocio: no se reintenta solo y sale de la cola.
+            $resilience->markSent($document, false);
+        }
+
         $document->invoice_response_code = $codeError;
         $document->invoice_response_description = $messageError;
         $document->invoice_notes = $notes;
@@ -83,7 +175,14 @@ class Boleta
 
         $document->save();
 
-        return array('success' => $res->isSuccess(), 'code' => $codeError, 'message' => $messageError, 'notes' => $notes);
+        return array(
+            'success' => $res->isSuccess(),
+            'duplicate' => $duplicate,
+            'manual' => $manual,
+            'code' => $codeError,
+            'message' => $messageError,
+            'notes' => $notes,
+        );
     }
 
     public function setDocument($document, $tipDet = '022', $ipMeP = '001')
@@ -210,7 +309,11 @@ class Boleta
                 'filePath' => $document->invoice_pdf
             );
         } catch (Exception $e) {
-            var_dump($e);
+            // El error va al log: imprimirlo en la respuesta volcaba la excepcion
+            // completa (con su traza) y podia devolver gigabytes al navegador.
+            Log::error('Boleta::getBoletatDomPdf no pudo generar el PDF del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
 
@@ -232,7 +335,9 @@ class Boleta
                 'filePath' => $filePath
             );
         } catch (Exception $e) {
-            var_dump($e);
+            Log::error('Boleta::getBoletatPdf no pudo generar el PDF del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
     public function getBoletaXML($id)
@@ -256,7 +361,10 @@ class Boleta
                 'filePath' => $document->invoice_xml
             );
         } catch (Exception $e) {
-            var_dump($e);
+            // Sin XML el correo sale igual, solo que sin ese adjunto: se avisa en el log.
+            Log::warning('Boleta::getBoletaXML no pudo firmar el XML del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
     public function getBoletaCDR($id)
@@ -269,7 +377,9 @@ class Boleta
                 'filePath' => $document->invoice_cdr
             );
         } catch (Exception $e) {
-            var_dump($e);
+            Log::error('Boleta::getBoletaCDR no pudo leer el CDR del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
 

@@ -15,8 +15,16 @@ class CompanyBilletera extends Model
         'account_name',
         'account_number',
         'qr_image',
+        'has_payment_link',
         'bank_account_id',
+        'bank_transfer_days',
         'status',
+    ];
+
+    protected $casts = [
+        'bank_transfer_days' => 'integer',
+        'has_payment_link' => 'boolean',
+        'status' => 'boolean',
     ];
 
     public function billetera(): BelongsTo

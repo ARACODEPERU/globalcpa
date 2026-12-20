@@ -31,6 +31,8 @@ use App\Models\SaleProduct;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Greenter\Model\Sale\Cuota;
+use App\Helpers\Invoice\Sunat\SunatResilience;
+
 class Factura
 {
     protected $see;
@@ -44,14 +46,24 @@ class Factura
     }
     public function create($document_id)
     {
+        $document = null;
+        $res = null;
+
         try {
             $document = SaleDocument::with(['quotas' => function ($query) {
                 $query->orderBy('due_date', 'asc'); // Ordena las cuotas por fecha de pago ascendente
             }])->find($document_id);
 
             $invoice = $this->setDocument($document);
-            $see = $this->util->getSee();
-            $res = $see->send($invoice);
+
+            // Resiliencia: getSee()/send() pueden lanzar por timeout, error cURL o
+            // SOAP. La capa los captura y devuelve un resultado con el mismo
+            // contrato, de modo que la venta nunca se bloquea por la red.
+            $resilience = app(SunatResilience::class);
+            $send = $resilience->send($this->util, $invoice);
+            $see = $send['see'];
+            $res = $send['outcome'];
+            $failure = $res->isSuccess() ? null : $resilience->describeFailure($res);
 
             // === DEBUG: Log detallado de respuesta SUNAT ===
             if (!$res->isSuccess()) {
@@ -74,7 +86,9 @@ class Factura
             //fecha en la que se envio a sunat el documento
             $document->invoice_send_date = Carbon::now();
 
-            $document->invoice_xml = $this->util->writeXml($invoice, $see->getFactory()->getLastXml());
+            if ($send['xml'] !== null) {
+                $document->invoice_xml = $this->util->writeXml($invoice, $send['xml']);
+            }
             $document->invoice_document_name = $invoice->getName();
             $notes = null;
             $status = null;
@@ -105,15 +119,10 @@ class Factura
                 $codeError = $error->getCode();
                 $originalMessage = $error->getMessage();
                 $messageError = $originalMessage;
-                $connectionErrorCodes = [130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 1033];
+                $status = 'Rechazada';
 
-                // Error 0109 - SUNAT autenticación no disponible
-                if ($codeError === '0109' || stripos($messageError, '0109') !== false) {
-                    $status = 'Pendiente de Reintento';
-                    $messageError = "SUNAT no responde (error {$codeError}). El comprobante quedará pendiente para reintento manual. Detalle: {$originalMessage}";
-                }
                 // Error 2223 - Archivo ya presentado, intentar recuperar CDR
-                elseif ($codeError === '2223' || stripos($messageError, '2223') !== false) {
+                if ($codeError === '2223' || stripos($messageError, '2223') !== false) {
                     $ticket = $res->getTicket();
                     if (!$ticket) {
                         preg_match('/ticket[:\s]+([A-Z0-9\-]+)/i', $messageError, $matches);
@@ -137,38 +146,86 @@ class Factura
                                     $notes = json_encode($cdr->getNotes(), JSON_UNESCAPED_UNICODE);
                                 }
                             } else {
-                                $status = 'Pendiente de Reintento';
+                                $status = 'Pendiente';
                                 $messageError = "El archivo ya fue presentado (error {$codeError}) pero no se pudo recuperar la constancia. Ticket: {$ticket}. Detalle: {$originalMessage}";
                             }
                         } catch (\Exception $e) {
-                            $status = 'Pendiente de Reintento';
+                            $status = 'Pendiente';
                             $messageError = "Error al consultar ticket recuperado (error {$codeError}): ".$e->getMessage().". Detalle SUNAT: {$originalMessage}";
                         }
                     } else {
-                        if (in_array((int)$codeError, $connectionErrorCodes) || (int)$codeError === -1 || (int)$codeError === 0) {
-                            $status = 'Error de Conexión';
-                        } else {
-                            $status = 'Rechazada';
-                        }
+                        $status = 'Pendiente';
+                        $messageError = "El archivo ya fue presentado (error {$codeError}) pero no se pudo recuperar la constancia. Detalle: {$originalMessage}";
                     }
                 }
-                // Error HTTP - SUNAT respondió con error HTTP (ej: 502 Bad Gateway, 400 Bad Request)
-                elseif (!is_numeric($codeError) && strtolower($codeError) === 'http') {
-                    $status = 'Pendiente de Reintento';
-                    $messageError = "SUNAT respondió con error HTTP ({$originalMessage}). Es probable que SUNAT esté presentando picos de sobrecarga. Reintente más tarde. Si el error persiste, verifique: credenciales SOL, certificado digital o datos del XML.";
-                }
-                // Otros errores numéricos
+                // Cualquier otro fallo conserva el detalle original. Si es
+                // reintentable, la rama de abajo lo deja pendiente/manual.
                 else {
-                    $code = (int)$codeError;
-                    if (in_array($code, $connectionErrorCodes) || $code === -1 || $code === 0) {
-                        $status = 'Error de Conexión';
-                        $messageError = "SUNAT no responde (error {$codeError}). El comprobante está en espera para reintento automático. Detalle: {$originalMessage}";
-                    } else {
-                        $status = 'Rechazada';
-                        $messageError = "Error de SUNAT (error {$codeError}). Detalle: {$originalMessage}";
-                    }
+                    $status = 'Rechazada';
+                    $messageError = "Error de SUNAT (error {$codeError}). Detalle: {$originalMessage}";
                 }
             }
+            // Resultado no exitoso: 1033 se revisa, lo reintentable queda
+            // pendiente para reenvío manual y el rechazo de negocio sale de él.
+            $duplicate = false;
+            $manual = false;
+
+            if (! $res->isSuccess() && $failure !== null && $failure['kind'] === SunatResilience::KIND_DUPLICATE) {
+                // 1033: SUNAT indica que el comprobante ya estaría registrado.
+                // No se reenvía solo; se deja para revisar la constancia (CDR).
+                $status = 'Posiblemente registrado';
+                $messageError = $failure['friendly'];
+                $notes = null;
+                $duplicate = true;
+
+                $resilience->markDuplicate($document, (string) $codeError);
+
+                Log::warning('SUNAT: comprobante posiblemente ya registrado', [
+                    'document_id' => $document->id,
+                    'comprobante' => trim($document->invoice_serie.'-'.$document->invoice_correlative),
+                    'codigo' => (string) $codeError,
+                ]);
+            } elseif (! $res->isSuccess() && $failure !== null && $failure['retryable']) {
+                $status = 'Pendiente';
+                // Se muestra el error original para que el usuario sepa qué
+                // pasó. No se encola: el reenvío es manual.
+                $messageError = $failure['technical'];
+                $notes = null;
+                $manual = true;
+
+                $resilience->markPendingManual($document, $failure['kind'], $failure['technical']);
+
+                Log::warning('SUNAT: comprobante pendiente para envío manual', [
+                    'document_id' => $document->id,
+                    'comprobante' => trim($document->invoice_serie.'-'.$document->invoice_correlative),
+                    'tipo' => $document->invoice_type_doc,
+                    'kind' => $failure['kind'],
+                    'technical' => mb_substr((string) $failure['technical'], 0, 500),
+                ]);
+            } elseif (! $res->isSuccess() && $failure !== null && ! $failure['retryable'] && $status === 'Pendiente') {
+                // 2223: SUNAT ya tenía el archivo, pero no se pudo recuperar la
+                // constancia. Queda pendiente para revisión manual.
+                $status = 'Pendiente';
+                $notes = null;
+                $manual = true;
+
+                $resilience->markPendingManual($document, SunatResilience::KIND_UNKNOWN, (string) $messageError);
+
+                Log::warning('SUNAT: comprobante pendiente para revisión manual', [
+                    'document_id' => $document->id,
+                    'comprobante' => trim($document->invoice_serie.'-'.$document->invoice_correlative),
+                    'tipo' => $document->invoice_type_doc,
+                    'technical' => mb_substr((string) $messageError, 0, 500),
+                ]);
+            } elseif ($res->isSuccess()) {
+                // Un CDR con observaciones (2325) también es una aceptación.
+                $resilience->markSent($document, $status !== 'Rechazada');
+            } elseif ($failure !== null && ! $failure['retryable']) {
+                // Rechazo de negocio: no se reintenta solo. Si el caso 2223
+                // recuperó un CDR aceptado, se marca como aceptado.
+                $resilience->markSent($document, $status === 'Aceptada');
+            }
+
             $document->invoice_response_code = $codeError;
             $document->invoice_response_description = $messageError;
             $document->invoice_notes = $notes;
@@ -176,9 +233,27 @@ class Factura
 
             $document->save();
 
-            return array('success' => $res->isSuccess(), 'code' => $codeError, 'message' => $messageError, 'notes' => $notes);
-        } catch (\Exception $e) {
-            return array('success' => false, 'code' => 0, 'message' => $e->getMessage(), 'notes' => 'Error de falta de datos en el sistema');
+            return array(
+                'success' => $res->isSuccess(),
+                'duplicate' => $duplicate,
+                'manual' => $manual,
+                'code' => $codeError,
+                'message' => $messageError,
+                'notes' => $notes,
+            );
+        } catch (\Throwable $e) {
+            if ($document instanceof SaleDocument && (! $res || ! $res->isSuccess())) {
+                return app(SunatResilience::class)->markPreparationFailure($document, $e);
+            }
+
+            return array(
+                'success' => false,
+                'duplicate' => false,
+                'manual' => false,
+                'code' => SunatResilience::CODE_CONNECTION,
+                'message' => get_class($e).': '.$e->getMessage(),
+                'notes' => null,
+            );
         }
     }
 
@@ -407,7 +482,11 @@ class Factura
                 'filePath' => $document->invoice_pdf
             );
         } catch (Exception $e) {
-            var_dump($e);
+            // El error va al log: imprimirlo en la respuesta volcaba la excepcion
+            // completa (con su traza) y podia devolver gigabytes al navegador.
+            Log::error('Factura::getFacturaDomPdf no pudo generar el PDF del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
 
@@ -427,7 +506,9 @@ class Factura
                 'filePath' => $filePath
             );
         } catch (Exception $e) {
-            var_dump($e);
+            Log::error('Factura::getFacturaPdf no pudo generar el PDF del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
     public function getFacturaXML($id)
@@ -449,7 +530,10 @@ class Factura
                 'filePath' => $document->invoice_xml
             );
         } catch (Exception $e) {
-            var_dump($e);
+            // Sin XML el correo sale igual, solo que sin ese adjunto: se avisa en el log.
+            Log::warning('Factura::getFacturaXML no pudo firmar el XML del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
 
@@ -490,7 +574,9 @@ class Factura
                 'filePath' => $document->invoice_cdr
             );
         } catch (Exception $e) {
-            var_dump($e);
+            Log::error('Factura::getFacturaCDR no pudo leer el CDR del documento '.$id.': '.$e->getMessage());
+
+            return null;
         }
     }
 

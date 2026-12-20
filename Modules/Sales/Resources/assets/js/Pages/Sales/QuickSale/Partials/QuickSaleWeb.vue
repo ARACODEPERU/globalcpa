@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import QuickSaleCheckoutPanel from './QuickSaleCheckoutPanel.vue';
 
 const props = defineProps({
@@ -10,19 +10,33 @@ const props = defineProps({
     paymentMethods: { type: Array, default: () => [] },
     currencySymbol: { type: String, default: 'S/' },
     exchangeRate: { type: Number, default: null },
+    searchQuery: { type: Object, default: null },
 });
 
 const emit = defineEmits(['add-to-cart', 'update-qty', 'update-discount', 'remove-item', 'checkout']);
 
 const search = ref('');
 
+// El asistente de voz envía { text, id }: cada envío es un objeto nuevo.
+watch(() => props.searchQuery, (request) => {
+    if (request && typeof request.text === 'string') {
+        search.value = request.text;
+    }
+});
+
+const normalizeSearch = (text) => String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+// Filtra por palabras, sin distinguir tildes ni mayúsculas.
 const filteredProducts = () => {
-    if (!search.value) return props.products;
-    const s = search.value.toLowerCase();
-    return props.products.filter(p =>
-        p.description?.toLowerCase().includes(s) ||
-        p.interne?.toLowerCase().includes(s)
-    );
+    const tokens = normalizeSearch(search.value).trim().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return props.products;
+    return props.products.filter(p => {
+        const haystack = `${normalizeSearch(p.description)} ${normalizeSearch(p.interne)}`;
+        return tokens.every(token => haystack.includes(token));
+    });
 };
 
 const getProductPrice = (product) => {
