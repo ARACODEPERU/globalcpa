@@ -78,6 +78,7 @@ class ApisnetPeController extends Controller
                     'success' => true,
                     'person' => [
                         'razon_social' => $data['razon_social'],
+                        'nombre_comercial' => $data['nombre_comercial'] ?? null,
                         'numero_documento' => $data['numero_documento'],
                         'direccion' => $data['direccion'],
                         'estado' => $data['estado'],
@@ -209,6 +210,7 @@ class ApisnetPeController extends Controller
                 'success' => true,
                 'person' => [
                     'razon_social' => $data['nombre_o_razon_social'],
+                    'nombre_comercial' => $data['nombre_comercial'] ?? null,
                     'numero_documento' => $data['ruc'],
                     'direccion' => $data['direccion_simple'],
                     'estado' => $data['estado_del_contribuyente'],

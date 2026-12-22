@@ -17,6 +17,8 @@ class CompanyBilleteraController extends Controller
             'account_number' => ['required', 'string', 'max:255'],
             'qr_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:3072'],
             'bank_account_id' => ['nullable', 'integer', 'exists:bank_accounts,id'],
+            'has_payment_link' => ['nullable', 'boolean'],
+            'bank_transfer_days' => ['nullable', 'integer', 'min:0', 'max:30'],
         ]);
 
         $data = [
@@ -24,6 +26,9 @@ class CompanyBilleteraController extends Controller
             'account_name' => $request->get('account_name'),
             'account_number' => $request->get('account_number'),
             'bank_account_id' => $request->get('bank_account_id') ?: null,
+            // Si la billetera permite pago mediante enlace (lo usa la negociacion).
+            'has_payment_link' => $request->boolean('has_payment_link'),
+            'bank_transfer_days' => max(0, (int) $request->get('bank_transfer_days', 0)),
             'status' => $request->boolean('status'),
         ];
 

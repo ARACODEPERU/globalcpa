@@ -146,12 +146,22 @@
         }
 
         .footer-links-extra a {
+            display: inline-flex;
+            align-items: center;
             font-size: 0.82rem;
             text-decoration: underline;
         }
 
         .footer-links-extra i {
             margin-right: 6px;
+        }
+
+        .footer-links-extra img {
+            display: inline-block;
+            width: 0.82rem;
+            height: 0.82rem;
+            margin-right: 6px;
+            flex: 0 0 auto;
         }
 
         .complaints-book-wrapper {
@@ -273,7 +283,7 @@
 
                     <div class="footer-links-extra">
                         <a href="https://open.spotify.com/show/5U5IbzbehsV7zxIgdtDZBo" target="_blank" rel="noopener">
-                            <i class="fa fa-headphones" style="color: #1DB954;" aria-hidden="true"></i>Spotify
+                            <img loading="lazy" decoding="async" src="{{ asset('themes/webpage/images/logos/spotify.svg') }}" alt="Spotify">Spotify
                         </a>
                         <a href="https://whatsapp.com/channel/0029VasF8Tl84Om6bo0ZdA2o" target="_blank" rel="noopener">
                             <i class="fa fa-whatsapp" style="color: #25D366;" aria-hidden="true"></i>Canal de WhatsApp
