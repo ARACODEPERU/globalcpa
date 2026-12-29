@@ -19,8 +19,11 @@ use Modules\Academic\Operations\StudentSubscription;
 use Modules\Academic\Services\SubscriptionPreapprovalService;
 use Modules\Onlineshop\Entities\OnliSale;
 use MercadoPago\MercadoPagoConfig;
+use MercadoPago\Client\Common\RequestOptions;
 use MercadoPago\Client\Preference\PreferenceClient;
 use MercadoPago\Client\Payment\PaymentClient;
+use Modules\Integrationhub\Services\MercadoPagoCredentials;
+use Modules\Integrationhub\Services\MercadoPagoPaymentService;
 use Modules\Academic\Emails\CratitudeCoursePurchase;
 use Modules\Academic\Entities\AcaCapRegistration;
 use Modules\Academic\Entities\AcaCourse;
@@ -37,7 +40,7 @@ class MercadopagoController extends Controller
     public function formPay(Request $request, $id)
     {
         $personInvoice = $request->get('personInvoice');
-        MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        MercadoPagoConfig::setAccessToken(app(MercadoPagoCredentials::class)->accessToken());
         $client = new PreferenceClient();
         $items = [];
 
@@ -87,14 +90,14 @@ class MercadopagoController extends Controller
             'subscription' => $subscription,
             'samount' => floatval($amount),
             'personInvoice' => $personInvoice,
-            'MERCADOPAGO_KEY' => config('services.mercadopago.key'),
+            'MERCADOPAGO_KEY' => app(MercadoPagoCredentials::class)->publicKey(),
             'legalDocuments' => CmsLegalDocument::checkoutDocuments(),
         ]);
     }
 
     public function processPayment(Request $request, $id)
     {
-        \MercadoPago\MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        \MercadoPago\MercadoPagoConfig::setAccessToken(app(MercadoPagoCredentials::class)->accessToken());
 
         $client = new \MercadoPago\Client\Payment\PaymentClient();
         $payment_server = null;
@@ -243,7 +246,7 @@ class MercadopagoController extends Controller
 
     public function createPreference(Request $request)
     {
-        MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        MercadoPagoConfig::setAccessToken(app(MercadoPagoCredentials::class)->accessToken());
         $client = new PreferenceClient();
         $items = [];
         $msg = null;
@@ -277,7 +280,7 @@ class MercadopagoController extends Controller
 
     public function createItemsPreference(Request $request)
     {
-        MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        MercadoPagoConfig::setAccessToken(app(MercadoPagoCredentials::class)->accessToken());
         $client = new PreferenceClient();
         $items = [];
         $msg = null;
@@ -316,7 +319,13 @@ class MercadopagoController extends Controller
 
     public function processPaymentCourses(Request $request)
     {
-        \MercadoPago\MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        $mpAccessToken = app(MercadoPagoCredentials::class)->accessToken();
+
+        if (! filled($mpAccessToken)) {
+            return response()->json(['error' => 'MercadoPago no esta configurado correctamente.'], 422);
+        }
+
+        \MercadoPago\MercadoPagoConfig::setAccessToken($mpAccessToken);
 
         $client = new \MercadoPago\Client\Payment\PaymentClient();
         //dd($request->all());
@@ -334,7 +343,22 @@ class MercadopagoController extends Controller
                 ], 422);
             }
 
-            $res = DB::transaction(function () use ($request, $client, $amount, $products, $student, $personInvoice) {
+            $paymentService = app(MercadoPagoPaymentService::class);
+
+            // Fila pendiente con la referencia propia, los cursos y el monto
+            // antes de cobrar: el webhook la completa con comisión e IGV.
+            $prepared = $paymentService->prepare([
+                'origin_type' => 'onli_sale',
+                'origin_id' => null,
+                'gross_amount' => $amount,
+                'currency' => 'PEN',
+                'installments' => (int) ($request->get('installments') ?? 1) ?: 1,
+                'payer_email' => data_get($request->get('payer'), 'email'),
+                'items' => $paymentService->itemsFromCourses(is_array($products) ? $products : []),
+                'description' => 'Carrito de cursos · ' . count(is_array($products) ? $products : []) . ' curso(s)',
+            ]);
+
+            $res = DB::transaction(function () use ($request, $client, $amount, $products, $student, $personInvoice, $prepared) {
 
                 if ($request->get('payment_method_id') == 'yape') {
 
@@ -344,8 +368,17 @@ class MercadopagoController extends Controller
                         "payment_method_id" => "yape",
                         "token" => $request->get('token'),
                         "transaction_amount" => $amount,
+                        "external_reference" => $prepared->external_reference,
+                        "description" => $prepared->description,
+                        "metadata" => [
+                            'origin_type' => 'onli_sale',
+                            'payment_row_id' => (string) $prepared->id,
+                        ],
                     ];
-                    $payment = $client->create($createRequest);
+                    $payment = $client->create(
+                        $createRequest,
+                        new RequestOptions(null, null, ['X-Idempotency-Key: ' . $prepared->idempotency_key])
+                    );
                     $payment_server = 'yape';
                 } else {
                     $createRequest = [
@@ -354,9 +387,18 @@ class MercadopagoController extends Controller
                         "payer" => $request->get('payer'),
                         "payment_method_id" => $request->get('payment_method_id'),
                         "token" => $request->get('token'),
-                        "transaction_amount" => $amount
+                        "transaction_amount" => $amount,
+                        "external_reference" => $prepared->external_reference,
+                        "description" => $prepared->description,
+                        "metadata" => [
+                            'origin_type' => 'onli_sale',
+                            'payment_row_id' => (string) $prepared->id,
+                        ],
                     ];
-                    $payment = $client->create($createRequest);
+                    $payment = $client->create(
+                        $createRequest,
+                        new RequestOptions(null, null, ['X-Idempotency-Key: ' . $prepared->idempotency_key])
+                    );
 
                     $payment_server = 'mercadopago';
                 }
@@ -509,7 +551,8 @@ class MercadopagoController extends Controller
 
                 return [
                     'payment' => $payment,
-                    'message' => $message
+                    'message' => $message,
+                    'sale_id' => $sale->id,
                 ];
             });
 
@@ -517,6 +560,25 @@ class MercadopagoController extends Controller
             $url = route('aca_mycourses');
 
             $payment = $res['payment'];
+
+            // Guarda monto, comisión, IGV, neto y cursos; registra Tesorería si
+            // el pago está aprobado (idempotente con el webhook).
+            try {
+                $onliSale = OnliSale::with('details.item')->find($res['sale_id'] ?? null);
+
+                $paymentService->registerGatewayPayment(
+                    $payment,
+                    $prepared,
+                    false,
+                    $onliSale ? (int) $onliSale->id : null,
+                    $onliSale ? $paymentService->itemsFromOnliSale($onliSale) : null
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[Académico] No se registró el pago de MercadoPago del carrito', [
+                    'payment_row_id' => $prepared->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
 
             // Enviar datos de la compra a N8N via Integrationhub (async)
             if ($payment->status === 'approved') {

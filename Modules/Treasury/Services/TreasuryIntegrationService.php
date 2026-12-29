@@ -504,9 +504,10 @@ class TreasuryIntegrationService
         }
 
         $name = match ($bridge->operation) {
-            'sale_income', 'full_payment', 'down_payment' => 'Cobro de venta',
+            'sale_income', 'full_payment', 'down_payment', 'mp_income' => 'Cobro de venta',
             'quota_payment', 'installment_payment' => 'Abono de cuota',
             'purchase_payment' => 'Pago a proveedor',
+            'mp_fee' => 'Comisión/mantenimiento bancario',
             default => $bridge->type === TreasurySourceMovement::TYPE_INCOME ? 'Otros ingresos' : 'Otros egresos',
         };
 

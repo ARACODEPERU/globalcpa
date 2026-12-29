@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Parameter;
+use App\Support\EmailFooter;
 use App\Support\OrdenDeParametros;
 use App\Support\TrackingScripts;
 use Illuminate\Http\Request;
@@ -17,8 +18,15 @@ class ParametersController extends Controller
     {
         $parameters = (new Parameter())->newQuery();
 
-        if (request()->has('search')) {
-            $parameters->where('description', 'Like', '%' . request()->input('search') . '%');
+        // La búsqueda cubre el código y la descripción; un término vacío no filtra.
+        $search = trim((string) request()->input('search', ''));
+        if ($search !== '') {
+            // Se escapan los comodines para que % y _ se busquen como texto.
+            $patron = '%' . addcslashes($search, '\\%_') . '%';
+            $parameters->where(function ($query) use ($patron) {
+                $query->where('description', 'like', $patron)
+                    ->orWhere('parameter_code', 'like', $patron);
+            });
         }
         // Orden por prefijo del codigo (IA, P, PC, SC, ...) y luego por numero,
         // para que los grupos queden juntos aunque cambien los prefijos.
@@ -53,7 +61,8 @@ class ParametersController extends Controller
         }
         //dd($formatted);
         return Inertia::render('Parameters/List', [
-            'parameters' => $formatted
+            'parameters' => $formatted,
+            'filters' => ['search' => $search],
         ]);
     }
 
@@ -75,8 +84,9 @@ class ParametersController extends Controller
         $valor_seguro = $request->get('value_default');
 
         // P000022 guarda el codigo de Google Tag Manager tal cual; el resto de
-        // textareas se sigue escapando para no inyectar HTML.
-        if($request->get('control_type') == 'tx' && ! TrackingScripts::isRaw($request->get('parameter_code'))){
+        // textareas se sigue escapando para no inyectar HTML, salvo los
+        // parametros PS- (footer de correo), que admiten HTML.
+        if($request->get('control_type') == 'tx' && ! TrackingScripts::isRaw($request->get('parameter_code')) && ! EmailFooter::isRawCode($request->get('parameter_code'))){
             $value_default = $request->get('value_default');
             // Convertir los caracteres especiales a entidades HTML
             $valor_seguro = htmlspecialchars($value_default, ENT_QUOTES, 'UTF-8');
@@ -113,8 +123,9 @@ class ParametersController extends Controller
         $valor_seguro = $request->get('value_default');
 
         // P000022 guarda el codigo de Google Tag Manager tal cual; el resto de
-        // textareas se sigue escapando para no inyectar HTML.
-        if($request->get('control_type') == 'tx' && ! TrackingScripts::isRaw($request->get('parameter_code'))){
+        // textareas se sigue escapando para no inyectar HTML, salvo los
+        // parametros PS- (footer de correo), que admiten HTML.
+        if($request->get('control_type') == 'tx' && ! TrackingScripts::isRaw($request->get('parameter_code')) && ! EmailFooter::isRawCode($request->get('parameter_code'))){
             $value_default = $request->get('value_default');
             // Convertir los caracteres especiales a entidades HTML
             $valor_seguro = htmlspecialchars($value_default, ENT_QUOTES, 'UTF-8');

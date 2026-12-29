@@ -119,13 +119,47 @@ class TreasuryHooks
             return false;
         }
 
-        return TreasurySourceMovement::query()
+        $registrado = TreasurySourceMovement::query()
             ->where('source_type', 'onli_sale')
             ->whereIn('source_id', $onlineSaleIds)
             ->where('operation', 'cart_income')
             ->where('status', TreasurySourceMovement::STATUS_PROCESSED)
             ->whereNotNull('treasury_transaction_id')
             ->exists();
+
+        if ($registrado) {
+            return true;
+        }
+
+        // El cobro con MercadoPago registra el ingreso desde el servicio de
+        // pagos (source_type mercadopago_payment). Si ese pago ya impactó el
+        // libro, emitir la boleta tampoco debe volver a sumar el dinero.
+        try {
+            $paymentClass = \Modules\Integrationhub\Entities\MercadoPagoPayment::class;
+
+            if (! class_exists($paymentClass) || ! \Illuminate\Support\Facades\Schema::hasTable('mercadopago_payments')) {
+                return false;
+            }
+
+            $paymentIds = $paymentClass::query()
+                ->where('origin_type', 'onli_sale')
+                ->whereIn('origin_id', $onlineSaleIds)
+                ->pluck('id');
+
+            if ($paymentIds->isEmpty()) {
+                return false;
+            }
+
+            return TreasurySourceMovement::query()
+                ->where('source_type', TreasurySourceMovement::SOURCE_MERCADOPAGO_PAYMENT)
+                ->whereIn('source_id', $paymentIds->all())
+                ->where('operation', 'mp_income')
+                ->where('status', TreasurySourceMovement::STATUS_PROCESSED)
+                ->whereNotNull('treasury_transaction_id')
+                ->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**

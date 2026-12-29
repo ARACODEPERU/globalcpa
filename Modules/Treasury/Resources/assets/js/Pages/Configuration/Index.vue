@@ -1,17 +1,27 @@
 <script setup>
     import AppLayout from '@/Layouts/Vristo/AppLayout.vue';
     import Navigation from '@/Components/vristo/layout/Navigation.vue';
-    import { Head, useForm } from '@inertiajs/vue3';
+    import { Head, router, useForm } from '@inertiajs/vue3';
     import InputLabel from '@/Components/InputLabel.vue';
     import InputError from '@/Components/InputError.vue';
     import PrimaryButton from '@/Components/PrimaryButton.vue';
-    import { computed } from 'vue';
-    import { faGear, faTriangleExclamation, faLock, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
+    import { computed, ref } from 'vue';
+    import {
+        faTriangleExclamation,
+        faLock,
+        faCircleInfo,
+        faCopy,
+        faCheck,
+        faKey,
+        faArrowUpRightFromSquare,
+        faCircleCheck,
+    } from '@fortawesome/free-solid-svg-icons';
 
     const props = defineProps({
         settings: { type: Object, required: true },
         history: { type: Array, default: () => [] },
         canManage: { type: Boolean, default: false },
+        mercadopago: { type: Object, default: () => ({ fields: {}, webhook_url: '', panel_url: '' }) },
     });
 
     const fecha = (value) => {
@@ -36,6 +46,170 @@
             'info',
             { duration: 0 }
         );
+    };
+
+    // ---------------------------------------------------------------------
+    // Credenciales de MercadoPago (se guardan en IntegrationHub)
+    // ---------------------------------------------------------------------
+    const mpForm = useForm({
+        public_key: '',
+        access_token: '',
+        webhook_secret: '',
+        test_public_key: '',
+        test_access_token: '',
+    });
+
+    const urlCopiada = ref(false);
+    const borrandoCampo = ref('');
+
+    const mpInputs = [
+        {
+            key: 'public_key',
+            label: 'Public Key',
+            secret: false,
+            required: true,
+            placeholder: 'APP_USR-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+            help: 'Se usa en el formulario de tarjeta. En MercadoPago: Tus integraciones → tu aplicación → Credenciales de producción → Public Key.',
+        },
+        {
+            key: 'access_token',
+            label: 'Access Token de producción',
+            secret: true,
+            required: true,
+            placeholder: 'APP_USR-xxxxxxxxxxxxxxxxxxxxxxxx',
+            help: 'Lo usa el servidor para cobrar y consultar cada pago. Está en la misma pantalla de Credenciales de producción. Debe ser de la misma cuenta que la Public Key.',
+        },
+        {
+            key: 'webhook_secret',
+            label: 'Clave secreta del webhook',
+            secret: true,
+            required: true,
+            placeholder: 'Clave secreta que muestra MercadoPago en Webhooks',
+            help: 'Con esta clave se valida la firma x-signature de cada aviso. Se obtiene en MercadoPago → tu aplicación → Webhooks → Configurar notificaciones (ver pasos abajo).',
+        },
+        {
+            key: 'test_public_key',
+            label: 'Public Key de prueba (opcional)',
+            secret: false,
+            required: false,
+            placeholder: 'TEST-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+            help: 'Solo para probar en modo prueba. Está en Credenciales de prueba de la misma aplicación.',
+        },
+        {
+            key: 'test_access_token',
+            label: 'Access Token de prueba (opcional)',
+            secret: true,
+            required: false,
+            placeholder: 'TEST-xxxxxxxxxxxxxxxxxxxxxxxx',
+            help: 'Solo para probar en modo prueba. No se usa en producción.',
+        },
+    ];
+
+    const mpField = (key) => props.mercadopago.fields?.[key] || {};
+
+    const copiarWebhook = async () => {
+        try {
+            await navigator.clipboard.writeText(props.mercadopago.webhook_url || '');
+            urlCopiada.value = true;
+            setTimeout(() => (urlCopiada.value = false), 2500);
+            window.alertaSistema('URL copiada', 'Pega esta URL en MercadoPago → Webhooks → Configurar notificaciones.', 'success');
+        } catch (e) {
+            window.alertaSistema('No se pudo copiar', 'Selecciona la URL y cópiala a mano.', 'warning');
+        }
+    };
+
+    const guardarMercadoPago = async () => {
+        if (mpForm.processing || !props.canManage) return;
+
+        const persist = () => new Promise((resolve, reject) => {
+            mpForm.post(route('treasury_configuration_mercadopago_update'), {
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    const flash = page?.props?.flash || {};
+                    mpForm.reset();
+                    if (flash.error) {
+                        reject(new Error(flash.error));
+                        return;
+                    }
+                    resolve(flash.success || 'Credenciales de MercadoPago guardadas.');
+                },
+                onError: (errors) => reject(new Error(Object.values(errors || {})[0] || 'Revisa los datos ingresados.')),
+            });
+        });
+
+        const result = await window.alertaSistema(
+            'Guardar credenciales de MercadoPago',
+            'Se guardan en la integración MercadoPago de IntegrationHub. Los campos vacíos conservan el valor que ya tienen. ¿Continuar?',
+            'question',
+            {
+                duration: 0,
+                showCancelButton: true,
+                confirmButtonText: 'Sí, guardar',
+                cancelButtonText: 'Cancelar',
+                loadingText: 'Guardando credenciales...',
+                successMessage: 'Credenciales de MercadoPago guardadas.',
+                errorMessage: 'No se pudieron guardar las credenciales.',
+                showLoaderOnConfirm: true,
+                onConfirm: async () => ({ message: await persist(), type: 'success' }),
+                preConfirm: () => persist(),
+            }
+        );
+
+        if (!result?.isConfirmed) return;
+        if (window.alertaSistema.enAracodito?.()) return;
+        if (result.value) window.alertaSistema('Credenciales guardadas', result.value, 'success');
+    };
+
+    const borrarCampo = async (key) => {
+        if (borrandoCampo.value || !props.canManage) return;
+
+        const label = mpInputs.find((input) => input.key === key)?.label || key;
+
+        const persist = () => new Promise((resolve, reject) => {
+            borrandoCampo.value = key;
+            router.post(
+                route('treasury_configuration_mercadopago_update'),
+                { clear: [key] },
+                {
+                    preserveScroll: true,
+                    onSuccess: (page) => {
+                        borrandoCampo.value = '';
+                        const flash = page?.props?.flash || {};
+                        if (flash.error) {
+                            reject(new Error(flash.error));
+                            return;
+                        }
+                        resolve(flash.success || 'Credencial eliminada.');
+                    },
+                    onError: () => {
+                        borrandoCampo.value = '';
+                        reject(new Error('No se pudo borrar la credencial.'));
+                    },
+                }
+            );
+        });
+
+        const result = await window.alertaSistema(
+            'Quitar credencial',
+            `Se borrará el valor guardado de «${label}». Si tenía respaldo en el .env, se usará ese. ¿Continuar?`,
+            'warning',
+            {
+                duration: 0,
+                showCancelButton: true,
+                confirmButtonText: 'Sí, quitar',
+                cancelButtonText: 'Cancelar',
+                loadingText: 'Quitando credencial...',
+                successMessage: 'Credencial eliminada.',
+                errorMessage: 'No se pudo quitar la credencial.',
+                showLoaderOnConfirm: true,
+                onConfirm: async () => ({ message: await persist(), type: 'success' }),
+                preConfirm: () => persist(),
+            }
+        );
+
+        if (!result?.isConfirmed) return;
+        if (window.alertaSistema.enAracodito?.()) return;
+        if (result.value) window.alertaSistema('Credencial eliminada', result.value, 'success');
     };
 
     const guardar = async () => {
@@ -180,6 +354,150 @@
                     </p>
                     <PrimaryButton :disabled="!canManage || form.processing" @click="guardar">
                         Guardar configuración
+                    </PrimaryButton>
+                </div>
+            </div>
+
+            <!-- MercadoPago: credenciales y webhook de pagos -->
+            <div class="panel p-5">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                    <div class="flex items-start gap-3">
+                        <font-awesome-icon :icon="faKey" class="mt-1 text-primary" />
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white">MercadoPago · Pagos de negociaciones y carrito</h2>
+                            <p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
+                                Credenciales que usan el cobro con tarjeta y el webhook que informa cuánto llegó,
+                                la comisión, el IGV y los cursos pagados. Se guardan en la integración MercadoPago de IntegrationHub.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span
+                            class="rounded-md px-2.5 py-1 text-xs font-medium"
+                            :class="mercadopago.can_charge ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'"
+                        >
+                            <font-awesome-icon :icon="mercadopago.can_charge ? faCircleCheck : faTriangleExclamation" class="mr-1" />
+                            {{ mercadopago.can_charge ? 'Cobro listo' : 'Cobro sin configurar' }}
+                        </span>
+                        <span
+                            class="rounded-md px-2.5 py-1 text-xs font-medium"
+                            :class="mercadopago.webhook_configured ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'"
+                        >
+                            {{ mercadopago.webhook_configured ? 'Webhook listo' : 'Webhook sin configurar' }}
+                        </span>
+                        <a
+                            v-if="mercadopago.integration_edit_url"
+                            :href="mercadopago.integration_edit_url"
+                            class="btn btn-sm btn-outline-primary"
+                        >
+                            Ver integración
+                            <font-awesome-icon :icon="faArrowUpRightFromSquare" class="ml-1" />
+                        </a>
+                    </div>
+                </div>
+
+                <div v-if="!mercadopago.webhook_configured" class="mt-4 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-gray-700 dark:text-gray-200">
+                    <font-awesome-icon :icon="faTriangleExclamation" class="mr-1 text-warning" />
+                    Falta la clave secreta del webhook: MercadoPago enviará los avisos pero se rechazarán hasta configurarla.
+                </div>
+                <div v-if="!mercadopago.can_charge" class="mt-3 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-gray-700 dark:text-gray-200">
+                    <font-awesome-icon :icon="faTriangleExclamation" class="mr-1 text-warning" />
+                    Faltan Public Key o Access Token: los cobros con MercadoPago no se podrán iniciar.
+                </div>
+
+                <!-- URL del webhook -->
+                <div class="mt-5 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                    <InputLabel value="URL del webhook (cópiala en MercadoPago)" class="mb-2" />
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <code class="form-input flex-1 break-all font-mono text-xs">{{ mercadopago.webhook_url }}</code>
+                        <button type="button" class="btn btn-outline-primary whitespace-nowrap" @click="copiarWebhook">
+                            <font-awesome-icon :icon="urlCopiada ? faCheck : faCopy" class="mr-1" />
+                            {{ urlCopiada ? 'Copiada' : 'Copiar URL' }}
+                        </button>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                        En MercadoPago: tu aplicación → Webhooks → Configurar notificaciones → pega esta URL →
+                        marca el evento <strong>Pagos</strong> → Guardar. MercadoPago enviará cada pago a esta dirección.
+                    </p>
+                </div>
+
+                <!-- Campos -->
+                <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    <div v-for="input in mpInputs" :key="input.key">
+                        <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                            <InputLabel :value="input.label + (input.required ? ' *' : '')" />
+                            <span
+                                v-if="mpField(input.key).configured"
+                                class="rounded-md bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success"
+                            >
+                                Configurado<span v-if="mpField(input.key).source === 'env'"> (.env)</span>
+                            </span>
+                            <span
+                                v-else
+                                class="rounded-md bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning"
+                            >
+                                Falta configurar
+                            </span>
+                        </div>
+                        <input
+                            v-model="mpForm[input.key]"
+                            :type="input.secret ? 'password' : 'text'"
+                            class="form-input w-full"
+                            :placeholder="mpField(input.key).masked || input.placeholder"
+                            autocomplete="off"
+                            spellcheck="false"
+                        />
+                        <p class="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{ input.help }}</p>
+                        <InputError :message="mpForm.errors[input.key]" class="mt-1" />
+                        <button
+                            v-if="mpField(input.key).configured && mpField(input.key).source === 'integrationhub'"
+                            type="button"
+                            class="mt-1 text-xs font-medium text-danger hover:underline disabled:opacity-50"
+                            :disabled="borrandoCampo === input.key || !canManage"
+                            @click="borrarCampo(input.key)"
+                        >
+                            Quitar valor guardado
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-4 rounded-lg border border-info/40 bg-info/5 p-3 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                    <p class="font-semibold text-gray-700 dark:text-gray-100">Ayuda paso a paso para conseguir las credenciales</p>
+                    <ol class="mt-2 list-decimal space-y-1.5 pl-5">
+                        <li>
+                            Entra a
+                            <a :href="mercadopago.panel_url" target="_blank" rel="noopener" class="font-medium text-primary underline">
+                                MercadoPago Developers → Tus integraciones
+                            </a>
+                            e ingresa a tu aplicación.
+                        </li>
+                        <li>
+                            En <strong>Credenciales de producción</strong> copia <strong>Public Key</strong> y
+                            <strong>Access Token</strong>. Ambos deben ser de la misma cuenta. Para pruebas usa
+                            <strong>Credenciales de prueba</strong>.
+                        </li>
+                        <li>
+                            En <strong>Webhooks → Configurar notificaciones</strong> pega la URL de arriba, marca el evento
+                            <strong>Pagos</strong> y guarda.
+                        </li>
+                        <li>
+                            En esa misma pantalla de Webhooks copia la <strong>clave secreta</strong> y pégala arriba.
+                            Si no la ves, usa la opción para generarla o regenerarla y copia la nueva.
+                        </li>
+                        <li>Guarda aquí y haz una compra de prueba o usa «Simular notificación» en MercadoPago para comprobar la conexión.</li>
+                    </ol>
+                    <p class="mt-2">
+                        Los valores guardados no se muestran completos: verás solo los últimos caracteres. Deja un campo vacío
+                        para conservar el valor actual. Cada cambio queda en la auditoría de Tesorería sin guardar los secretos.
+                    </p>
+                </div>
+
+                <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="max-w-xl text-xs text-gray-500 dark:text-gray-400">
+                        Al guardar, el cobro de negociaciones, del carrito y el webhook usan estas credenciales al instante.
+                    </p>
+                    <PrimaryButton :disabled="!canManage || mpForm.processing" @click="guardarMercadoPago">
+                        Guardar credenciales de MercadoPago
                     </PrimaryButton>
                 </div>
             </div>

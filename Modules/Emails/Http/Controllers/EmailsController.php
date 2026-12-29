@@ -4,6 +4,7 @@ namespace Modules\Emails\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\SaleDocument;
+use App\Support\EmailFooter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -353,7 +354,7 @@ class EmailsController extends Controller
 
         return response()->json([
             'subject' => $engine->render((string) ($data['subject'] ?? ''), $sample),
-            'html' => $engine->render($data['body'], $sample),
+            'html' => EmailFooter::inject($engine->render($data['body'], $sample)),
             'errors' => $inspection['errors'],
             'warnings' => $inspection['warnings'],
         ]);
@@ -387,7 +388,7 @@ class EmailsController extends Controller
         $engine = app(\Modules\Emails\Support\EmailTemplateEngine::class);
         $sample = EmailTemplateVariables::sample();
         $subject = $engine->render($data['subject'], $sample);
-        $html = $engine->render($data['body'], $sample);
+        $html = EmailFooter::inject($engine->render($data['body'], $sample));
 
         if ($request->boolean('save_first')) {
             if ($template->subject !== $data['subject'] || (string) $template->body !== $data['body']) {

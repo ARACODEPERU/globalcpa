@@ -6,8 +6,10 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
+use Modules\Integrationhub\Services\MercadoPagoCredentials;
 use Modules\Treasury\Entities\TreasuryAuditLog;
 use Modules\Treasury\Exceptions\TreasuryOperationException;
+use Modules\Treasury\Services\TreasuryAuditService;
 use Modules\Treasury\Services\TreasurySettingsService;
 
 /**
@@ -46,7 +48,62 @@ class TreasuryConfigurationController extends Controller
             'settings' => $this->settings->summary(),
             'history' => $history,
             'canManage' => auth()->user()?->hasPermissionTo('treasury_configuracion'),
+            'mercadopago' => app(MercadoPagoCredentials::class)->summary(),
         ]);
+    }
+
+    /**
+     * Guarda las credenciales de MercadoPago en la integración de IntegrationHub.
+     *
+     * Los secretos nunca se devuelven completos ni se guardan en la auditoría:
+     * solo se anota qué campos se cargaron o se borraron. Un campo vacío
+     * conserva el valor que ya estaba guardado.
+     */
+    public function updateMercadoPago(
+        Request $request,
+        MercadoPagoCredentials $credentials,
+        TreasuryAuditService $audit,
+    ) {
+        $this->authorizePermission('treasury_configuracion');
+
+        $data = $request->validate([
+            'public_key' => ['nullable', 'string', 'max:500'],
+            'access_token' => ['nullable', 'string', 'max:1500'],
+            'webhook_secret' => ['nullable', 'string', 'max:1500'],
+            'test_public_key' => ['nullable', 'string', 'max:500'],
+            'test_access_token' => ['nullable', 'string', 'max:1500'],
+            'clear' => ['nullable', 'array'],
+            'clear.*' => ['string', 'in:public_key,access_token,webhook_secret,test_public_key,test_access_token'],
+        ]);
+
+        $clear = $data['clear'] ?? [];
+        unset($data['clear']);
+
+        $before = collect($credentials->summary()['fields'])->map(fn ($field) => (bool) $field['configured'])->all();
+        $changed = $credentials->save($data, $clear);
+
+        if ($changed === []) {
+            return back()->with('error', 'No se cambió ninguna credencial de MercadoPago.');
+        }
+
+        $afterSummary = $credentials->summary();
+        $after = collect($afterSummary['fields'])->map(fn ($field) => (bool) $field['configured'])->all();
+
+        $audit->log(
+            'mercadopago_credentials',
+            $afterSummary['integration_id'] ?? null,
+            'updated',
+            ['configured' => $before],
+            ['configured' => $after],
+            [
+                'critical' => true,
+                'note' => 'Credenciales de MercadoPago actualizadas desde Tesorería → Configuración',
+                'fields' => $changed,
+                'cleared' => $clear,
+            ]
+        );
+
+        return back()->with('success', 'Credenciales de MercadoPago guardadas y auditadas.');
     }
 
     /**

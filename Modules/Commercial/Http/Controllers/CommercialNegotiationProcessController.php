@@ -1249,6 +1249,13 @@ class CommercialNegotiationProcessController extends Controller
                 return;
             }
 
+            // Si la negociación se cobró con MercadoPago, el pago ya registró
+            // el ingreso (bruto), la comisión y su IGV al aprobarse el cobro.
+            // Al aprobar la negociación no se vuelve a sumar el mismo dinero.
+            if ($this->mercadoPagoPaymentAlreadyRegistered($negotiation)) {
+                return;
+            }
+
             $account = $this->treasuryAccountFor($negotiation);
 
             if (! $account) {
@@ -1268,6 +1275,31 @@ class CommercialNegotiationProcessController extends Controller
             );
         } catch (\Throwable $e) {
             Log::warning('[Commercial] No se registro el ingreso de la negociacion '.$negotiation->id.' en tesoreria: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Indica si existe un pago de MercadoPago aprobado y ya registrado en
+     * Tesorería para esta negociación.
+     */
+    private function mercadoPagoPaymentAlreadyRegistered(CommercialNegotiation $negotiation): bool
+    {
+        try {
+            $paymentClass = \Modules\Integrationhub\Entities\MercadoPagoPayment::class;
+
+            if (! class_exists($paymentClass) || ! Schema::hasTable('mercadopago_payments')) {
+                return false;
+            }
+
+            return $paymentClass::query()
+                ->where('origin_type', 'negotiation')
+                ->where('origin_id', (int) $negotiation->id)
+                ->where('status', 'approved')
+                ->whereNotNull('treasury_processed_at')
+                ->whereNull('treasury_reversed_at')
+                ->exists();
+        } catch (\Throwable $e) {
+            return false;
         }
     }
 

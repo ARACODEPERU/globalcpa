@@ -248,4 +248,8 @@ Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('treasury')
     Route::middleware(['middleware' => 'permission:treasury_configuracion', 'throttle:6,1'])
         ->post('configuration/update', [TreasuryConfigurationController::class, 'update'])
         ->name('treasury_configuration_update');
+    // Credenciales de MercadoPago: se guardan en la integración de IntegrationHub.
+    Route::middleware(['middleware' => 'permission:treasury_configuracion', 'throttle:12,1'])
+        ->post('configuration/mercadopago', [TreasuryConfigurationController::class, 'updateMercadoPago'])
+        ->name('treasury_configuration_mercadopago_update');
 });

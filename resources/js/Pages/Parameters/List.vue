@@ -4,9 +4,10 @@
     import { faGears } from "@fortawesome/free-solid-svg-icons";
     import Pagination from '@/Components/Pagination.vue';
     import Keypad from '@/Components/Keypad.vue';
-    import { Link, useForm } from '@inertiajs/vue3';
+    import { Link, router, useForm } from '@inertiajs/vue3';
     import { Dropdown, Menu, MenuItem, Input, Select, Textarea } from 'ant-design-vue';
     import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+>>>>>>> a1036bed0bb4b07e426af508e620b67a0327d112
     import Navigation from '@/Components/vristo/layout/Navigation.vue';
     import iconSearch from '@/Components/vristo/icon/icon-search.vue';
     import iconPlus from '@/Components/vristo/icon/icon-plus.vue';
@@ -89,6 +90,12 @@
     };
 
     onMounted(() => {
+        // Al volver a esta vista con Atrás/Adelante del navegador, Inertia
+        // restaura los datos de la visita anterior sin pedirlos otra vez y se
+        // veía el valor viejo del parámetro. Se piden de nuevo para mostrar
+        // siempre lo último guardado.
+        router.reload({ only: ['parameters', 'filters'], replace: true });
+
         medirCabecera();
         window.addEventListener('resize', medirCabecera);
 
@@ -149,6 +156,14 @@
             : filas;
     });
 
+    // Si una búsqueda deja sin resultados al prefijo activo, se vuelve a
+    // «Todos» para no mostrar una tabla vacía.
+    watch(prefijos, (grupos) => {
+        if (prefijoActivo.value !== null && !grupos.some((grupo) => grupo.prefijo === prefijoActivo.value)) {
+            prefijoActivo.value = null;
+        }
+    });
+
     // Al elegir pestañas se abre la primera para que nunca queden vacías.
     const verPestanas = () => {
         vista.value = 'pestanas';
@@ -196,7 +211,7 @@
                                             type="text"
                                             autocomplete="off"
                                             class="form-input w-full ltr:pl-9 ltr:pr-9"
-                                            placeholder="Buscar por código o descripción"
+                                            placeholder="Código o descripción"
                                         >
                                         <button
                                             v-if="form.search"
@@ -410,15 +425,20 @@
                                             </small>
                                         </template>
                                         <template v-else-if="parameter.control_type == 'tx'">
+                                            <!-- Textarea normal con tirador en la esquina: se puede arrastrar para ampliarla. -->
                                             <Textarea
                                                 v-model:value="parameter.value_default"
-                                                style="width: 100%"
+                                                style="width: 100%; resize: vertical; min-height: 84px"
                                                 show-count
+                                                :rows="3"
                                                 :maxlength="['P000022', 'P000034', 'P000035', 'P000036', 'P000037'].includes(parameter.parameter_code) ? 100000 : 5000"
-                                                :autoSize="{ minRows: 3, maxRows: 20 }"
                                                 @blur="updateDefaultValue(parameter.id, parameter.value_default)"
                                                 >
                                             </Textarea>
+                                            <!-- clear-both: el contador de antd va flotado a la derecha y ocupa su propia linea. -->
+                                            <small class="clear-both block text-gray-500 dark:text-gray-400">
+                                                Arrastra la esquina inferior derecha del campo para ampliarlo.
+                                            </small>
                                             <small v-if="parameter.parameter_code === 'P000022'" class="block text-blue-700 dark:text-blue-300">
                                                 Pega aquí el código completo de GTM, GA4 o píxeles, o solo el ID GTM-XXXXXXX.
                                                 No pegues el mismo contenedor dos veces ni dejes el ID GA4 fijo en el layout.

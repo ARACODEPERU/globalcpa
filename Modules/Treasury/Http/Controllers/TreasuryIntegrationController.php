@@ -4,7 +4,9 @@ namespace Modules\Treasury\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
+use Modules\Integrationhub\Entities\MercadoPagoPayment;
 use Modules\Treasury\Entities\TreasurySourceMovement;
 use Modules\Treasury\Services\TreasuryIntegrationService;
 
@@ -65,7 +67,55 @@ class TreasuryIntegrationController extends Controller
         return Inertia::render('Treasury::Integration/Index', [
             'movements' => $movements,
             'counts' => $counts,
+            'mercadopagoPayments' => $this->mercadopagoPayments(),
         ]);
+    }
+
+    /**
+     * Últimos pagos de MercadoPago con monto bruto, comisión, IGV, neto y
+     * cursos pagados, para revisarlos junto con la bandeja de integración.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function mercadopagoPayments(): array
+    {
+        try {
+            if (! class_exists(MercadoPagoPayment::class) || ! Schema::hasTable('mercadopago_payments')) {
+                return [];
+            }
+
+            return MercadoPagoPayment::query()
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+                ->map(fn (MercadoPagoPayment $payment) => [
+                    'id' => $payment->id,
+                    'provider_payment_id' => $payment->provider_payment_id,
+                    'origin' => $payment->originLabel(),
+                    'origin_type' => $payment->origin_type,
+                    'origin_id' => $payment->origin_id,
+                    'status' => $payment->status,
+                    'status_detail' => $payment->status_detail,
+                    'payment_method' => $payment->payment_method_id,
+                    'payer_email' => $payment->payer_email,
+                    'items' => $payment->itemsLabel(),
+                    'gross_amount' => (float) $payment->gross_amount,
+                    'mp_fee' => (float) $payment->mp_fee,
+                    'mp_fee_igv' => (float) $payment->mp_fee_igv,
+                    'net_received_amount' => $payment->net_received_amount !== null
+                        ? (float) $payment->net_received_amount
+                        : null,
+                    'currency' => $payment->currency ?: 'PEN',
+                    'payment_date' => ($payment->payment_date ?: $payment->created_at)?->format('d/m/Y H:i'),
+                    'treasury_status' => $payment->treasury_status,
+                    'treasury_processed_at' => $payment->treasury_processed_at?->format('d/m/Y H:i'),
+                    'treasury_error' => $payment->treasury_error,
+                    'notified_at' => $payment->notified_at?->format('d/m/Y H:i'),
+                ])
+                ->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     public function retry(Request $request, TreasuryIntegrationService $integration)

@@ -6,24 +6,25 @@ use App\Models\Person;
 use App\Models\Sale;
 use App\Models\SaleProduct;
 use App\Models\User;
-use App\Support\CourseInterestAreas;
-use App\Support\LeadConsent;
-use App\Support\PersonRegistrationGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Modules\CMS\Entities\CmsLegalDocument;
 use Modules\CMS\Entities\CmsSection;
 use Modules\Onlineshop\Entities\OnliItem;
 use Modules\Academic\Entities\AcaCourse;
 use Modules\Academic\Entities\AcaCategoryCourse;
-use Modules\Academic\Entities\AcaSubscriptionTracking;
-use Modules\Academic\Entities\AcaSubscriptionType;
 use Modules\Onlineshop\Entities\OnliSale;
 use Modules\Onlineshop\Entities\OnliSaleDetail;
+use Modules\Onlineshop\Entities\OnliCarritoAbandonado;
+use Modules\Commercial\Support\LegalAcceptance;
+use Modules\Commercial\Support\LegalChecks;
+use Modules\Integrationhub\Services\MercadoPagoCredentials;
+use Modules\Integrationhub\Services\MercadoPagoPaymentService;
 use Modules\Academic\Entities\AcaTeacher;
 use MercadoPago\MercadoPagoConfig;
+use MercadoPago\Client\Common\RequestOptions;
 use MercadoPago\Client\Preference\PreferenceClient;
 use MercadoPago\Client\Payment\PaymentClient;
 use Illuminate\Support\Facades\Validator;
@@ -35,27 +36,32 @@ use App\Models\Country;
 use App\Models\Department;
 use App\Models\District;
 use Carbon\Carbon;
-use Modules\Onlineshop\Jobs\ProcessCompra;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
 use Modules\Academic\Entities\AcaStudent;
 use Modules\Academic\Entities\AcaCapRegistration;
 use Modules\Academic\Entities\AcaCourseLanding;
-use Illuminate\Support\Facades\DB;
+use Modules\Academic\Entities\AcaStudentCoursesInterest;
 use Modules\CMS\Entities\CmsLanding;
-use Modules\CMS\Entities\CmsLandingLead;
-use Modules\CMS\Entities\CmsTestimony;
-use Modules\Onlineshop\Entities\OnliCarritoAbandonado;
-use Modules\Onlineshop\Entities\OnliPaymentProblem;
-use Modules\Blog\Entities\BlogArticle;
-use Modules\Blog\Entities\BlogCategory;
-use Modules\Academic\Support\CourseSchedule;
-use Modules\Commercial\Support\BaseTexts;
-use Modules\Security\Entities\SecurityBaseText;
+use Modules\Socialevents\Entities\EvenEvent;
+use App\Models\Parameter;
+use App\Support\PaginaPrincipal;
+use App\Support\PersonUserPersistenceVerifier;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
+
 
 class WebPageController extends Controller
 {
+    /**
+     * Campo trampa del formulario de contacto: viaja oculto en el modal de
+     * asesoría y en la página de /contacto, así que ninguna persona lo rellena.
+     * Solo lo completan los bots que rellenan todo lo que encuentran.
+     */
+    private const CAMPO_TRAMPA = 'website';
+
+    private const MENSAJE_EXITO = '¡Mensaje enviado correctamente! Nos pondremos en contacto contigo pronto.';
+
     protected $listcard;
 
     public function __construct()
@@ -72,58 +78,53 @@ class WebPageController extends Controller
             ->get();
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        return view('pages.home');
+        // Portada publicada en la raíz del dominio: la elige el parámetro
+        // PW00001 desde Parámetros y el catálogo de portadas disponibles vive en
+        // config/pagina_principal.php (ver App\Support\PaginaPrincipal).
+        $portada = PaginaPrincipal::seleccionada();
+        //dd($portada);
+        // La portada de torneos es la única que necesita datos de la base de
+        // datos; las demás se renderizan solas.
+        if ($portada === PaginaPrincipal::TORNEOS) {
+            $eventos = EvenEvent::whereHas('editions', function ($q) {
+                $q->where('landing_published', true);
+            })->with(['editions' => function ($q) {
+                $q->where('landing_published', true)->orderBy('start_date', 'desc');
+            }])->withCount(['editions as editions_count' => function ($q) {
+                $q->where('landing_published', true);
+            }])->get();
+
+            $eventos->each(function ($evento) {
+                $evento->editions->loadCount('equipos');
+            });
+
+            return view(PaginaPrincipal::vista($portada), compact('eventos'));
+        }
+
+        return view(PaginaPrincipal::vista($portada));
     }
 
     public function academy()
     {
-        return view('pages.academy');
+        return view('aracode.pages.academy');
     }
 
     public function landing($slug)
     {
-        $landingPage = CmsLanding::where('menu_id', '01')->first();
-
-        return view('pages.landing', $this->freeCourseLandingData($landingPage));
-    }
-
-    /**
-     * Vista previa de la landing de curso gratis.
-     *
-     * Solo accesible para los roles admin y Administrador (ver
-     * Modules/CMS/Routes/web.php). Usa la misma vista publica para que el
-     * administrador vea exactamente como quedara con los cursos elegidos.
-     */
-    public function freeCourseLandingPreview($menuId = '01')
-    {
-        $landingPage = CmsLanding::where('menu_id', $menuId)->firstOrFail();
-
-        return view('pages.landing', $this->freeCourseLandingData($landingPage, true));
-    }
-
-    /**
-     * Datos compartidos por la landing publica de curso gratis y su vista previa.
-     */
-    private function freeCourseLandingData(?CmsLanding $landingPage, bool $previewMode = false): array
-    {
-        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))->with('course')->latest()->get();
+        $courses = OnliItem::whereHas('course')->with('course')->latest()->get();
         //$courses = $courses->shuffle();
         $categories = AcaCategoryCourse::all();
         $types = getEnumValues('onli_items', 'additional', 0, 1);
 
-        $ids = $landingPage ? ($landingPage->data_related['items'] ?? []) : [];
+        //$landingPage = CmsLanding::where('slug', $slug)->first();
+        $landingPage = CmsLanding::where('menu_id', '01')->first();
 
-        $coursesFree = AcaCourse::whereIn('id', $ids)->where('status', true)->get();
 
-        // Cuantos cursos gratis puede elegir el usuario en la landing (1 a 3).
-        $freeCoursesCount = max(1, min(3, (int) ($landingPage->free_courses_count ?? 1) ?: 1));
+        $ids = $landingPage->data_related['items'] ?? [];
 
-        // Vigencia de la promocion: pasado el ultimo dia, la landing se muestra
-        // como terminada y deja de aceptar registros.
-        $promoEnd = $this->freeCoursePromoEnd($landingPage);
-        $promoExpired = $this->freeCoursePromoExpired($landingPage);
+        $coursesFree = AcaCourse::whereIn('id', $ids)->get();
 
         $title = CmsSection::where('component_id', 'cursos_titulo_area_15')  //siempre cambiar el id del componente
             ->join('cms_section_items', 'section_id', 'cms_sections.id')
@@ -143,7 +144,7 @@ class WebPageController extends Controller
 
         $p = 12; //numero de cursos mostrados PAGINACION
 
-        return [
+        return view('aracode.pages.landing', [
             'courses' => $courses,
             'categories' => $categories,
             'title' => $title,
@@ -153,558 +154,116 @@ class WebPageController extends Controller
             'coursesFree' => $coursesFree,
             'countries' => $countries,
             'documentTypes' => $documentTypes,
-            'ubigeo' => $ubigeo,
-            'previewMode' => $previewMode,
-            'freeCoursesCount' => $freeCoursesCount,
-            'interestAreas' => $this->freeCourseInterestAreas(),
-            'promoEnd' => $promoEnd,
-            'promoExpired' => $promoExpired,
-        ];
+            'ubigeo' => $ubigeo
+        ]);
     }
 
-    /**
-     * Areas de interes del paso 2 de la landing, listas para pintar las tarjetas.
-     * No tienen imagen propia: son un listado fijo de temas, no cursos.
-     */
-    private function freeCourseInterestAreas()
+    public function nosotros()
     {
-        return collect(CourseInterestAreas::all())
-            ->map(fn ($area) => (object) ['image' => null, 'description' => $area])
-            ->values();
-    }
 
-    /**
-     * Ultimo dia de la promocion de la landing de curso gratis.
-     * Devuelve null cuando la landing no define fecha de fin.
-     */
-    private function freeCoursePromoEnd(?CmsLanding $landingPage): ?Carbon
-    {
-        if (!$landingPage || !filled($landingPage->date_end)) {
-            return null;
-        }
+        $banner = CmsSection::where('component_id', 'nosotros_banner_area_11')  //siempre cambiar el id del componente
+            ->join('cms_section_items', 'section_id', 'cms_sections.id')
+            ->join('cms_items', 'cms_section_items.item_id', 'cms_items.id')
+            ->select(
+                'cms_items.content',
+                'cms_section_items.position'
+            )
+            ->orderBy('cms_section_items.position')
+            ->first();
 
-        try {
-            return Carbon::parse($landingPage->date_end)->endOfDay();
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
 
-    /**
-     * Indica si la promocion ya vencio (se cuenta completo el dia de fin).
-     */
-    private function freeCoursePromoExpired(?CmsLanding $landingPage): bool
-    {
-        $promoEnd = $this->freeCoursePromoEnd($landingPage);
+        $visions = CmsSection::where('component_id', 'nosotros_vision_area_12')  //siempre cambiar el id del componente
+            ->join('cms_section_items', 'section_id', 'cms_sections.id')
+            ->join('cms_items', 'cms_section_items.item_id', 'cms_items.id')
+            ->select(
+                'cms_items.content',
+                'cms_section_items.position'
+            )
+            ->orderBy('cms_section_items.position')
+            ->get();
 
-        return $promoEnd !== null && Carbon::now()->greaterThan($promoEnd);
+        $lider = CmsSection::where('component_id', 'nosotros_lider_area_13')  //siempre cambiar el id del componente
+            ->join('cms_section_items', 'section_id', 'cms_sections.id')
+            ->join('cms_items', 'cms_section_items.item_id', 'cms_items.id')
+            ->select(
+                'cms_items.content',
+                'cms_section_items.position'
+            )
+            ->orderBy('cms_section_items.position')
+            ->get();
+
+        return view('aracode.pages.nosotros', [
+            'banner' => $banner,
+            'visions' => $visions,
+            'lider' => $lider
+        ]);
     }
 
     public function about()
     {
-        return view('pages.nosotros');
+        return view('aracode.pages.about');
     }
 
-    public function whyCpa()
+    public function contact()
     {
-        return view('pages.por-que-cpa-academy');
-    }
-
-    /**
-     * Pagina publica de testimonios.
-     *
-     * Muestra los testimonios aprobados y visibles. Si hay pocos se muestran
-     * todos; si hay muchos, se pagina mostrando los mas recientes agrupados por
-     * categoria de curso (y con filtro por curso).
-     */
-    public function testimonials(Request $request)
-    {
-        $perPage = 12;
-        $category = $request->query('categoria');
-        $courseFilter = $request->query('curso');
-        $ratingFilter = $request->query('rating');
-
-        $baseQuery = function () use ($category, $courseFilter, $ratingFilter) {
-            $query = CmsTestimony::query()
-                ->with(['course.category', 'product', 'student.person'])
-                ->where('approval_status', CmsTestimony::STATUS_APPROVED)
-                ->where('status', true)
-                ->whereNotNull('description');
-
-            if ($category) {
-                $query->whereHas('course.category', function ($q) use ($category) {
-                    $q->where('description', $category);
-                });
-            }
-
-            if ($courseFilter) {
-                $query->whereHas('course.landing', function ($lq) use ($courseFilter) {
-                    $lq->where('url_slug', $courseFilter);
-                });
-            }
-
-            if ($ratingFilter && is_numeric($ratingFilter)) {
-                $query->where('rating', (int) $ratingFilter);
-            }
-
-            return $query;
-        };
-
-        $total = $baseQuery()->count();
-        $page = max(1, (int) $request->query('page', 1));
-
-        $rows = $total > $perPage
-            ? $baseQuery()->orderByDesc('created_at')->forPage($page, $perPage)->get()
-            : $baseQuery()->orderByDesc('created_at')->get();
-
-        $map = fn (CmsTestimony $testimony) => $this->testimonyPayload($testimony);
-
-        $testimonies = $rows->map($map)->values();
-
-        // Agrupacion por categoria de curso (los mas recientes primero dentro de cada grupo).
-        $groups = $testimonies
-            ->groupBy('category')
-            ->map(function ($items, $categoryName) {
-                return [
-                    'category' => $categoryName,
-                    'testimonies' => $items->values(),
-                ];
-            })
-            ->values();
-
-        // Chips de filtro por categoria con su conteo (sobre el total aprobado).
-        $categoryOptions = CmsTestimony::query()
-            ->where('cms_testimonies.approval_status', CmsTestimony::STATUS_APPROVED)
-            ->where('cms_testimonies.status', true)
-            ->whereNotNull('cms_testimonies.course_id')
-            ->join('aca_courses', 'aca_courses.id', '=', 'cms_testimonies.course_id')
-            ->join('aca_category_courses', 'aca_category_courses.id', '=', 'aca_courses.category_id')
-            ->select('aca_category_courses.description as category', DB::raw('COUNT(*) as total'))
-            ->groupBy('aca_category_courses.description')
-            ->orderByDesc('total')
-            ->get();
-
-        // Cursos con testimonios aprobados (para el filtro por curso).
-        $courseOptions = CmsTestimony::query()
-            ->where('cms_testimonies.approval_status', CmsTestimony::STATUS_APPROVED)
-            ->where('cms_testimonies.status', true)
-            ->whereNotNull('cms_testimonies.course_id')
-            ->join('aca_courses', 'aca_courses.id', '=', 'cms_testimonies.course_id')
-            ->leftJoin('aca_course_landings', 'aca_course_landings.course_id', '=', 'aca_courses.id')
-            ->select(
-                'aca_courses.id as id',
-                'aca_courses.description as description',
-                'aca_course_landings.url_slug as slug',
-                DB::raw('COUNT(*) as total')
-            )
-            ->groupBy('aca_courses.id', 'aca_courses.description', 'aca_course_landings.url_slug')
-            ->orderByDesc('total')
-            ->limit(60)
-            ->get();
-
-        // Estadisticas reales de los testimonios aprobados.
-        $ratingsQuery = CmsTestimony::query()
-            ->where('approval_status', CmsTestimony::STATUS_APPROVED)
-            ->where('status', true)
-            ->whereNotNull('rating');
-
-        $ratingsTotal = (clone $ratingsQuery)->count();
-        $ratingsSum = (clone $ratingsQuery)->sum('rating');
-        $positive = (clone $ratingsQuery)->where('rating', '>=', 4)->count();
-
-        $stats = [
-            'total' => $ratingsTotal,
-            'average' => $ratingsTotal > 0 ? round($ratingsSum / $ratingsTotal, 1) : 0,
-            'recommend' => $ratingsTotal > 0 ? (int) round(($positive / $ratingsTotal) * 100) : 0,
-            'courses' => (clone $ratingsQuery)->whereNotNull('course_id')->distinct('course_id')->count('course_id'),
-            'top_rating' => (clone $ratingsQuery)->max('rating') ?: 5,
-        ];
-
-        // Testimonio destacado: el de mejor calificacion mas reciente.
-        $featuredRow = (clone $ratingsQuery)->orderByDesc('rating')->orderByDesc('created_at')->first();
-        $featured = $featuredRow ? $map($featuredRow) : null;
-
-        $hasMore = $total > $perPage && ($page * $perPage) < $total;
-
-        // Schema markup (JSON-LD): Organization con valoracion agregada y resenas.
-        $schema = null;
-
-        if ($stats['total'] > 0) {
-            $reviewPool = $testimonies->isNotEmpty() ? $testimonies : collect(array_filter([$featured]));
-
-            $schema = [
-                '@context' => 'https://schema.org',
-                '@type' => 'Organization',
-                'name' => 'CPA Academy',
-                'url' => url('/'),
-                'logo' => asset('themes/webpage/images/Logo_cpa_modificado.png'),
-                'aggregateRating' => $this->aggregateRatingSchema($reviewPool, (float) ($stats['average'] ?: 5)),
-                'review' => $reviewPool->take(20)->map(fn (array $item) => $this->reviewSchema($item))->values()->all(),
-            ];
-        }
-
-        return view('pages.testimonios', [
-            'testimonies' => $testimonies,
-            'groups' => $groups,
-            'featured' => $featured,
-            'stats' => $stats,
-            'schema' => $schema,
-            'categoryOptions' => $categoryOptions,
-            'courseOptions' => $courseOptions,
-            'total' => $total,
-            'perPage' => $perPage,
-            'page' => $page,
-            'hasMore' => $hasMore,
-            'filters' => [
-                'categoria' => $category,
-                'curso' => $courseFilter,
-                'rating' => $ratingFilter,
-            ],
-        ]);
-    }
-
-    /**
-     * Normaliza un testimonio para las vistas publicas (tarjetas, landing de
-     * curso y schema markup). Compartido por testimonials() y course_url_slug().
-     */
-    private function testimonyPayload(CmsTestimony $testimony): array
-    {
-        $course = $testimony->course;
-        // Solo se usa el item de tienda cuando el testimonio apunta a uno
-        // (los sembrados desde products se enlazan al propio producto).
-        $product = $testimony->entitie === OnliItem::class ? $testimony->product : null;
-        $studentName = optional(optional($testimony->student)->person)->full_name;
-        $author = $testimony->author_name ?: $studentName ?: 'Alumno CPA Academy';
-        // El cargo o profesion escrito tiene prioridad; si esta vacio se usa el
-        // tipo de curso y, en su defecto, "Egresado".
-        $role = $testimony->author_role ?: ($course?->type_description ?: 'Egresado');
-        // El texto libre que escribio el admin tiene prioridad sobre el item enlazado.
-        $program = $course?->description ?: ($testimony->item_label ?: ($product?->name ?: $testimony->title));
-
-        $cover = null;
-        if ($course && $course->image) {
-            $cover = asset('storage/' . $course->image);
-        } elseif ($product) {
-            $cover = $product->image;
-        }
-
-        return [
-            'id' => $testimony->id,
-            'author' => $author,
-            'role' => $role,
-            'program' => $program,
-            'category' => $course?->category?->description ?: 'Testimonios',
-            'course_id' => $testimony->course_id ? (int) $testimony->course_id : null,
-            'rating' => (int) ($testimony->rating ?: 5),
-            'quote' => $testimony->description,
-            'photo' => $testimony->image ? asset('storage/' . $testimony->image) : null,
-            'cover' => $cover,
-            'video' => $this->cleanIframe($testimony->video),
-            'avatar' => 'https://ui-avatars.com/api/?name=' . urlencode($author) . '&size=140&rounded=true&background=1d1d1b&color=ffffff&bold=true',
-            'date' => optional($testimony->created_at)->format('d/m/Y'),
-            'created_at_iso' => optional($testimony->created_at)->toIso8601String(),
-        ];
-    }
-
-    /**
-     * Arma una reseña de schema.org (JSON-LD) a partir de un testimonio normalizado.
-     */
-    private function reviewSchema(array $testimony, string $itemType = 'Course'): array
-    {
-        $review = [
-            '@type' => 'Review',
-            'author' => [
-                '@type' => 'Person',
-                'name' => $testimony['author'],
-            ],
-            'reviewRating' => [
-                '@type' => 'Rating',
-                'ratingValue' => $testimony['rating'],
-                'bestRating' => 5,
-                'worstRating' => 1,
-            ],
-            'reviewBody' => Str::limit(trim(strip_tags((string) $testimony['quote'])), 500, ''),
-            'itemReviewed' => [
-                '@type' => $itemType,
-                'name' => $testimony['program'] ?: 'CPA Academy',
-            ],
-        ];
-
-        if (!empty($testimony['created_at_iso'])) {
-            $review['datePublished'] = $testimony['created_at_iso'];
-        }
-
-        return $review;
-    }
-
-    /**
-     * Valoracion agregada (schema.org) a partir de una coleccion de testimonios normalizados.
-     */
-    private function aggregateRatingSchema($testimonies, ?float $average = null): ?array
-    {
-        $count = count($testimonies);
-
-        if ($count === 0) {
-            return null;
-        }
-
-        if ($average === null) {
-            $ratings = collect($testimonies)->pluck('rating')->filter();
-            $average = $ratings->isNotEmpty() ? round($ratings->avg(), 1) : 5;
-        }
-
-        return [
-            '@type' => 'AggregateRating',
-            'ratingValue' => $average,
-            'reviewCount' => $count,
-            'bestRating' => 5,
-            'worstRating' => 1,
-        ];
-    }
-
-    /**
-     * Testimonios publicables (aprobados, visibles y con texto) de un curso.
-     */
-    private function publicCourseTestimonials($course)
-    {
-        if (!$course) {
-            return collect();
-        }
-
-        return CmsTestimony::query()
-            ->with(['course.category', 'product', 'student.person'])
-            ->where('course_id', $course->id)
-            ->where('approval_status', CmsTestimony::STATUS_APPROVED)
-            ->where('status', true)
-            ->whereNotNull('description')
-            ->orderByDesc('created_at')
-            ->get()
-            ->map(fn (CmsTestimony $testimony) => $this->testimonyPayload($testimony))
-            ->values();
-    }
-
-    /**
-     * Schema markup (Course) de una landing, con valoracion agregada y resenas.
-     */
-    private function publicCourseSchema($landing, $testimonials = null): ?array
-    {
-        if (!$landing || !$landing->course) {
-            return null;
-        }
-
-        $course = $landing->course;
-
-        $schema = [
-            '@context' => 'https://schema.org',
-            '@type' => 'Course',
-            'name' => $course->description,
-            'description' => Str::limit(trim(strip_tags((string) $course->description)), 300, ''),
-            'url' => route('course_url_slug', $landing->url_slug),
-            'inLanguage' => 'es',
-            'provider' => [
-                '@type' => 'Organization',
-                'name' => 'CPA Academy',
-                'url' => url('/'),
-            ],
-        ];
-
-        if ($course->image) {
-            $schema['image'] = asset('storage/' . $course->image);
-        }
-
-        if ($course->category?->description) {
-            $schema['about'] = $course->category->description;
-        }
-
-        $testimonials = $testimonials ?? $this->publicCourseTestimonials($course);
-
-        if ($testimonials->isNotEmpty()) {
-            $schema['aggregateRating'] = $this->aggregateRatingSchema($testimonials);
-            $schema['review'] = $testimonials->take(20)
-                ->map(fn (array $testimony) => $this->reviewSchema($testimony))
-                ->values()
-                ->all();
-        }
-
-        return $schema;
-    }
-
-    /**
-     * Devuelve el codigo iframe del video de un testimonio editorial.
-     *
-     * Solo se acepta si contiene un <iframe>; se eliminan los <script> y los
-     * manejadores inline (on*) por seguridad.
-     */
-    private function cleanIframe(?string $html): ?string
-    {
-        $html = trim((string) $html);
-
-        if ($html === '' || !Str::contains($html, '<iframe')) {
-            return null;
-        }
-
-        $html = preg_replace('#<script\b[^>]*>.*?</script>#is', '', $html) ?? '';
-        $html = preg_replace('#\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $html) ?? '';
-        $html = trim($html);
-
-        return Str::contains($html, '<iframe') ? $html : null;
-    }
-
-    public function fag()
-    {
-        return view('pages.fag');
-    }
-
-    public function faq()
-    {
-        return view('pages.faq');
+        return view('aracode.pages.contact');
     }
 
     public function teachers()
     {
-        return view('pages.teachers');
+        return view('aracode.pages.teachers');
     }
 
     public function bookamauta()
     {
-        return view('pages/book-description');
+        return view('aracode.pages.book-description');
     }
 
-    /**
-     * Pagina publica de suscripciones.
-     *
-     * Muestra los tipos de suscripcion activos con sus detalles y precios; el
-     * precio en dolares solo aparece cuando el plan lo tiene habilitado
-     * (show_dollar_price).
-     */
     public function subscriptions()
     {
-        $subscriptions = AcaSubscriptionType::where('status', true)
-            ->publiclyVisible()
-            ->orderBy('order_number')
-            ->orderBy('id')
-            ->get();
-
-        return view('pages/subscriptions', [
-            'subscriptions' => $subscriptions,
-        ]);
-    }
-
-    /**
-     * Pagina publica de capacitacion in company. Por ahora solo la portada.
-     */
-    public function inCompany()
-    {
-        return view('pages/in-company');
-    }
-
-    /**
-     * Registra una vista o un clic en un plan de la pagina publica de
-     * suscripciones, con la atribucion de trafico (UTM, referer, canal).
-     */
-    public function trackSubscription(\Illuminate\Http\Request $request)
-    {
-        $data = $request->validate([
-            'event' => 'required|in:view,click',
-            'subscription_type_id' => 'nullable|integer|exists:aca_subscription_types,id',
-            'utm_source' => 'nullable|string|max:255',
-            'utm_medium' => 'nullable|string|max:255',
-            'utm_campaign' => 'nullable|string|max:255',
-            'utm_term' => 'nullable|string|max:500',
-            'utm_content' => 'nullable|string|max:500',
-            'utm_id' => 'nullable|string|max:255',
-            'fbclid' => 'nullable|string|max:500',
-            'gclid' => 'nullable|string|max:500',
-            'referer' => 'nullable|string|max:500',
-            'landing_url' => 'nullable|string|max:500',
-            'traffic_source' => 'nullable|string|max:50',
-        ]);
-
-        $tracking = [
-            'event' => $data['event'],
-            'subscription_type_id' => $data['subscription_type_id'] ?? null,
-            'utm_source' => $this->limitText($data['utm_source'] ?? null, 255),
-            'utm_medium' => $this->limitText($data['utm_medium'] ?? null, 255),
-            'utm_campaign' => $this->limitText($data['utm_campaign'] ?? null, 255),
-            'utm_term' => $this->limitText($data['utm_term'] ?? null, 500),
-            'utm_content' => $this->limitText($data['utm_content'] ?? null, 500),
-            'utm_id' => $this->limitText($data['utm_id'] ?? null, 255),
-            'fbclid' => $this->limitText($data['fbclid'] ?? null, 500),
-            'gclid' => $this->limitText($data['gclid'] ?? null, 500),
-            'referer' => $this->limitText($data['referer'] ?? null, 500),
-            'landing_url' => $this->limitText($data['landing_url'] ?? null, 500),
-            'traffic_source' => $this->limitText($data['traffic_source'] ?? null, 50),
-        ];
-
-        AcaSubscriptionTracking::create($tracking + ['client_ip' => $request->ip()]);
-
-        // La compra en linea hereda la atribucion de la sesion.
-        session([
-            'traffic_tracking' => collect($tracking)
-                ->except(['event', 'subscription_type_id'])
-                ->filter(fn ($value) => filled($value))
-                ->all(),
-        ]);
-
-        return response()->noContent();
-    }
-
-    private function limitText(?string $value, int $length): ?string
-    {
-        $value = $value !== null ? trim($value) : null;
-
-        return $value === null || $value === '' ? null : mb_substr($value, 0, $length);
-    }
-
-    /**
-     * Página fija de un documento legal.
-     *
-     * Si el CMS tiene una versión vigente de ese tipo, se muestra esa página
-     * (la misma que enlaza la casilla de aceptación). Así lo que se edita en
-     * Documentos legales es lo que se ve en la ruta pública. Si no hay versión
-     * publicada, se usa la vista fija histórica.
-     */
-    private function legalDocumentOrView(string $type, string $view)
-    {
-        $document = CmsLegalDocument::activeVersion($type);
-
-        if ($document !== null) {
-            return view('pages.legal-document', [
-                'document' => $document,
-                'sections' => $document->displaySections(),
-                'design' => $document->displayDesign(),
-            ]);
-        }
-
-        return view($view);
+        return view('aracode.pages.subscriptions');
     }
 
     public function privacypolicies()
     {
-        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_PRIVACY, 'pages/politicas_privacidad');
+        return view('aracode.pages.privacy-policies');
     }
 
     public function politicas_devoluciones()
     {
-        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_REFUNDS, 'pages/politicas_devoluciones');
+        return view('aracode.pages.politicas_devoluciones');
     }
-
-    public function politicas_cookies()
-    {
-        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_COOKIES, 'pages/politicas_cookies');
-    }
-    
 
     public function terms()
     {
-        return $this->legalDocumentOrView(CmsLegalDocument::TYPE_TERMS, 'pages/terminos-y-condiciones');
+        return view('aracode.pages.terms');
     }
+
+    public function storeonline()
+    {
+        return view('aracode.pages.store-online');
+    }
+
+    public function cms()
+    {
+        return view('aracode.pages.cms');
+    }
+    public function lms()
+    {
+        return view('aracode.pages.lms');
+    }
+
+
+    public function billing()
+    {
+        return view('aracode.pages.billing');
+    }
+
 
     public function courses()
     {
-        // Solo cursos activos: los inactivos no se muestran en la web.
-        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))
-                    ->with(['course', 'course.landing', 'course.category']) // Evita el problema de N+1
+        $courses = OnliItem::whereHas('course') // Filtra para que solo traiga items con curso existente
+                    ->with('course')                  // Carga la relación para evitar el problema de N+1
                     ->latest()
                     ->get();
 
@@ -734,167 +293,70 @@ class WebPageController extends Controller
 
         $p = 12; //numero de cursos mostrados PAGINACION
 
-        // Schema markup: ItemList de cursos para los buscadores.
-        $coursesSchema = [
-            '@context' => 'https://schema.org',
-            '@type' => 'ItemList',
-            'itemListElement' => $courses->take(30)->values()->map(function (OnliItem $item, int $index) {
-                $course = $item->course;
-                $hasPublishedLanding = filled($course?->landing?->url_slug) && ($course?->landing?->is_published ?? false);
-
-                $element = [
-                    '@type' => 'ListItem',
-                    'position' => $index + 1,
-                    'item' => [
-                        '@type' => 'Course',
-                        'name' => $course?->description ?: $item->name,
-                        'url' => $hasPublishedLanding
-                            ? route('course_url_slug', $course->landing->url_slug)
-                            : route('web_courses'),
-                        'provider' => [
-                            '@type' => 'Organization',
-                            'name' => 'CPA Academy',
-                            'url' => url('/'),
-                        ],
-                    ],
-                ];
-
-                if ($course?->image) {
-                    $element['item']['image'] = asset('storage/' . $course->image);
-                }
-
-                if ($course?->category?->description) {
-                    $element['item']['about'] = $course->category->description;
-                }
-
-                return $element;
-            })->all(),
-        ];
-
-        return view('pages.courses', [
+        return view('aracode.pages.courses', [
             'courses' => $courses,
             //'categories' => $categories,
             // 'banner' => $banner,
             'title' => $title,
             'types' => $types,
             'p' => $p,
-            'coursesSchema' => $coursesSchema,
         ]);
     }
 
-    /**
-     * Buscador de cursos: busca por nombre, descripción o categoría.
-     */
-    public function searchCourses(Request $request)
+    public function coursedescription($id)
     {
-        $query = trim($request->input('q', ''));
+        if(is_numeric($id) && $id >0){
+            $item = OnliItem::find($id);
 
-        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))
-            ->whereHas('course.landing', function ($landingQ) {
-                $landingQ->where('is_published', true)->whereNotNull('url_slug');
-            })
-            ->with(['course', 'course.landing', 'course.category'])
-            ->when($query, function ($q) use ($query) {
-                $q->where(function ($sub) use ($query) {
-                    $sub->where('name', 'like', "%{$query}%")
-                        ->orWhere('description', 'like', "%{$query}%")
-                        ->orWhereHas('course', function ($cq) use ($query) {
-                            $cq->where('description', 'like', "%{$query}%")
-                               ->orWhereHas('category', function ($catQ) use ($query) {
-                                   $catQ->where('description', 'like', "%{$query}%");
-                               });
-                        });
-                });
-            })
-            ->latest()
-            ->paginate(12)
-            ->withQueryString();
+            $course = AcaCourse::with('category')
+                ->with('modality')
+                ->with('modules')
+                ->with('teachers.teacher.person.resumes')
+                ->with('brochure')
+                ->with('agreements')
+                ->where('id', $item->item_id)
+                ->first();
 
-        $total = $courses->total();
+            $latest_courses = OnliItem::with('course')
+                ->orderBy('id', 'desc')
+                ->where('id', '!=', $id)
+                ->take(10)
+                ->get()
+                ->shuffle()
+                ->take(3);
 
-        return view('pages.search-results', [
-            'courses' => $courses,
-            'query'   => $query,
-            'total'   => $total,
-        ]);
+
+            return view('aracode.pages.course-description', [
+                'course' => $course,
+                'item' => $item,
+                'latest_courses' => $latest_courses
+            ]);
+        }else{
+            return redirect()->route('course_url_slug', $id);
+        }
+
     }
 
-    /**
-     * Textos base que muestra la landing publica de un curso (bloques A, B y D
-     * de Configuraciones → Textos base), con el nombre del bloque y el bloque D
-     * ya rellenado con las fechas del curso. Se respetan las reglas de
-     * visibilidad de la ficha de negociacion: bloque oculto, bloque sin texto y
-     * la configuracion del propio curso.
-     *
-     * @param  array{inicio: ?string, fin: ?string, sesiones: ?int}  $dates
-     * @return array<int, array{code: string, name: ?string, body: string}>
-     */
-    private function courseLandingBaseTexts(?AcaCourse $course, array $dates): array
+    public function course_url_slug($slug)
     {
-        if (! $course) {
-            return [];
-        }
-
-        $texts = BaseTexts::forCourse((int) $course->id);
-
-        if ($texts === []) {
-            return [];
-        }
-
-        if (isset($texts['D'])) {
-            $texts['D'] = BaseTexts::fillDates($texts['D'], $dates);
-        }
-
-        $names = SecurityBaseText::namesFor(array_keys($texts));
-        $blocks = [];
-
-        // Orden de la landing: fechas, vigencia del acceso y al final el titular.
-        foreach (['D', 'B', 'A'] as $code) {
-            if (! isset($texts[$code])) {
-                continue;
-            }
-
-            $blocks[] = [
-                'code' => $code,
-                'name' => $names[$code] ?? null,
-                'body' => $texts[$code],
-            ];
-        }
-
-        return $blocks;
-    }
-
-    /**
-     * Pregunta fija de las preguntas frecuentes de la landing. La respuesta se
-     * calcula con la duracion del curso y su numero de sesiones en vivo, no se
-     * guarda en faq_section: siempre se ve y se actualiza sola si cambian las
-     * fechas del curso.
-     *
-     * @param  array{sesiones: ?int, duracion: ?string, asincrono?: bool}  $dates
-     * @return array{question: string, answer: string}|null
-     */
-    private function courseLandingDurationFaq(array $dates): ?array
-    {
-        $answer = CourseSchedule::durationAnswer(
-            $dates['sesiones'] ?? null,
-            $dates['duracion'] ?? null,
-            (bool) ($dates['asincrono'] ?? false)
-        );
-
-        return $answer === null
-            ? null
-            : ['question' => CourseSchedule::DURATION_QUESTION, 'answer' => $answer];
-    }
-
-    public function course_url_slug($id){
+        // Ruta amigable de la landing publica: /curso/{slug}.
         $landing = AcaCourseLanding::with('course')
             ->with('course.category')
             ->with('course.modality')
             ->with('course.brochure')
-            ->where('url_slug', $id)->first();
+            ->where('url_slug', $slug)
+            ->where('is_published', true)
+            ->first();
 
-        // Un curso inactivo no tiene ficha publica.
-        if ($landing && $landing->course && ! $landing->course->status) {
+        // Si la landing no esta publicada, ofrecer la descripcion del curso en
+        // lugar de fallar: los enlaces al slug siempre deben llevar a algo util.
+        if (! $landing) {
+            $fallbackCourse = AcaCourse::where('slug', $slug)->first();
+
+            if ($fallbackCourse && filled($fallbackCourse->slug)) {
+                return redirect()->route('web_curso_descripcion', $fallbackCourse->slug);
+            }
+
             abort(404);
         }
 
@@ -959,26 +421,25 @@ class WebPageController extends Controller
             $onliItem = OnliItem::where('item_id', $landing->course->id)->first();
         }
 
-        // Testimonios aprobados y visibles de ESTE curso (se publican al final de la landing).
-        $courseTestimonials = $this->publicCourseTestimonials($landing?->course);
+         // Testimonios aprobados y visibles de ESTE curso (se publican al final de la landing).
+         $courseTestimonials = $this->publicCourseTestimonials($landing?->course);
 
-        // Schema markup del curso, con su valoracion agregada y resenas cuando las tiene.
-        $courseSchema = $this->publicCourseSchema($landing, $courseTestimonials);
+         // Schema markup del curso, con su valoracion agregada y resenas cuando las tiene.
+         $courseSchema = $this->publicCourseSchema($landing, $courseTestimonials);
 
-        // Fechas, sesiones y duracion (hero + bloque D + pregunta fija del FAQ).
-        $courseDates = CourseSchedule::forLanding($landing);
-
-        return view ('pages.course-landing', [
-            'landing' => $landing,
-            'teachers_premium' => $teachersPremium,
-            'colors' => $colors,
-            'onli_item_id' => $onliItem ? $onliItem->id : null,
-            'course_testimonials' => $courseTestimonials,
-            'course_schema' => $courseSchema,
-            'base_texts' => $this->courseLandingBaseTexts($landing?->course, $courseDates),
-            'course_dates' => $courseDates,
-            'duration_faq' => $this->courseLandingDurationFaq($courseDates),
+         // TODO: la landing publica por slug espera la vista `pages.course-landing`,
+         // es decir resources/views/pages/course-landing.blade.php. Esa vista aun
+         // no existe en este proyecto (se creara despues); hasta entonces
+         // /curso/{slug} no puede renderizar la landing.
+         return view ('pages.course-landing', [
+             'landing' => $landing,
+             'teachers_premium' => $teachersPremium,
+             'colors' => $colors,
+             'onli_item_id' => $onliItem ? $onliItem->id : null,
+             'course_testimonials' => $courseTestimonials,
+             'course_schema' => $courseSchema,
         ]);
+
     }
 
     public function course_landing_preview($id){
@@ -1048,38 +509,82 @@ class WebPageController extends Controller
             $onliItem = OnliItem::where('item_id', $landing->course->id)->first();
         }
 
-        $previewTestimonials = $this->publicCourseTestimonials($landing?->course);
-
-        // Fechas, sesiones y duracion (hero + bloque D + pregunta fija del FAQ).
-        $courseDates = CourseSchedule::forLanding($landing);
-
+        // TODO: el preview del panel usa la misma vista `pages.course-landing`;
+        // debe existir en resources/views/pages/course-landing.blade.php.
         return view ('pages.course-landing', [
             'landing' => $landing,
             'teachers_premium' => $teachersPremium,
             'colors' => $colors,
             'onli_item_id' => $onliItem ? $onliItem->id : null,
-            'course_testimonials' => $previewTestimonials,
-            'course_schema' => $this->publicCourseSchema($landing, $previewTestimonials),
-            'base_texts' => $this->courseLandingBaseTexts($landing?->course, $courseDates),
-            'course_dates' => $courseDates,
-            'duration_faq' => $this->courseLandingDurationFaq($courseDates),
         ]);
     }
 
-
-    public function index2()
+    public function cursodescripcion($slug)
     {
-        return view('pages.home2');
+        // Ruta amigable: /curso-descripcion/{slug}. El slug es el de aca_courses;
+        // se mantiene compatibilidad: si llega un id numerico antiguo redirige 301
+        // a su slug amigable para no romper enlaces ya indexados.
+        if (is_numeric($slug) && (int) $slug > 0) {
+            $legacyItem = OnliItem::find((int) $slug);
+            $legacyCourse = $legacyItem ? AcaCourse::find($legacyItem->item_id) : null;
+
+            if ($legacyCourse && filled($legacyCourse->slug)) {
+                return redirect()->route('web_curso_descripcion', $legacyCourse->slug, 301);
+            }
+
+            abort(404);
+        }
+
+        $course = AcaCourse::with('category')
+            ->with('modality')
+            ->with('modules')
+            ->with('teachers.teacher.person.resumes')
+            ->with('brochure')
+            ->with('agreements')
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $item = OnliItem::where('item_id', $course->id)
+            ->where('entitie', 'Modules-Academic-Entities-AcaCourse')
+            ->first();
+
+        $latest_courses = OnliItem::with('course')
+            ->orderBy('id', 'desc')
+            ->where('id', '!=', $item?->id)
+            ->take(10)
+            ->get()
+            ->shuffle()
+            ->take(3);
+
+        return view('aracode.pages.course-description', [
+            'course' => $course,
+            'item' => $item,
+            'onli_item_id' => $item?->id,
+            'latest_courses' => $latest_courses
+        ]);
     }
 
 
 
     public function shopcart()
     {
-        $documentTypes = DB::table('identity_document_type')->get();
-        return view('pages.shop-cart', [
-            'documentTypes' => $documentTypes,
-            'legalDocuments' => CmsLegalDocument::checkoutDocuments(),
+        // El checkout de la vista necesita el catalogo de tipos de documento.
+        // El selector de moneda solo aparece con el modo multi-moneda (PTM0004) activo.
+        try {
+            $rate = app(\Modules\Sales\Services\ExchangeRateService::class)->getCurrentRate('USD');
+            $exchangeRate = $rate ? (float) $rate['rate'] : null;
+        } catch (\Throwable $e) {
+            $exchangeRate = null;
+        }
+
+        return view('aracode.pages.shop-cart', [
+            'documentTypes' => DB::table('identity_document_type')->get(),
+            // Casillas legales del bloque F: el carrito arranca con la
+            // configuracion de Textos base; al cargar sus cursos el script oculta
+            // las que ninguno pide (union), siempre bajo Textos base.
+            'legal_checks' => LegalChecks::options(),
+            'multiCurrencyEnabled' => app(\Modules\Sales\Services\ExchangeRateService::class)->isMultiCurrencyEnabled(),
+            'exchangeRate' => $exchangeRate,
         ]);
     }
 
@@ -1087,14 +592,37 @@ class WebPageController extends Controller
     {
         $validated = $request->validate([
             'item_id' => 'required|array|min:1',
-            'item_id.*' => 'integer|distinct'
+            'item_id.*' => 'integer|distinct',
+            'currency' => ['nullable', 'string', Rule::in(['PEN', 'USD'])],
         ]);
 
-        if (!config('services.mercadopago.token') || !config('services.mercadopago.key')) {
+        $mpCredentials = app(MercadoPagoCredentials::class);
+
+        if (!$mpCredentials->accessToken() || !$mpCredentials->publicKey()) {
             return response()->json(['error' => 'MercadoPago no esta configurado correctamente.'], 422);
         }
 
-        MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        MercadoPagoConfig::setAccessToken($mpCredentials->accessToken());
+
+        // Moneda del pago: PEN por defecto; USD requiere PTM0004 activo y TC vigente.
+        $currency = strtoupper((string) ($validated['currency'] ?? 'PEN'));
+        $exchangeRate = null;
+
+        if ($currency !== 'PEN') {
+            $exchangeService = app(\Modules\Sales\Services\ExchangeRateService::class);
+
+            if (! $exchangeService->isMultiCurrencyEnabled()) {
+                return response()->json(['error' => 'El sistema está configurado para operar solo en soles (parámetro PTM0004 desactivado).'], 422);
+            }
+
+            $rate = $exchangeService->getCurrentRate($currency);
+
+            if (! $rate || (float) $rate['rate'] <= 0) {
+                return response()->json(['error' => "No hay tipo de cambio vigente para {$currency}. Intentalo mas tarde."], 422);
+            }
+
+            $exchangeRate = (float) $rate['rate'];
+        }
 
         $items = $this->cartItemsFromIds($validated['item_id']);
         $mercadoItems = [];
@@ -1103,11 +631,18 @@ class WebPageController extends Controller
 
         foreach ($items as $item) {
             $price = round((float) $item->price, 2);
+
+            // En USD los precios del catalogo (en soles) se convierten con el TC
+            // del dia de la compra; ese TC queda guardado en la venta.
+            if ($exchangeRate !== null) {
+                $price = round($price / $exchangeRate, 2);
+            }
+
             $mercadoItems[] = [
                 'id' => $item->id,
                 'title' => $item->name,
                 'quantity' => 1,
-                'currency_id' => 'PEN',
+                'currency_id' => $currency,
                 'unit_price' => $price
             ];
 
@@ -1146,21 +681,61 @@ class WebPageController extends Controller
             'preference' => $preference->id,
             'products' => $products,
             'total' => round($total, 2),
-            'public_key' => config('services.mercadopago.key'),
+            'public_key' => $mpCredentials->publicKey(),
+            'currency' => $currency,
+            'exchange_rate' => $exchangeRate,
         ]);
     }
 
     public function cartProcessPayment(Request $request)
     {
+        // Primero se cargan los cursos del carrito: de ellos salen las casillas
+        // legales que la compra exige (union de sus cursos, bajo Textos base).
         $validated = $request->validate([
             'item_id' => 'required|array|min:1',
             'item_id.*' => 'integer|distinct',
             'cardFormData' => 'required|array',
+            'currency' => ['nullable', 'string', Rule::in(['PEN', 'USD'])],
         ]);
 
-        $cardData = $validated['cardFormData'];
         $items = $this->cartItemsFromIds($validated['item_id']);
+        $courseIds = $this->courseIdsFromItems($items);
+
+        // Las casillas legales del bloque F se validan ANTES de cobrar: si
+        // falta una, no se llama a MercadoPago ni se registra la venta.
+        $request->validate(LegalChecks::rules($courseIds), LegalChecks::messages($courseIds));
+
+        $cardData = $validated['cardFormData'];
+
+        // Moneda del pago: el JS envia la elegida en el carrito; USD requiere
+        // PTM0004 activo. El TC se vuelve a resolver en el SERVIDOR (no se
+        // confia en el enviado) y es el que quedara guardado en la venta.
+        $currency = strtoupper((string) ($validated['currency'] ?? 'PEN'));
+        $exchangeRate = null;
+
+        if ($currency !== 'PEN') {
+            $exchangeService = app(\Modules\Sales\Services\ExchangeRateService::class);
+
+            if (! $exchangeService->isMultiCurrencyEnabled()) {
+                return response()->json(['error' => 'El sistema está configurado para operar solo en soles (parámetro PTM0004 desactivado).'], 422);
+            }
+
+            $rate = $exchangeService->getCurrentRate($currency);
+
+            if (! $rate || (float) $rate['rate'] <= 0) {
+                return response()->json(['error' => "No hay tipo de cambio vigente para {$currency}. Intentalo mas tarde."], 422);
+            }
+
+            $exchangeRate = (float) $rate['rate'];
+        }
+
         $expectedTotal = $this->cartTotal($items);
+
+        // En USD el total esperado es el catalogo convertido con el TC del dia.
+        if ($exchangeRate !== null) {
+            $expectedTotal = round($expectedTotal / $exchangeRate, 2);
+        }
+
         $sentTotal = round((float) ($cardData['transaction_amount'] ?? 0), 2);
 
         if (abs($expectedTotal - $sentTotal) > 0.01) {
@@ -1169,21 +744,33 @@ class WebPageController extends Controller
             ], 422);
         }
 
-        if (!config('services.mercadopago.token')) {
+        $mpCredentials = app(MercadoPagoCredentials::class);
+        $mpAccessToken = $mpCredentials->accessToken();
+
+        if (!$mpAccessToken) {
             return response()->json(['error' => 'MercadoPago no esta configurado correctamente.'], 422);
         }
 
-        MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        MercadoPagoConfig::setAccessToken($mpAccessToken);
         $payer = $this->normalizeMercadoPagoPayer($cardData['payer'] ?? []);
         if (!$payer) {
             return response()->json(['error' => 'Ingresa un correo valido en el formulario de MercadoPago.'], 422);
         }
 
-        if (empty($cardData['token'])) {
-            return response()->json([
-                'error' => 'Mercado Pago no genero el token de tarjeta. Recarga el formulario y vuelve a ingresar los datos de la tarjeta.'
-            ], 422);
-        }
+        $paymentService = app(MercadoPagoPaymentService::class);
+
+        // Fila pendiente con la referencia propia y los cursos antes de cobrar:
+        // el webhook de MercadoPago completa monto, comisión, IGV y neto.
+        $prepared = $paymentService->prepare([
+            'origin_type' => 'onli_sale',
+            'origin_id' => null,
+            'gross_amount' => $expectedTotal,
+            'currency' => $currency,
+            'installments' => (int) ($cardData['installments'] ?? 1) ?: 1,
+            'payer_email' => $payer['email'] ?? null,
+            'items' => $paymentService->itemsFromOnlineItems($items),
+            'description' => 'Carrito de compras · ' . $items->count() . ' ítem(s)',
+        ]);
 
         try {
             $payment = (new PaymentClient())->create([
@@ -1193,23 +780,31 @@ class WebPageController extends Controller
                 'transaction_amount' => $expectedTotal,
                 'installments' => $cardData['installments'] ?? 1,
                 'payer' => $payer,
-            ]);
+                'external_reference' => $prepared->external_reference,
+                'description' => $prepared->description,
+                'metadata' => [
+                    'origin_type' => 'onli_sale',
+                    'payment_row_id' => (string) $prepared->id,
+                ],
+            ], new RequestOptions(null, null, ['X-Idempotency-Key: ' . $prepared->idempotency_key]));
         } catch (\MercadoPago\Exceptions\MPApiException $e) {
             $response = $e->getApiResponse();
             $content = $response ? $response->getContent() : [];
-
-            $message = $content['message'] ?? $e->getMessage();
-
-            if ($message === 'Invalid card_token_id') {
-                $message .= '. Verifica que MERCADOPAGO_KEY y MERCADOPAGO_TOKEN sean de prueba y pertenezcan a la misma cuenta, y recarga el formulario para generar un token nuevo.';
-            }
-
             return response()->json([
-                'error' => 'Error al procesar el pago: ' . $message
+                'error' => 'Error al procesar el pago: ' . ($content['message'] ?? $e->getMessage())
             ], 412);
         }
 
         if ($payment->status !== 'approved') {
+            try {
+                $paymentService->registerGatewayPayment($payment, $prepared);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[Ventas] No se registró el pago de MercadoPago no aprobado', [
+                    'payment_row_id' => $prepared->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
             return response()->json([
                 'status' => $payment->status,
                 'message' => $payment->status_detail,
@@ -1217,22 +812,19 @@ class WebPageController extends Controller
         }
 
         $identification = $payer['identification'] ?? [];
-        $payerName = trim($payer['names'] ?? trim(($payer['first_name'] ?? '') . ' ' . ($payer['last_name'] ?? '')));
-        $payerName = $payerName ?: trim($cardData['cardholderName'] ?? ($cardData['cardholder']['name'] ?? ''));
-        $phoneCode = $payer['phone']['area_code'] ?? null;
-        $phoneNumber = $payer['phone']['number'] ?? null;
-        $phone = trim(($phoneCode ? '+' . ltrim($phoneCode, '+') . ' ' : '') . ($phoneNumber ?? ''));
 
         DB::beginTransaction();
         try {
             $sale = OnliSale::create([
                 'module_name' => 'Onlineshop',
                 'person_id' => null,
-                'clie_full_name' => $payerName,
-                'phone' => $phone ?: null,
+                'clie_full_name' => trim(($payer['first_name'] ?? '') . ' ' . ($payer['last_name'] ?? '')),
+                'phone' => $payer['phone']['number'] ?? null,
                 'email' => $payer['email'] ?? null,
                 'total' => $expectedTotal,
                 'transaction_amount' => $expectedTotal,
+                'currency' => $currency,
+                'exchange_rate' => $exchangeRate,
                 'installments' => $cardData['installments'] ?? 1,
                 'identification_type' => $identification['type'] ?? null,
                 'identification_number' => $identification['number'] ?? null,
@@ -1243,82 +835,51 @@ class WebPageController extends Controller
                 'response_date_approved' => Carbon::now()->format('Y-m-d'),
                 'response_payer' => json_encode($request->all()),
                 'response_payment_method_id' => $cardData['payment_method_id'] ?? null,
-                'utm_source'     => $cardData['utm_source'] ?? null,
-                'utm_medium'     => $cardData['utm_medium'] ?? null,
-                'utm_campaign'   => $cardData['utm_campaign'] ?? null,
-                'utm_term'       => $cardData['utm_term'] ?? null,
-                'utm_content'    => $cardData['utm_content'] ?? null,
-                'utm_id'         => $cardData['utm_id'] ?? null,
-                'fbclid'         => $cardData['fbclid'] ?? null,
-                'gclid'          => $cardData['gclid'] ?? null,
-                'referer'        => $cardData['referer'] ?? null,
-                'landing_url'    => $cardData['landing_url'] ?? null,
-                'traffic_source' => $cardData['traffic_source'] ?? null,
+                // Constancia de las aceptaciones del bloque F: la misma que guarda
+                // la ficha de negociación (aceptación, versión y datos del cliente),
+                // solo de las casillas que los cursos del carrito exigen.
+                'legal_accepted' => LegalAcceptance::record($request, [], $courseIds),
             ]);
 
             $sale->mercado_payment_id = $payment->id;
             $sale->mercado_payment = json_encode($payment);
 
             foreach ($items as $item) {
+                // El detalle guarda el precio en la moneda del pago (convertido si USD).
+                $detailPrice = $exchangeRate !== null ? round((float) $item->price / $exchangeRate, 2) : (float) $item->price;
+
                 OnliSaleDetail::create([
                     'sale_id' => $sale->id,
                     'item_id' => $item->item_id,
                     'entitie' => $item->entitie,
-                    'price' => $item->price,
+                    'price' => $detailPrice,
                     'quantity' => 1,
                     'onli_item_id' => $item->id,
                 ]);
             }
 
             $sale->save();
-
-            // Guardar en payment_problems si el pago fue aprobado pero aún no se ha completado el registro
-            OnliPaymentProblem::create([
-                'sale_id' => $sale->id,
-                'phone_country' => ltrim($phoneCode ?? '', '+'),
-                'phone' => $phoneNumber ?? null,
-                'email' => $payer['email'] ?? null,
-                'clie_full_name' => $payerName,
-                'amount' => $expectedTotal,
-                'payment_method' => $cardData['payment_method_id'] ?? null,
-                'courses_info' => $items->map(function ($item) {
-                    return [
-                        'id' => $item->id,
-                        'item_id' => $item->item_id,
-                        'name' => $item->name,
-                        'image' => $item->image,
-                        'price' => $item->price,
-                        'additional' => $item->additional,
-                    ];
-                })->toArray(),
-                'payment_data' => [
-                    'payment_id' => $payment->id,
-                    'status' => $payment->status,
-                    'payment_method_id' => $cardData['payment_method_id'] ?? null,
-                    'installments' => $cardData['installments'] ?? 1,
-                    'payer' => $payer,
-                ],
-                'status' => 'pending',
-            ]);
-
-            OnliCarritoAbandonado::where('paid', false)
-                ->where(function ($q) use ($phoneCode, $phoneNumber, $payer) {
-                    if (!empty($phoneNumber)) {
-                        $q->where('phone', $phoneNumber);
-                        if (!empty($phoneCode)) {
-                            $q->where('phone_country', ltrim($phoneCode, '+'));
-                        }
-                    }
-                    if (!empty($payer['email'])) {
-                        $q->orWhere('email', $payer['email']);
-                    }
-                })
-                ->update(['paid' => true]);
-
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
             return response()->json(['error' => 'No se pudo registrar la venta aprobada.'], 500);
+        }
+
+        // Pago, comisión, IGV y cursos en Tesorería solo tras la aprobación; si
+        // falla, la venta no se afecta. El webhook repite este registro sin duplicar.
+        try {
+            $paymentService->registerGatewayPayment(
+                $payment,
+                $prepared,
+                false,
+                (int) $sale->id,
+                $paymentService->itemsFromOnliSale($sale)
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[Ventas] No se registró el pago de MercadoPago del carrito', [
+                'onli_sale_id' => $sale->id,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         return response()->json([
@@ -1336,36 +897,29 @@ class WebPageController extends Controller
 
     public function cartFinalize(Request $request)
     {
-        $freeCheckout = ! $request->filled('sale_id');
+        // Se carga la venta antes de validar para conocer sus cursos: de ellos
+        // salen las casillas legales que la compra exige.
+        $onliSale = OnliSale::with('details.item')->find((int) $request->input('sale_id'));
+        $courseIds = $onliSale ? $this->courseIdsFromSale($onliSale) : [];
 
-        $rules = [
+        // Las casillas legales se exigen con las mismas reglas dinamicas del
+        // bloque F (las que exigen los cursos de la venta), igual que en la
+        // ficha y en el cobro.
+        $validator = Validator::make($request->all(), array_merge([
+            'sale_id' => 'required|integer|exists:onli_sales,id',
             'account_mode' => 'required|in:login,create',
             'email' => 'required|email',
             'password' => 'nullable|string|min:6',
             'names' => 'required_if:account_mode,create|nullable|string|max:255',
-            'create_document_type' => 'required_if:account_mode,create|nullable|integer',
-            'number' => 'required_if:account_mode,create|nullable|string|max:20',
-            'phone' => ($freeCheckout ? 'required' : 'nullable') . '|string|max:20',
-            'phone_country' => ($freeCheckout ? 'required' : 'nullable') . '|string|max:10',
-        ];
-
-        if ($freeCheckout) {
-            $rules['item_id'] = 'required|array|min:1';
-            $rules['item_id.*'] = 'integer|distinct';
-        } else {
-            $rules = array_merge($rules, [
-                'sale_id' => 'required|integer|exists:onli_sales,id',
-                'invoice_type' => 'required|in:boleta,factura',
-                'invoice_name' => 'required_if:invoice_type,boleta|nullable|string|max:255',
-                'invoice_dni' => 'required_if:invoice_type,boleta|nullable|string|max:20',
-                'invoice_email' => 'nullable|email',
-                'invoice_ruc' => 'required_if:invoice_type,factura|nullable|string|max:20',
-                'invoice_business_name' => 'required_if:invoice_type,factura|nullable|string|max:255',
-                'invoice_address' => 'nullable|string|max:255',
-            ]);
-        }
-
-        $validator = Validator::make($request->all(), $rules);
+            'dni' => 'required_if:account_mode,create|nullable|string|max:20',
+            'invoice_type' => 'required|in:boleta,factura',
+            'invoice_name' => 'required_if:invoice_type,boleta|nullable|string|max:255',
+            'invoice_dni' => 'required_if:invoice_type,boleta|nullable|string|max:20',
+            'invoice_email' => 'nullable|email',
+            'invoice_ruc' => 'required_if:invoice_type,factura|nullable|string|max:20',
+            'invoice_business_name' => 'required_if:invoice_type,factura|nullable|string|max:255',
+            'invoice_address' => 'nullable|string|max:255',
+        ], LegalChecks::rules($courseIds)), LegalChecks::messages($courseIds));
 
         if ($validator->fails()) {
             return response()->json([
@@ -1375,64 +929,25 @@ class WebPageController extends Controller
         }
 
         $validated = $validator->validated();
-        $onliSale = null;
-        $freeItems = null;
+        $onliSale = OnliSale::with('details.item')->findOrFail($validated['sale_id']);
 
-        // Teléfono capturado en el carrito (se guarda en people.telephone para enviarlo a n8n_post_compra)
-        $phoneNumber = trim((string) ($validated['phone'] ?? ''));
-        $phoneCountry = trim((string) ($validated['phone_country'] ?? ''));
-        $telephone = $phoneNumber !== ''
-            ? ($phoneCountry !== '' ? '+' . ltrim($phoneCountry, '+') . ' ' . $phoneNumber : $phoneNumber)
-            : null;
+        if ($onliSale->response_status !== 'approved') {
+            return response()->json(['error' => 'El pago aun no fue aprobado.'], 422);
+        }
 
-        if ($freeCheckout) {
-            $freeItems = $this->cartItemsFromIds($validated['item_id']);
-
-            if ($this->cartTotal($freeItems) > 0) {
-                return response()->json(['error' => 'El carrito no es gratuito. Completa el pago con tarjeta.'], 422);
-            }
-        } else {
-            $onliSale = OnliSale::with('details.item')->findOrFail($validated['sale_id']);
-
-            if ($onliSale->response_status !== 'approved') {
-                return response()->json(['error' => 'El pago aun no fue aprobado.'], 422);
-            }
-
-            if ($onliSale->nota_sale_id) {
-                return response()->json(['error' => 'Esta venta ya fue finalizada.'], 422);
-            }
+        if ($onliSale->nota_sale_id) {
+            return response()->json(['error' => 'Esta venta ya fue finalizada.'], 422);
         }
 
         if ($validated['account_mode'] === 'create') {
-            $email = strtolower(trim($validated['email']));
-            $number = trim($validated['number']);
-            $documentType = $validated['create_document_type'] ?? 1;
-
-            // Verificar duplicado por tipo documento + número (combo único)
-            $existingPerson = Person::where('document_type_id', $documentType)
-                ->where('number', $number)
-                ->first();
-
-            if ($existingPerson) {
-                return response()->json([
-                    'error' => 'Tranquilo, tu compra esta protegida. El numero de identificacion ingresado ya esta registrado en CPA Academy, por eso no podemos crear otra cuenta con el mismo documento. Inicia sesion con tu cuenta para continuar. Si necesitas ayuda, escribenos a informes@globalcpaperu.com o comunicate al +51 967052506.',
-                    'conflict_type' => 'dni',
-                ], 409);
+            if (User::where('email', $validated['email'])->exists()) {
+                return response()->json(['error' => 'Este email ya tiene una cuenta. Elige iniciar sesion.'], 422);
             }
 
-            if (
-                User::where('email', $email)->exists()
-                || Person::whereRaw('LOWER(email) = ?', [$email])->exists()
-            ) {
-                return response()->json([
-                    'error' => 'Tranquilo, tu compra esta protegida. El email ingresado ya esta registrado en CPA Academy. Para cuidar tu acceso, inicia sesion con esa cuenta y continua desde aqui. Si necesitas ayuda, escribenos a informes@globalcpaperu.com o comunicate al +51 967052506.',
-                    'conflict_type' => 'email',
-                ], 409);
+            $existingPerson = Person::where('number', $validated['dni'])->first();
+            if ($existingPerson && User::where('person_id', $existingPerson->id)->exists()) {
+                return response()->json(['error' => 'Este DNI ya tiene una cuenta. Elige iniciar sesion.'], 422);
             }
-
-            $validated['email'] = $email;
-            $validated['number'] = $number;
-            $validated['create_document_type'] = $documentType;
         }
 
         DB::beginTransaction();
@@ -1440,44 +955,38 @@ class WebPageController extends Controller
             if ($validated['account_mode'] === 'login') {
                 if (!Auth::attempt(['email' => $validated['email'], 'password' => $validated['password'] ?? ''])) {
                     DB::rollBack();
-                    return response()->json(['error' => 'El email o la contraseña no son correctos.'], 422);
+                    return response()->json(['error' => 'El email o la contrasena no son correctos.'], 422);
                 }
 
                 $request->session()->regenerate();
                 $user = Auth::user();
                 $person = Person::findOrFail($user->person_id);
             } else {
-                $person = Person::firstOrCreate(
-                    [
-                        'document_type_id' => $validated['create_document_type'],
-                        'number' => $validated['number'],
-                    ],
-                    [
-                        'document_type_id' => $validated['create_document_type'],
-                        'short_name' => $validated['names'],
-                        'full_name' => $validated['names'],
-                        'number' => $validated['number'],
-                        'telephone' => $telephone,
-                        'email' => $validated['email'],
-                        'is_provider' => false,
-                        'is_client' => true,
-                        'names' => $validated['names'],
-                        'gender' => 'M',
-                        'status' => true
-                    ]
+                $personData = [
+                    'document_type_id' => 1,
+                    'short_name' => $validated['names'],
+                    'full_name' => $validated['names'],
+                    'number' => $validated['dni'],
+                    'telephone' => null,
+                    'email' => $validated['email'],
+                    'is_provider' => false,
+                    'is_client' => true,
+                    'names' => $validated['names'],
+                    'gender' => 'M',
+                    'status' => true,
+                ];
+                $person = Person::updateOrCreate(
+                    ['document_type_id' => 1, 'number' => $validated['dni']],
+                    $personData
                 );
 
-                if (!$person->email) {
-                    $person->email = $validated['email'];
-                    $person->save();
-                }
-
-                $user = User::create([
+                $userData = [
                     'name' => $person->names ?: $person->full_name,
                     'email' => $validated['email'],
-                    'password' => Hash::make($validated['password'] ?: $validated['number']),
-                    'person_id' => $person->id
-                ]);
+                    'password' => Hash::make($validated['password'] ?: $validated['dni']),
+                    'person_id' => $person->id,
+                ];
+                $user = User::create($userData);
 
                 Auth::login($user);
 
@@ -1487,47 +996,12 @@ class WebPageController extends Controller
                         $user->assignRole($role);
                     }
                 }
-
-                // Verificacion final: persona y usuario registrados con los datos recientes.
-                $registration = app(PersonRegistrationGuard::class)->ensure($person, [
-                    'document_type_id' => $validated['create_document_type'],
-                    'number' => $validated['number'],
-                    'short_name' => $validated['names'],
-                    'full_name' => $validated['names'],
-                    'names' => $validated['names'],
-                    'email' => $validated['email'],
-                    'telephone' => $telephone,
-                    'status' => true,
-                ], [
-                    'name' => $person->names ?: $person->full_name,
-                    'email' => $validated['email'],
-                ], $user);
-
-                $person = $registration['person'];
-                $user = $registration['user'];
-            }
-
-            // Guardar/actualizar siempre el teléfono ingresado (tanto en registro como en login)
-            if (!is_null($telephone)) {
-                $person->telephone = $telephone;
-                $person->save();
             }
 
             $student = AcaStudent::firstOrCreate(
                 ['person_id' => $person->id],
                 ['student_code' => $person->number ?: $person->id, 'new_student' => true]
             );
-
-            if ($freeCheckout) {
-                $onliSale = $this->createFreeCartSale($freeItems, $person, $request->only([
-                    'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
-                    'fbclid', 'gclid', 'referer', 'landing_url', 'traffic_source',
-                ]));
-                $validated['invoice_type'] = 'boleta';
-                $validated['invoice_name'] = $person->full_name;
-                $validated['invoice_dni'] = $person->number;
-                $validated['invoice_email'] = $person->email;
-            }
 
             $saleNote = $this->createCartSaleNote($onliSale, $person, $validated);
             $onliSale->person_id = $person->id;
@@ -1536,16 +1010,13 @@ class WebPageController extends Controller
             $onliSale->nota_sale_id = $saleNote->id;
             $onliSale->save();
 
-            // Si existía un registro en payment_problems, eliminarlo (usuario completó el proceso)
-            OnliPaymentProblem::where('sale_id', $onliSale->id)->delete();
-
             foreach ($onliSale->details as $detail) {
                 $item = $detail->item ?: OnliItem::find($detail->onli_item_id);
                 if (!$item) {
                     continue;
                 }
 
-                AcaCapRegistration::updateOrCreate(
+                AcaCapRegistration::firstOrCreate(
                     ['student_id' => $student->id, 'course_id' => $item->item_id],
                     [
                         'status' => true,
@@ -1577,27 +1048,41 @@ class WebPageController extends Controller
                 ]);
             }
 
+            PersonUserPersistenceVerifier::verify(
+                $person,
+                $user,
+                $validated['account_mode'] === 'create'
+                    ? $personData
+                    : [
+                        'document_type_id' => $person->document_type_id,
+                        'number' => $person->number,
+                        'full_name' => $person->full_name,
+                        'email' => $person->email,
+                    ],
+                $validated['account_mode'] === 'create'
+                    ? $userData
+                    : [
+                        'person_id' => $person->id,
+                        'email' => $user->email,
+                    ]
+            );
+
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
             return response()->json(['error' => 'No se pudo finalizar la compra.'], 500);
         }
 
-        // Enviar datos de la compra a N8N via Integrationhub (async)
-        ProcessCompra::dispatch($onliSale->id, 'carrito_web');
-
-        if (! $freeCheckout) {
-            try {
-                Mail::to($onliSale->email ?: $person->email)
-                    ->queue(new ConfirmPurchaseMail(OnliSale::with('details.item')->where('id', $onliSale->id)->first()));
-            } catch (\Throwable $e) {
-                $onliSale->email_sent = false;
-                $onliSale->save();
-            }
+        try {
+            Mail::to($onliSale->email ?: $person->email)
+                ->queue(new ConfirmPurchaseMail(OnliSale::with('details.item')->where('id', $onliSale->id)->first()));
+        } catch (\Throwable $e) {
+            $onliSale->email_sent = false;
+            $onliSale->save();
         }
 
         return response()->json([
-            'url' => $freeCheckout ? route('aca_mycourses') : route('web_thanks', $onliSale->id)
+            'url' => route('web_thanks', $onliSale->id)
         ]);
     }
 
@@ -1612,6 +1097,40 @@ class WebPageController extends Controller
         }
 
         return collect($ids)->map(fn ($id) => $items[(int) $id]);
+    }
+
+    /**
+     * Cursos de los items del carrito. Los items guardan la clase del modelo
+     * como enlace (AcaCourse) y las filas viejas una variante con guiones.
+     *
+     * @return array<int, int>
+     */
+    private function courseIdsFromItems($items): array
+    {
+        $courseClasses = [
+            AcaCourse::class,
+            'Modules-Academic-Entities-AcaCourse',
+            'Modules\\Academic\\Entities\\AcaCourse',
+        ];
+
+        return collect($items)
+            ->filter(fn ($item) => $item->item_id && in_array($item->entitie ?? null, $courseClasses, true))
+            ->pluck('item_id')
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Cursos de una venta del carrito, a partir de su detalle.
+     *
+     * @return array<int, int>
+     */
+    private function courseIdsFromSale(OnliSale $onliSale): array
+    {
+        return $this->courseIdsFromItems($onliSale->details);
     }
 
     private function cartTotal($items): float
@@ -1632,109 +1151,18 @@ class WebPageController extends Controller
         return $payer;
     }
 
-    /**
-     * Descarga el PDF adjunto de una entrada del blog.
-     *
-     * La ruta exige sesion (middleware auth). El archivo se sirve desde el
-     * disco publico con el nombre del articulo, sin exponer la ruta interna.
-     */
-    public function blog_article_pdf($url)
-    {
-        $article = \Modules\Blog\Entities\BlogArticle::where('url', $url)
-            ->where('status', true)
-            ->first();
-
-        if (! $article || ! $article->pdf_path) {
-            abort(404);
-        }
-
-        $disk = \Illuminate\Support\Facades\Storage::disk('public');
-
-        if (! $disk->exists($article->pdf_path)) {
-            abort(404);
-        }
-
-        return $disk->download(
-            $article->pdf_path,
-            \Illuminate\Support\Str::slug($article->title) . '.pdf'
-        );
-    }
-
-    public function blog_article_view($url)
-    {
-        $article = \Modules\Blog\Entities\BlogArticle::where('url', $url)
-            ->where('status', true)
-            ->first();
-
-        if (! $article) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Articulo no encontrado.',
-            ], 404);
-        }
-
-        // Este endpoint ES el unico lugar donde se cuenta la vista: el render
-        // (/article/{url}) ya no incrementa, y el navegador decide con
-        // localStorage si corresponde contarla (una vez por dia por articulo).
-        $article->increment('views');
-
-        return response()->json([
-            'success' => true,
-            'views' => (int) $article->views,
-        ]);
-    }
-
-    private function createFreeCartSale($items, Person $person, array $tracking = []): OnliSale
-    {
-        $sale = OnliSale::create([
-            'module_name' => 'Onlineshop',
-            'person_id' => $person->id,
-            'clie_full_name' => $person->full_name,
-            'phone' => $person->telephone,
-            'email' => $person->email,
-            'total' => 0,
-            'transaction_amount' => 0,
-            'installments' => 1,
-            'identification_type' => $person->document_type_id,
-            'identification_number' => $person->number,
-            'response_status' => 'approved',
-            'response_status_detail' => 'free_checkout',
-            'response_date_approved' => Carbon::now()->format('Y-m-d'),
-            'response_payment_method_id' => 'free',
-            'utm_source'     => $tracking['utm_source'] ?? null,
-            'utm_medium'     => $tracking['utm_medium'] ?? null,
-            'utm_campaign'   => $tracking['utm_campaign'] ?? null,
-            'utm_term'       => $tracking['utm_term'] ?? null,
-            'utm_content'    => $tracking['utm_content'] ?? null,
-            'utm_id'         => $tracking['utm_id'] ?? null,
-            'fbclid'         => $tracking['fbclid'] ?? null,
-            'gclid'          => $tracking['gclid'] ?? null,
-            'referer'        => $tracking['referer'] ?? null,
-            'landing_url'    => $tracking['landing_url'] ?? null,
-            'traffic_source' => $tracking['traffic_source'] ?? null,
-        ]);
-
-        foreach ($items as $item) {
-            OnliSaleDetail::create([
-                'sale_id' => $sale->id,
-                'item_id' => $item->item_id,
-                'entitie' => $item->entitie,
-                'price' => 0,
-                'quantity' => 1,
-                'onli_item_id' => $item->id,
-            ]);
-        }
-
-        return $sale->load('details.item');
-    }
-
     private function createCartSaleNote(OnliSale $onliSale, Person $person, array $data): Sale
     {
-        $payments = [[
-            'type' => 6,
+        // El carrito se cobra por MercadoPago: se usa su medio de pago vinculado
+        // a la billetera/cuenta de MercadoPago en Tesorería.
+        $mercadoPagoMethodId = app(\Modules\Treasury\Services\TreasuryPaymentMethodService::class)
+            ->mercadoPagoMethodId();
+
+        $payments = $mercadoPagoMethodId ? [[
+            'type' => $mercadoPagoMethodId,
             'reference' => $onliSale->mercado_payment_id,
             'amount' => (float) $onliSale->total
-        ]];
+        ]] : [];
 
         $invoiceType = $data['invoice_type'] === 'factura' ? 1 : 2;
         $invoiceName = $data['invoice_type'] === 'factura'
@@ -1767,7 +1195,7 @@ class WebPageController extends Controller
 
     public function accounts()
     {
-        return view('pages.accounts');
+        return view('aracode.pages.accounts');
     }
 
     public function servicios()
@@ -1793,7 +1221,7 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->get();
 
-        return view('pages.servicios', [
+        return view('aracode.pages.servicios', [
             'banner' => $banner,
             'title' => $title
         ]);
@@ -1822,7 +1250,7 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->get();
 
-        return view('pages.capacitacion', [
+        return view('aracode.pages.capacitacion', [
             'banner' => $banner,
             'title' => $title
         ]);
@@ -1851,7 +1279,7 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->get();
 
-        return view('pages.suscripcion', [
+        return view('aracode.pages.suscripcion', [
             'banner' => $banner,
             'title' => $title
         ]);
@@ -1880,7 +1308,7 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->get();
 
-        return view('pages.automatizacion', [
+        return view('aracode.pages.automatizacion', [
             'banner' => $banner,
             'title' => $title
         ]);
@@ -1909,7 +1337,7 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->get();
 
-        return view('pages.agencia', [
+        return view('aracode.pages.agencia', [
             'banner' => $banner,
             'title' => $title
         ]);
@@ -1938,50 +1366,493 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->get();
 
-        return view('pages.imagen-profesional', [
+        return view('aracode.pages.imagen-profesional', [
             'banner' => $banner,
             'title' => $title
         ]);
     }
 
-    public function contacto()
-    {
-        $banner = CmsSection::where('component_id', 'nosotros_banner_area_11')  //siempre cambiar el id del componente
-            ->join('cms_section_items', 'section_id', 'cms_sections.id')
-            ->join('cms_items', 'cms_section_items.item_id', 'cms_items.id')
-            ->select(
-                'cms_items.content',
-                'cms_section_items.position'
-            )
-            ->orderBy('cms_section_items.position')
-            ->first();
 
-        $title = CmsSection::where('component_id', 'header_area_1')  //siempre cambiar el id del componente
-            ->join('cms_section_items', 'section_id', 'cms_sections.id')
-            ->join('cms_items', 'cms_section_items.item_id', 'cms_items.id')
-            ->select(
-                'cms_items.content',
-                'cms_section_items.position'
-            )
-            ->orderBy('cms_section_items.position')
-            ->get();
-
-
-        return view('pages.contacto', [
-            'banner' => $banner,
-            'title' => $title
-        ]);
-    }
 
     public function carrito()
     {
 
-        return view('pages.carrito');
+        return view('aracode.pages.carrito');
+    }
+
+    // ==========================================
+    // ARACODE Website V2 Methods
+    // ==========================================
+
+    public function home()
+    {
+        return view('aracode.pages.home');
+    }
+
+    public function soluciones()
+    {
+        return view('aracode.pages.soluciones');
+    }
+
+    public function solucionKapta()
+    {
+        return view('aracode.products.kapta.index');
+    }
+
+    public function solucionFacturacion()
+    {
+        return view('aracode.products.kirafact.index');
+    }
+
+    public function solucionClinica()
+    {
+        return view('aracode.products.clinica.index');
+    }
+
+    /**
+     * Ficha de Pichanguero en el corporativo: explica el producto y enlaza a su
+     * web oficial. No confundir con el sitio independiente del producto, que
+     * vive en /site/pichanguero (routes/pichanguero.php).
+     */
+    public function solucionPichanguero()
+    {
+        return view('aracode.products.pichanguero.index');
+    }
+
+    public function solucionDesarrollo()
+    {
+        return view('aracode.pages.desarrollo');
+    }
+
+    public function empresa()
+    {
+        return view('aracode.pages.empresa');
+    }
+
+    public function contacto()
+    {
+        return view('aracode.pages.contacto');
+    }
+
+    public function contactoStore(Request $request)
+    {
+        // Trampa antispam: si el campo oculto llega con contenido, el envío es de
+        // un bot. Se responde con el mismo éxito que un envío bueno —para no
+        // enseñarle dónde está la trampa— pero no se guarda ni se avisa por
+        // correo. Que el campo FALTE no es sospechoso: hay envíos legítimos, sin
+        // JavaScript, que no lo traen, y descartarlos en silencio sería perder
+        // clientes por una regla demasiado ambiciosa.
+        if (filled($request->input(self::CAMPO_TRAMPA))) {
+            \Log::warning('Contacto: envío descartado por el campo trampa', [
+                'campo' => self::CAMPO_TRAMPA,
+                'ip' => $request->ip(),
+                'email' => (string) $request->input('email'),
+            ]);
+
+            return $this->respuestaDeContactoCorrecto($request);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'company' => 'nullable|string|max:255',
+            'service' => 'required|string|max:100',
+            'message' => 'required|string|max:2000',
+            // Consentimiento del titular: su dato no se guarda ni se avisa por
+            // correo si no acepta el tratamiento descrito en la politica. Va al
+            // final para que el navegador lo valide junto con los demas campos.
+            'acepto' => ['required', 'accepted'],
+        ], [
+            'name.required' => 'El nombre es obligatorio.',
+            'email.required' => 'El email es obligatorio.',
+            'email.email' => 'Debe ingresar un email válido.',
+            'service.required' => 'Seleccione un servicio.',
+            'message.required' => 'El mensaje es obligatorio.',
+            'acepto.required' => 'Debe aceptar la Política de Privacidad para enviar sus datos.',
+            'acepto.accepted' => 'Debe aceptar la Política de Privacidad para enviar sus datos.',
+        ]);
+
+        // El captcha se valida antes de guardar nada: un envio rechazado no debe
+        // dejar el mensaje guardado ni disparar correos.
+        $recaptchaError = $this->recaptchaError($request);
+
+        if ($recaptchaError !== null) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $recaptchaError,
+                    'errors' => ['g-recaptcha-response' => [$recaptchaError]],
+                ], 422);
+            }
+
+            return redirect()->route('contacto')
+                ->with('error', $recaptchaError)
+                ->withErrors(['g-recaptcha-response' => $recaptchaError]);
+        }
+
+        try {
+            // Guardar en base de datos
+            $contactMessage = \App\Models\ContactMessage::create($validated);
+
+            // Email al admin (no bloquea el registro)
+            try {
+                $adminEmail = config('mail.admin_email', 'contacto@aracodeperu.com');
+                Mail::to($adminEmail)->queue(new \App\Mail\ContactFormMailable($validated));
+            } catch (\Throwable $mailError) {
+                \Log::error('Contacto: el mensaje se guardo pero no se pudo notificar por correo: ' . $mailError->getMessage(), [
+                    'exception' => $mailError,
+                    'email' => $validated['email'],
+                ]);
+            }
+
+            // Aviso por Telegram a los destinatarios de Seguridad → Alertas.
+            // El servicio nunca lanza: el mensaje ya quedo guardado.
+            app(\Modules\Security\Services\ContactMessageTelegramNotifier::class)->notify($contactMessage);
+
+            return $this->respuestaDeContactoCorrecto($request);
+        } catch (\Throwable $e) {
+            \Log::error('Contacto: no se pudo guardar el mensaje del formulario web: ' . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Hubo un error al enviar el mensaje. Por favor, intenta nuevamente.'], 500);
+            }
+            return redirect()->route('contacto')
+                ->with('error', 'Hubo un error al enviar el mensaje. Por favor, intenta nuevamente.');
+        }
+    }
+
+    /**
+     * Respuesta de un envío aceptado, en JSON para el modal y la página (los dos
+     * envían por fetch) o como redirección cuando el navegador no ejecuta
+     * JavaScript.
+     */
+    private function respuestaDeContactoCorrecto(Request $request)
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => self::MENSAJE_EXITO]);
+        }
+
+        return redirect()->route('contacto')->with('success', self::MENSAJE_EXITO);
+    }
+
+    /**
+     * Valida el reCAPTCHA de /contacto.
+     *
+     * - Sin claves en el .env devuelve null: el captcha no existe y el formulario
+     *   se comporta exactamente igual que antes.
+     * - Si Google no responde (timeout, DNS, error 500) tampoco bloquea el envio:
+     *   se registra en el log para saber que ese mensaje paso sin captcha.
+     */
+    private function recaptchaError(Request $request): ?string
+    {
+        $siteKey = config('services.recaptcha.site_key');
+        $secretKey = config('services.recaptcha.secret_key');
+
+        if (blank($siteKey) || blank($secretKey)) {
+            return null;
+        }
+
+        $token = $request->input('g-recaptcha-response');
+
+        if (blank($token)) {
+            return config('services.recaptcha.version', 'v3') === 'v2'
+                ? 'Marca la casilla "No soy un robot" para enviar el mensaje.'
+                : 'No pudimos validar el captcha. Recarga la pagina e intentalo de nuevo.';
+        }
+
+        try {
+            $response = Http::asForm()
+                ->timeout(10)
+                ->post('https://www.google.com/recaptcha/api/siteverify', [
+                    'secret' => $secretKey,
+                    'response' => $token,
+                    'remoteip' => $request->ip(),
+                ]);
+
+            $result = $response->json() ?? [];
+        } catch (\Throwable $e) {
+            \Log::error('Contacto: no se pudo consultar la verificacion del reCAPTCHA, el mensaje pasa sin captcha: ' . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return null;
+        }
+
+        if (($result['success'] ?? false) !== true) {
+            \Log::warning('Contacto: reCAPTCHA rechazado', [
+                'error_codes' => $result['error-codes'] ?? [],
+                'ip' => $request->ip(),
+            ]);
+
+            return 'No pudimos verificar que no eres un robot. Intenta enviar el mensaje nuevamente.';
+        }
+
+        return null;
+    }
+
+    public function blog_index(Request $request)
+    {
+        $categories = \Modules\Blog\Entities\BlogCategory::where('status', true)->get();
+
+        $query = \Modules\Blog\Entities\BlogArticle::with('category')->with('author')
+            ->where('status', true);
+
+        if ($categoryId = $request->get('category')) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($search = $request->get('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('short_description', 'like', "%{$search}%")
+                  ->orWhere('content_text', 'like', "%{$search}%");
+            });
+        }
+
+        $articles = $query->latest('created_at')->paginate(9);
+
+        $popular_articles = \Modules\Blog\Entities\BlogArticle::with('category')
+            ->where('status', true)
+            ->orderByDesc('views')
+            ->take(5)
+            ->get();
+
+        return view('aracode.pages.blog', [
+            'categories' => $categories,
+            'articles' => $articles,
+            'popular_articles' => $popular_articles,
+            'search' => $search ?? null,
+            // Paises del selector del modal de registro de lectores.
+            'countries' => Country::where('status', true)->orderBy('description')->get(),
+        ]);
+    }
+
+    public function blogSubscriberStore(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
+            // El newsletter solo se guarda si el titular acepta recibir estas
+            // comunicaciones: la casilla es la prueba del consentimiento.
+            'acepto' => ['required', 'accepted'],
+        ], [
+            'email.required' => 'El email es obligatorio.',
+            'email.email' => 'Debe ingresar un email válido.',
+            'acepto.required' => 'Debe aceptar recibir el newsletter para suscribirse.',
+            'acepto.accepted' => 'Debe aceptar recibir el newsletter para suscribirse.',
+        ]);
+
+        try {
+            $subscriber = \App\Models\BlogSubscriber::updateOrCreate(
+                ['email' => $validated['email']],
+                [
+                    'name' => $request->get('name', ''),
+                    'status' => 'active',
+                    'source' => 'blog-sidebar',
+                ]
+            );
+
+            // Emails como tarea secundaria (no bloquean el registro)
+            try {
+                Mail::to($validated['email'])->queue(new \App\Mail\BlogSubscriberWelcomeMail(
+                    $subscriber->name ?: 'Suscriptor',
+                    $validated['email']
+                ));
+            } catch (\Throwable $mailError) {
+                \Log::error('Suscripcion: el suscriptor se guardo pero no se pudo enviar el correo de bienvenida: ' . $mailError->getMessage(), [
+                    'exception' => $mailError,
+                    'email' => $validated['email'],
+                ]);
+            }
+
+            try {
+                $adminEmail = config('mail.admin_email', 'contacto@aracodeperu.com');
+                Mail::to($adminEmail)->queue(new \App\Mail\BlogSubscriberAdminMail(
+                    $subscriber->name ?: 'Sin nombre',
+                    $validated['email']
+                ));
+            } catch (\Throwable $mailError) {
+                \Log::error('Suscripcion: el suscriptor se guardo pero no se pudo avisar al admin: ' . $mailError->getMessage(), [
+                    'exception' => $mailError,
+                    'email' => $validated['email'],
+                ]);
+            }
+            if ($request->expectsJson()) {
+                return response()->json(['success' => true, 'message' => '¡Gracias por suscribirte! Revisa tu correo para recibir nuestros mejores artículos.']);
+            }
+            return back()->with('success', '¡Gracias por suscribirte! Revisa tu correo para recibir nuestros mejores artículos.');
+        } catch (\Throwable $e) {
+            \Log::error('Suscripcion: no se pudo guardar el suscriptor del blog: ' . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Hubo un error al procesar tu suscripción. Por favor, intenta nuevamente.'], 500);
+            }
+            return back()->with('error', 'Hubo un error al procesar tu suscripción. Por favor, intenta nuevamente.');
+        }
+    }
+
+    public function blog_article($url)
+    {
+        $article = \Modules\Blog\Entities\BlogArticle::with('author', 'category')
+            ->where('url', $url)
+            ->where('status', true)
+            ->firstOrFail();
+
+        // El conteo de vistas NO ocurre al renderizar: se registra en
+        // blog_article_view(), para que el navegador pueda decidir con
+        // localStorage si corresponde contarla (una vez por dia por articulo).
+
+        $categories = \Modules\Blog\Entities\BlogCategory::where('status', true)->get();
+
+        $latest_articles = \Modules\Blog\Entities\BlogArticle::with('author')
+            ->where('status', true)
+            ->where('id', '!=', $article->id)
+            ->latest('created_at')
+            ->take(4)
+            ->get();
+
+        $popular_articles = \Modules\Blog\Entities\BlogArticle::with('category')
+            ->where('status', true)
+            ->where('id', '!=', $article->id)
+            ->orderByDesc('views')
+            ->take(5)
+            ->get();
+
+        $articlesByCategory = [];
+        foreach ($categories as $category) {
+            $articlesByCategory[$category->id] = \Modules\Blog\Entities\BlogArticle::where('category_id', $category->id)
+                ->where('status', true)
+                ->orderByDesc('created_at')
+                ->get();
+        }
+
+        return view('aracode.pages.blog-articulo', [
+            'article' => $article,
+            'categories' => $categories,
+            'latest_articles' => $latest_articles,
+            'popular_articles' => $popular_articles,
+            'articlesByCategory' => $articlesByCategory,
+            // Paises del selector del modal de registro de lectores.
+            'countries' => Country::where('status', true)->orderBy('description')->get(),
+        ]);
+    }
+
+    /**
+     * Descarga el PDF adjunto de una entrada del blog.
+     *
+     * La ruta exige sesion (middleware auth). El archivo se sirve desde el
+     * disco publico con el nombre del articulo, sin exponer la ruta interna.
+     */
+    public function blog_article_pdf($url)
+    {
+        $article = \Modules\Blog\Entities\BlogArticle::where('url', $url)
+            ->where('status', true)
+            ->first();
+
+        if (! $article || ! $article->pdf_path) {
+            abort(404);
+        }
+
+        $disk = Storage::disk('public');
+
+        if (! $disk->exists($article->pdf_path)) {
+            abort(404);
+        }
+
+        return $disk->download(
+            $article->pdf_path,
+            Str::slug($article->title).'.pdf'
+        );
+    }
+
+    /**
+     * Registra la vista de un articulo del blog.
+     *
+     * Vive aparte del render a proposito: el navegador guarda en localStorage una
+     * marca por articulo (una vez por dia) y solo llama a esta ruta si le toca
+     * contar. Sin la marca (JavaScript desactivado, otro navegador, incognito o
+     * almacenamiento borrado) la vista no se registra.
+     */
+    public function blog_article_view($url)
+    {
+        $article = \Modules\Blog\Entities\BlogArticle::where('url', $url)
+            ->where('status', true)
+            ->first();
+
+        if (! $article) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Articulo no encontrado.',
+            ], 404);
+        }
+
+        $article->increment('views');
+
+        return response()->json([
+            'success' => true,
+            'views' => (int) $article->views,
+        ]);
+    }
+
+    public function casosExito()
+    {
+        return view('aracode.pages.casos-exito');
+    }
+
+    public function faq()
+    {
+        return view('aracode.pages.faq');
+    }
+
+    public function trabajaNosotros()
+    {
+        return view('aracode.pages.trabaja-nosotros');
+    }
+
+    public function politicaPrivacidad()
+    {
+        return view('aracode.pages.politica-privacidad');
+    }
+
+    public function terminosCondiciones()
+    {
+        return view('aracode.pages.terminos-condiciones');
+    }
+
+    public function libroReclamaciones()
+    {
+        return view('aracode.pages.libro-reclamaciones');
+    }
+
+    public function politicaCookies()
+    {
+        return view('aracode.pages.politica-cookies');
+    }
+
+    public function portafolio()
+    {
+        return view('aracode.pages.portafolio');
+    }
+
+    public function precios()
+    {
+        return view('aracode.pages.precios');
+    }
+
+    public function equipo()
+    {
+        return view('aracode.pages.equipo');
     }
 
 
     public function pay($sale = null)
     {
+        // Ruta web_pagar: retorno tras crear una venta online. La vista
+        // pages/pay no existe; se resuelve con el flujo actual del checkout.
         $sale = $sale ? OnliSale::find($sale) : null;
 
         if (! $sale) {
@@ -1992,7 +1863,32 @@ class WebPageController extends Controller
             return redirect()->route('web_gracias_por_cursos', $sale->id);
         }
 
+        // Venta pendiente: el carrito permite reintentar el pago con el
+        // checkout de MercadoPago activo.
         return redirect()->route('web_carrito');
+    }
+
+    /**
+     * Registra/actualiza el carrito abandonado desde el checkout publico.
+     */
+    public function cartAbandonedStore(Request $request)
+    {
+        $data = $request->only([
+            'client_id', 'phone_country', 'phone', 'name', 'email',
+            'cart_items', 'cart_total',
+            'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
+        ]);
+
+        if (blank($data['client_id'] ?? null) || (blank($data['phone'] ?? null) && blank($data['email'] ?? null))) {
+            return response()->json(['ok' => false], 422);
+        }
+
+        $cart = OnliCarritoAbandonado::updateOrCreate(
+            ['client_id' => $data['client_id']],
+            $data + ['paid' => false]
+        );
+
+        return response()->json(['ok' => true, 'id' => $cart->id]);
     }
 
     public function pagar_auth(Request $request){ //pago cuando es usuario autenticado
@@ -2022,7 +1918,7 @@ class WebPageController extends Controller
 
         try {
             DB::beginTransaction();
-            MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+            MercadoPagoConfig::setAccessToken(app(MercadoPagoCredentials::class)->accessToken());
             $client = new PreferenceClient();
             $items = [];
             $products = [];
@@ -2043,17 +1939,6 @@ class WebPageController extends Controller
                 'phone'                         => $comprador_telefono,
                 'email'                         => $comprador_email,
                 'response_status'               => 'pendiente',
-                'utm_source'     => $request->get('utm_source'),
-                'utm_medium'     => $request->get('utm_medium'),
-                'utm_campaign'   => $request->get('utm_campaign'),
-                'utm_term'       => $request->get('utm_term'),
-                'utm_content'    => $request->get('utm_content'),
-                'utm_id'         => $request->get('utm_id'),
-                'fbclid'         => $request->get('fbclid'),
-                'gclid'          => $request->get('gclid'),
-                'referer'        => $request->get('referer'),
-                'landing_url'    => $request->get('landing_url'),
-                'traffic_source' => $request->get('traffic_source'),
             ]);
 
             $productquantity = 1;
@@ -2108,7 +1993,7 @@ class WebPageController extends Controller
         }
 
 
-        return view('pages/pagar', [
+        return view('aracode.pages.pagar', [
             'preference' => $preference_id,
             'products' => $products,
             'total' => $total,
@@ -2175,13 +2060,13 @@ class WebPageController extends Controller
 
         try {
             DB::beginTransaction();
-            MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+            MercadoPagoConfig::setAccessToken(app(MercadoPagoCredentials::class)->accessToken());
             $client = new PreferenceClient();
             $items = [];
             $products = [];
             $total = 0;
 
-            $person = Person::create([
+            $personData = [
                 'document_type_id' => $request->get('type'),
                 'short_name' => $comprador_nombre,
                 'full_name' => $comprador_nombre . ' ' . $request->get('app') . ' ' . $request->get('apm'),
@@ -2195,9 +2080,12 @@ class WebPageController extends Controller
                 'mother_lastname' => $request->get('apm'),
                 'gender' => 'M',
                 'status' => true
-            ]);
+            ];
+            $person = Person::create($personData);
 
             $user = User::firstOrNew(['email' => $person->email]);
+            $createdAccount = false;
+            $userData = null;
 
             if ($user->exists) {
                 // El usuario ya existe, redirige al usuario a iniciar sesión
@@ -2206,38 +2094,20 @@ class WebPageController extends Controller
                     return redirect()->route('login')->with('message', 'Este correo electrónico ya está registrado. Por favor, inicia sesión.');
                 }
             } else {
-                $user = User::create([
+                $userData = [
                     'name' => $person->names,
                     'email' => $person->email,
                     'password' => Hash::make($request->get('password')),
                     'person_id' => $person->id
-                ]);
+                ];
+                $user = User::create($userData);
+                $createdAccount = true;
                 Auth::login($user);
                 //asignar el rol de estudiante....
                 if (!$user->hasRole('Alumno')) {
                     $role = Role::where('name', 'Alumno')->first();
                     $user->assignRole($role);
                 }
-
-                // Verificacion final: persona y usuario registrados con los datos recientes.
-                $registration = app(PersonRegistrationGuard::class)->ensure($person, [
-                    'document_type_id' => $request->get('type'),
-                    'number' => $request->get('dni'),
-                    'short_name' => $comprador_nombre,
-                    'full_name' => trim($comprador_nombre . ' ' . $request->get('app') . ' ' . $request->get('apm')),
-                    'names' => $comprador_nombre,
-                    'father_lastname' => $request->get('app'),
-                    'mother_lastname' => $request->get('apm'),
-                    'email' => $comprador_email,
-                    'telephone' => $comprador_telefono,
-                    'status' => true,
-                ], [
-                    'name' => $person->names ?: $person->short_name,
-                    'email' => $comprador_email,
-                ], $user);
-
-                $person = $registration['person'];
-                $user = $registration['user'];
             }
 
             $sale = OnliSale::create([
@@ -2247,17 +2117,6 @@ class WebPageController extends Controller
                 'phone'                         => $comprador_telefono,
                 'email'                         => $comprador_email,
                 'response_status'               => 'pendiente',
-                'utm_source'     => $request->get('utm_source'),
-                'utm_medium'     => $request->get('utm_medium'),
-                'utm_campaign'   => $request->get('utm_campaign'),
-                'utm_term'       => $request->get('utm_term'),
-                'utm_content'    => $request->get('utm_content'),
-                'utm_id'         => $request->get('utm_id'),
-                'fbclid'         => $request->get('fbclid'),
-                'gclid'          => $request->get('gclid'),
-                'referer'        => $request->get('referer'),
-                'landing_url'    => $request->get('landing_url'),
-                'traffic_source' => $request->get('traffic_source'),
             ]);
 
             $productquantity = 1;
@@ -2315,6 +2174,11 @@ class WebPageController extends Controller
 
             $preference_id =  $preference->id;
             ///dd($preference);
+
+            if ($createdAccount) {
+                PersonUserPersistenceVerifier::verify($person, $user, $personData, $userData);
+            }
+
             DB::commit();
         } catch (\MercadoPago\Exceptions\MPApiException $e) {
             // Manejar la excepción
@@ -2323,7 +2187,7 @@ class WebPageController extends Controller
             $response = $e->getApiResponse();
         }
 
-        return view('pages/pagar', [
+        return view('aracode.pages.pagar', [
             'preference' => $preference_id,
             'products' => $products,
             'total' => $total,
@@ -2359,7 +2223,7 @@ class WebPageController extends Controller
                 $total = 0;
             }
 
-            return view('pages.thanks', [
+            return view('aracode.pages.thanks', [
                 'sale' => $sale,
                 'courses' => $courses,
                 'total' => round($total, 2),
@@ -2385,7 +2249,7 @@ class WebPageController extends Controller
             ->orderBy('cms_section_items.position')
             ->first();
 
-        return view('pages.politicas-de-privacidad', [
+        return view('aracode.pages.politicas-de-privacidad', [
             'banner' => $banner
         ]);
     }
@@ -2393,7 +2257,7 @@ class WebPageController extends Controller
     public function claims()
     {
 
-        return view('pages/complaints-book');
+        return view('aracode.pages.complaints-book');
     }
 
     public function eclaims()
@@ -2404,12 +2268,12 @@ class WebPageController extends Controller
 
     public function construction()
     {
-        return view('pages.construction');
+        return view('aracode.pages.construction');
     }
 
     public function processPayment(Request $request, $id)
     {
-        MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+        MercadoPagoConfig::setAccessToken(app(MercadoPagoCredentials::class)->accessToken());
 
         $client = new PaymentClient();
         $sale = OnliSale::find($id);
@@ -2496,7 +2360,7 @@ class WebPageController extends Controller
             ];
         }
 
-        return view('pages.gracias', [
+        return view('aracode.pages.gracias', [
             'products' => $products,
             'sale' => $sale,
             'person' => $person,
@@ -2551,52 +2415,11 @@ class WebPageController extends Controller
 
     public function storeCourseFree(Request $request)
     {
-        $landingPage = CmsLanding::where('menu_id', '01')->first();
-
-        // Sin importar lo que envie el navegador, no se aceptan registros de una
-        // promocion vencida.
-        if ($this->freeCoursePromoExpired($landingPage)) {
-            return redirect()->back()
-                ->withErrors([
-                    'promocion' => 'La promoción terminó el ' . $this->freeCoursePromoEnd($landingPage)->format('d/m/Y') . ' y ya no acepta registros.',
-                ])
-                ->withInput();
-        }
-
-        // El formulario publico usa "politicas"; se normaliza al consentimiento
-        // nuevo y se guarda con fecha y version del documento.
-        if (! $request->has('privacy_accepted') && $request->boolean('politicas')) {
-            $request->merge(['privacy_accepted' => 1]);
-        }
-
-        // La cantidad de cursos gratis permitidos la define la landing (1 a 3).
-        $freeCoursesCount = max(1, min(3, (int) ($landingPage->free_courses_count ?? 1) ?: 1));
-
-        // El formulario envia un radio (un curso) o varios checkbox (courseFree[]).
-        $courseFreeIds = collect((array) $request->input('courseFree', []))
-            ->filter(fn ($id) => $id !== null && $id !== '')
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
-
-        $request->merge(['courseFree' => $courseFreeIds]);
-
-        // Areas de interes del paso 2: solo se aceptan las del listado oficial.
-        $interestAreas = collect((array) $request->input('interestAreas', []))
-            ->filter(fn ($area) => is_string($area) && in_array($area, CourseInterestAreas::all(), true))
-            ->unique()
-            ->values()
-            ->all();
-
-        $request->merge(['interestAreas' => $interestAreas]);
 
         // 🔹 VALIDACIÓN
         $validator = Validator::make($request->all(), [
-            'courseFree' => 'required|array|min:1|max:' . $freeCoursesCount,
-            'courseFree.*' => 'integer|exists:aca_courses,id',
-            'interestAreas' => 'required|array|min:1',
-            'interestAreas.*' => ['string', Rule::in(CourseInterestAreas::all())],
+            'courseFree' => 'required',
+            'courseInterest' => 'required',
             'nombres' => 'required|string|max:255',
             'apaterno' => 'required|string|max:255',
             'amaterno' => 'required|string|max:255',
@@ -2624,21 +2447,11 @@ class WebPageController extends Controller
             'genero' => 'required',
             'fecha_nacimiento' => 'required',
             'politicas' => 'accepted', // debe estar marcado
-            'privacy_accepted' => ['required', 'accepted'],
-            'marketing_accepted' => ['nullable', 'boolean'],
         ], [
-            'courseFree.required' => 'Selecciona al menos una formación gratis.',
-            'courseFree.min' => 'Selecciona al menos una formación gratis.',
-            'courseFree.max' => 'Solo puedes elegir hasta :max cursos gratis.',
-            'interestAreas.required' => 'Selecciona al menos un área de interés.',
-            'interestAreas.min' => 'Selecciona al menos un área de interés.',
-            'interestAreas.*.in' => 'Selecciona áreas de interés válidas de la lista.',
             'required' => 'El campo :attribute es obligatorio.',
             'email.email' => 'Debe ingresar un correo electrónico válido.',
             'email.unique' => 'El correo electrónico ya está registrado.',
             'politicas.accepted' => 'Debe aceptar las políticas para continuar.',
-            'privacy_accepted.required' => 'Debe aceptar la Política de Privacidad para continuar.',
-            'privacy_accepted.accepted' => 'Debe aceptar la Política de Privacidad para continuar.',
         ]);
 
         if ($validator->fails()) {
@@ -2651,7 +2464,7 @@ class WebPageController extends Controller
         DB::beginTransaction();
         try {
             // 🔹 REGISTRO EN TABLA people
-            $person = Person::create([
+            $personData = [
                 'short_name' => $request->nombres,
                 'full_name' => $request->apaterno. ' '.$request->amaterno.' '.$request->nombres,
                 'document_type_id' => $request->tidocumento,
@@ -2667,7 +2480,8 @@ class WebPageController extends Controller
                 'ubigeo_description' => $request->ciudad ?? null,
                 'gender' => $request->genero ?? null,
                 'birthdate' => $request->fecha_nacimiento ?? null
-            ]);
+            ];
+            $person = Person::create($personData);
 
             // 🔹 REGISTRO EN TABLA aca_students
             $student = AcaStudent::create([
@@ -2678,20 +2492,31 @@ class WebPageController extends Controller
                 'arrival_source_information' => '01'
             ]);
 
-            // 🔹 REGISTRO EN TABLA aca_cap_registrations (una por curso gratis elegido)
-            foreach ($courseFreeIds as $courseFreeId) {
-                AcaCapRegistration::create([
-                    'student_id' => $student->id,
-                    'course_id' => $courseFreeId,
-                    'status' => true,
-                    'certificate_date' => Carbon::now(),
-                    'arrival_source_id' => 1,
-                    'arrival_source_information' => '01'
-                ]);
+            // 🔹 REGISTRO EN TABLA aca_cap_registrations
+            AcaCapRegistration::create([
+                'student_id' => $student->id,
+                'course_id' => $request->courseFree,
+                'status' => true,
+                'certificate_date' => Carbon::now(),
+                'arrival_source_id' => 1,
+                'arrival_source_information' => '01'
+            ]);
+
+            $coursesInterest = $request->courseInterest ?? [];
+
+            if(count($coursesInterest) > 0){
+                foreach($coursesInterest as $course){
+                    AcaStudentCoursesInterest::create([
+                        'student_id' => $student->id,
+                        'course_id' => $course,
+                        'status' => 0
+                    ]);
+                }
             }
 
+
             // 🔹 REGISTRO EN TABLA users
-            $user = User::create([
+            $userData = [
                 'name' => $request->nombres,
                 'email' => $request->email,
                 'email_verified_at' => Carbon::now(),
@@ -2701,43 +2526,19 @@ class WebPageController extends Controller
                 'status' => true,
                 'updated_information' => false,
                 'tour_completed' => true,
-            ]);
+            ];
+            $user = User::create($userData);
 
-            // Verificacion final: persona y usuario registrados con los datos recientes.
-            $registration = app(PersonRegistrationGuard::class)->ensure($person, [
-                'document_type_id' => $request->tidocumento,
-                'number' => $request->numero,
-                'short_name' => $request->nombres,
-                'full_name' => trim($request->apaterno . ' ' . $request->amaterno . ' ' . $request->nombres),
-                'names' => $request->nombres,
-                'father_lastname' => $request->apaterno,
-                'mother_lastname' => $request->amaterno,
-                'email' => $request->email,
-                'telephone' => $request->phone,
-                'birthdate' => $request->fecha_nacimiento ?? null,
-                'gender' => $request->genero ?? null,
-                'status' => true,
-            ], [
-                'name' => $request->nombres,
-                'email' => $request->email,
-            ], $user);
-
-            $person = $registration['person'];
-            $user = $registration['user'];
-
-            // El correo lista las formaciones gratis elegidas en el paso 1.
-            $courses = OnliItem::whereIn('item_id', $courseFreeIds)
-                ->get()
-                ->map(fn ($item) => [
-                    'image'       => $item->image,
-                    'name'        => $item->name,
-                    'description' => $item->description,
-                    'type'        => $item->additional,
-                    'modality'    => $item->additional1,
-                    'price'      => 'Gratis',
-                ])
-                ->values()
-                ->all();
+            $courses = [];
+            $item = OnliItem::where('item_id', '=', $request->courseInterest)->first();
+            $courses[0] = [
+                'image'       => $item->image,
+                'name'        => $item->name,
+                'description' => $item->description,
+                'type'        => $item->additional,
+                'modality'    => $item->additional1,
+                'price'      => "Gratis",
+            ];
 
             //////////codigo enviar correo /////
             Mail::to($request->email)->queue(new StudentRegistrationMailable([
@@ -2746,11 +2547,46 @@ class WebPageController extends Controller
                 'user'      => $request->email,
                 'password'  => $request->numero,
             ]));
+
+            PersonUserPersistenceVerifier::verify(
+                $person,
+                $user,
+                $personData,
+                [
+                    'document_type_id' => $request->tidocumento,
+                    'number' => $request->numero,
+                    'short_name' => $request->nombres,
+                    'full_name' => $request->apaterno . ' ' . $request->amaterno . ' ' . $request->nombres,
+                    'names' => $request->nombres,
+                    'father_lastname' => $request->apaterno,
+                    'mother_lastname' => $request->amaterno,
+                    'telephone' => $request->phone,
+                    'email' => $request->email,
+                    'country_id' => $request->pais,
+                    'status' => true,
+                    'ubigeo' => $ubigeo,
+                    'ubigeo_description' => $request->ciudad ?? null,
+                    'gender' => $request->genero ?? null,
+                    'birthdate' => $request->fecha_nacimiento ?? null,
+                ],
+                [
+                    'name' => $request->nombres,
+                    'email' => $request->email,
+                    'person_id' => $person->id,
+                    'status' => true,
+                    'updated_information' => false,
+                    'tour_completed' => true,
+                ]
+            );
+
             // 3. CONFIRMACIÓN (COMMIT)
             DB::commit();
 
-            // Guarda la llegada con su origen de campana (UTM).
-            $this->storeFreeCourseLead($request, $person?->id);
+            // El registro de curso gratis o webinar siempre crea una cuenta nueva con el
+            // perfil pendiente, asi que aqui no se avisa a n8n: el aviso sale cuando la
+            // persona complete su perfil obligatorio, y ese payload ya lleva este curso
+            // en el bloque 'cursos'.
+
             // 🔹 MENSAJE DE ÉXITO
             return redirect()->back()->with('success', 'Registro completado exitosamente, Revisa tu correo donde recibirás mas información.');
 
@@ -2758,206 +2594,8 @@ class WebPageController extends Controller
              // 5. REVERSIÓN (ROLLBACK) si algo falla
              DB::rollBack();
              dd($th);
-            return redirect()->back()->with('fail', 'Registro fallido. Reintentar.');
+            return redirect()->back()->with('fail', 'Registro fallido Reintentar.');
         }
 
     }
-
-    /**
-     * Guarda la llegada (registro) de la landing con su atribucion UTM.
-     * Un fallo aqui no debe romper el registro del estudiante.
-     */
-    private function storeFreeCourseLead(Request $request, $personId = null): void
-    {
-        try {
-            $landing = CmsLanding::where('menu_id', '01')->first();
-
-            CmsLandingLead::create(array_merge([
-                'landing_id' => $landing?->id,
-                'menu_id' => '01',
-                'person_id' => $personId,
-                'name' => trim(($request->nombres ?? '') . ' ' . ($request->apaterno ?? '') . ' ' . ($request->amaterno ?? '')) ?: null,
-                'email' => $request->email,
-                'phone' => $request->phone,
-                'interest_areas' => array_values((array) $request->input('interestAreas', [])),
-                'utm_source' => $request->get('utm_source'),
-                'utm_medium' => $request->get('utm_medium'),
-                'utm_campaign' => $request->get('utm_campaign'),
-                'utm_term' => $request->get('utm_term'),
-                'utm_content' => $request->get('utm_content'),
-                'utm_id' => $request->get('utm_id'),
-                'fbclid' => $request->get('fbclid') ? Str::limit($request->get('fbclid'), 500, '') : null,
-                'gclid' => $request->get('gclid') ? Str::limit($request->get('gclid'), 500, '') : null,
-                'referer' => $request->get('referer') ? Str::limit($request->get('referer'), 490, '') : null,
-                'landing_url' => $request->get('landing_url') ? Str::limit($request->get('landing_url'), 490, '') : null,
-                'traffic_source' => $request->get('traffic_source') ?: 'organic',
-            ], LeadConsent::columns($request)));
-        } catch (\Throwable $e) {
-            // La atribucion no debe bloquear el registro del estudiante.
-        }
-    }
-
-    // ==================== ABANDONED CART ====================
-
-    public function saveAbandonedCart(Request $request)
-    {
-        $validated = $request->validate([
-            'client_id' => 'nullable|string|max:100',
-            'phone_country' => 'nullable|string|max:10',
-            'phone' => 'nullable|string|max:20',
-            'name' => 'nullable|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'cart_items' => 'nullable|array',
-            'cart_total' => 'nullable|numeric',
-        ]);
-
-        if (empty($validated['client_id'])) {
-            return response()->json(['status' => 'ignored']);
-        }
-
-        // Solo se deben registrar carritos que contengan al menos un curso de pago.
-        $paidItems = collect($validated['cart_items'] ?? [])
-            ->filter(fn ($item) => is_array($item) && (float) ($item['price'] ?? 0) > 0)
-            ->values();
-
-        if ($paidItems->isEmpty()) {
-            return response()->json(['status' => 'ignored']);
-        }
-
-        $validated['cart_items'] = $paidItems->all();
-        $validated['cart_total'] = $paidItems->sum(fn ($item) => (float) ($item['price'] ?? 0));
-
-        $existing = OnliCarritoAbandonado::where('client_id', $validated['client_id'])->first();
-
-        $data = [];
-        if (isset($validated['phone'])) {
-            $data['phone'] = $validated['phone'];
-        }
-        if (isset($validated['phone_country'])) {
-            $data['phone_country'] = $validated['phone_country'];
-        }
-        if (isset($validated['name'])) {
-            $data['name'] = $validated['name'];
-        }
-        if (isset($validated['email'])) {
-            $data['email'] = $validated['email'];
-        }
-        if (isset($validated['cart_items'])) {
-            $data['cart_items'] = json_encode($validated['cart_items']);
-        }
-        if (isset($validated['cart_total'])) {
-            $data['cart_total'] = $validated['cart_total'];
-        }
-
-        foreach ([
-            'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
-            'utm_id', 'fbclid', 'gclid', 'referer', 'landing_url', 'traffic_source',
-        ] as $field) {
-            if ($request->has($field)) {
-                $data[$field] = $request->get($field);
-            }
-        }
-
-        if ($existing) {
-            if (!empty($data)) {
-                // No reabrir un carrito que ya fue asociado a una compra aprobada.
-                // El usuario puede seguir enviando eventos desde la misma pestaña.
-                $existing->update($data);
-            }
-        } else {
-            $data['client_id'] = $validated['client_id'];
-            $data['paid'] = false;
-            OnliCarritoAbandonado::create($data);
-        }
-
-        return response()->json(['status' => 'ok']);
-    }
-
-    // ==================== PASSWORD RECOVERY ====================
-
-    public function sendPasswordRecovery(Request $request)
-    {
-        $request->validate(['email' => 'required|email']);
-
-        $person = Person::where('email', $request->email)->first();
-
-        if (!$person) {
-            return response()->json(['error' => 'Correo no encontrado'], 404);
-        }
-
-        $user = User::where('person_id', $person->id)->first();
-        if (!$user) {
-            return response()->json(['error' => 'Usuario no encontrado'], 404);
-        }
-
-        try {
-            // Use academic module route to align with /academic/students recovery
-            $resetUrl = URL::temporarySignedRoute(
-                'aca_students_password_recovery_form',
-                now()->addMinutes(60),
-                ['personId' => $person->id]
-            );
-
-            Mail::to($person->email)->queue(new \App\Mail\StudentPasswordRecoveryMail($person, $resetUrl));
-
-            return response()->json(['status' => 'success', 'message' => 'Correo enviado']);
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Error: ' . $e->getMessage()], 500);
-        }
-    }
-
-
-    // =========== BLOG - PROVISIONAL =========== //
-
-    public function blog_index()
-    {
-        $categories = BlogCategory::where('status', true)->get();
-
-        $articles = BlogArticle::with('category')->with('author')
-            ->where('status', true)
-            ->orderByDesc('created_at')
-            ->paginate(10);
-
-        $latest_articles = BlogArticle::select(
-            'title',
-            'imagen',
-            'url',
-            'created_at'
-        )
-            ->where('status', true)
-            ->latest('created_at')
-            ->take(4)
-            ->get();
-
-        $banner = CmsSection::where('component_id', 'blog_banner_area_16')
-            ->join('cms_section_items', 'section_id', 'cms_sections.id')
-            ->join('cms_items', 'cms_section_items.item_id', 'cms_items.id')
-            ->select(
-                'cms_items.content',
-                'cms_section_items.position'
-            )
-            ->orderBy('cms_section_items.position')
-            ->first();
-
-        $courses = OnliItem::whereHas('course', fn ($query) => $query->where('status', true))->with('course')->latest()->get();
-        $types = getEnumValues('onli_items', 'additional', 0, 1);
-        $p = 12;
-        $lines = 2;
-
-        // Art�culos agrupados por categor�a para el sidebar accordion
-        $articlesByCategory = [];
-        foreach ($categories as $category) {
-            $articlesByCategory[$category->id] = BlogArticle::where('category_id', $category->id)
-                ->where('status', true)
-                ->orderByDesc('created_at')
-                ->get();
-        }
-
-        return view('pages.blog', compact(
-            'categories', 'articles', 'latest_articles', 'banner',
-            'courses', 'types', 'p', 'lines', 'articlesByCategory'
-        ));
-    }
-
-
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Emails\Support;
 
+use App\Support\EmailFooter;
 use Illuminate\Support\Facades\Log;
 use Modules\Emails\Entities\EmailTemplate;
 use Throwable;
@@ -56,6 +57,10 @@ class EmailTemplateRenderer
                 return null;
             }
 
+            // El footer de Aracode se agrega al final aunque el usuario haya
+            // editado la plantilla o puesto su propio pie.
+            $html = EmailFooter::inject($html);
+
             return ['subject' => $subject, 'html' => $html];
         } catch (Throwable $exception) {
             Log::warning('No se pudo renderizar la plantilla de correo; se usa el Blade de respaldo.', [
@@ -77,7 +82,7 @@ class EmailTemplateRenderer
 
         return [
             'subject' => $this->engine->render($subject, $data),
-            'html' => $this->engine->render($html, $data),
+            'html' => EmailFooter::inject($this->engine->render($html, $data)),
         ];
     }
 

@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\Integrationhub\Http\Controllers\Api\BirthdayBenefitsController;
+use Modules\Integrationhub\Http\Controllers\Api\MercadoPagoPaymentWebhookController;
 use Modules\Integrationhub\Http\Controllers\Api\TelegramWebhookController;
 
 /*
@@ -34,3 +35,13 @@ Route::middleware(['localhost.only'])->prefix('integrationhub')->name('integrati
 */
 Route::post('integrationhub/telegram/webhook', TelegramWebhookController::class)
     ->name('integrationhub_telegram_webhook');
+
+/*
+    Webhook de pagos de MercadoPago (negociaciones y carrito de compras).
+
+    Es público a propósito: MercadoPago no envía sesión. Se valida con la firma
+    x-signature y la clave secreta administrada en Tesorería → Configuración.
+    Acepta GET solo para comprobar desde el navegador que la URL está activa.
+*/
+Route::match(['get', 'post'], 'integrationhub/mercadopago/webhook', MercadoPagoPaymentWebhookController::class)
+    ->name('integrationhub_mercadopago_webhook');

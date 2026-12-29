@@ -28,17 +28,22 @@ return new class extends Migration
             // Definir la clave primaria compuesta
             $table->primary(['payment_method_id', 'sunat_payment_method_type_id']);
 
-            // Definir la clave foránea para payment_method_id
-            $table->foreign('payment_method_id', 'payment_method_id_fk')
-                ->references('id')
-                ->on('payment_methods')
-                ->onDelete('cascade');
+            // Las pruebas corren en sqlite, que exige que la columna referenciada
+            // sea única; tras el change() de arriba sqlite pierde esa restricción.
+            // En MySQL las claves foráneas se mantienen igual.
+            if (DB::getDriverName() !== 'sqlite') {
+                // Definir la clave foránea para payment_method_id
+                $table->foreign('payment_method_id', 'payment_method_id_fk')
+                    ->references('id')
+                    ->on('payment_methods')
+                    ->onDelete('cascade');
 
-            // Definir la clave foránea para sunat_payment_method_type_id
-            $table->foreign('sunat_payment_method_type_id', 'sunat_payment_method_type_id_fk')
-                ->references('id')
-                ->on('sunat_payment_method_types')
-                ->onDelete('cascade');
+                // Definir la clave foránea para sunat_payment_method_type_id
+                $table->foreign('sunat_payment_method_type_id', 'sunat_payment_method_type_id_fk')
+                    ->references('id')
+                    ->on('sunat_payment_method_types')
+                    ->onDelete('cascade');
+            }
         });
 
         Schema::table('onli_sales', function (Blueprint $table) {

@@ -5,9 +5,13 @@ namespace Modules\Commercial\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Commercial\Entities\CommercialNegotiation;
-use MercadoPago\MercadoPagoConfig;
+use Modules\Integrationhub\Services\MercadoPagoCredentials;
+use Modules\Integrationhub\Services\MercadoPagoPaymentService;
+use MercadoPago\Client\Common\RequestOptions;
 use MercadoPago\Client\Payment\PaymentClient;
+use MercadoPago\MercadoPagoConfig;
 
 class CommercialNegotiationPaymentController extends Controller
 {
@@ -15,6 +19,10 @@ class CommercialNegotiationPaymentController extends Controller
      * Procesa el pago con tarjeta (Mercado Pago) de una negociacion publica.
      * Solo guarda el resultado del pago en la negociacion; el administrador
      * verifica el pago y continua con el proceso de aprobacion.
+     *
+     * Antes de cobrar se registra el pago pendiente con una referencia propia
+     * (external_reference) y una clave de idempotencia para que el webhook de
+     * MercadoPago pueda asociar monto, comisión, IGV y cursos a esta negociación.
      */
     public function processPayment(Request $request, $token)
     {
@@ -51,7 +59,29 @@ class CommercialNegotiationPaymentController extends Controller
                 ], 422);
             }
 
-            MercadoPagoConfig::setAccessToken(config('services.mercadopago.token'));
+            $accessToken = app(MercadoPagoCredentials::class)->accessToken();
+
+            if (! filled($accessToken)) {
+                return response()->json([
+                    'error' => 'MercadoPago no esta configurado. Registra las credenciales en Tesorería → Configuración.',
+                ], 422);
+            }
+
+            $paymentService = app(MercadoPagoPaymentService::class);
+
+            // Fila pendiente con el origen y los cursos antes de cobrar.
+            $prepared = $paymentService->prepare([
+                'origin_type' => 'negotiation',
+                'origin_id' => (int) $negotiation->id,
+                'gross_amount' => $amount,
+                'currency' => strtoupper((string) ($negotiation->currency ?: 'PEN')) ?: 'PEN',
+                'installments' => (int) $request->get('installments', 1) ?: 1,
+                'payer_email' => data_get($request->get('payer'), 'email'),
+                'items' => $paymentService->itemsFromNegotiation($negotiation),
+                'description' => 'Negociación #' . $negotiation->id . ' · ' . trim((string) $negotiation->title),
+            ]);
+
+            MercadoPagoConfig::setAccessToken($accessToken);
             $client = new PaymentClient();
 
             $createRequest = [
@@ -61,9 +91,19 @@ class CommercialNegotiationPaymentController extends Controller
                 'payment_method_id'     => $request->get('payment_method_id'),
                 'token'                 => $request->get('token'),
                 'transaction_amount'    => $amount,
+                'external_reference'    => $prepared->external_reference,
+                'description'           => $prepared->description,
+                'metadata'              => [
+                    'origin_type' => 'negotiation',
+                    'origin_id' => (string) $negotiation->id,
+                    'payment_row_id' => (string) $prepared->id,
+                ],
             ];
 
-            $payment = $client->create($createRequest);
+            $payment = $client->create(
+                $createRequest,
+                new RequestOptions(null, null, ['X-Idempotency-Key: ' . $prepared->idempotency_key])
+            );
 
             $message = 'Pendiente de pago';
             switch ($payment->status) {
@@ -92,6 +132,18 @@ class CommercialNegotiationPaymentController extends Controller
                     ],
                 ]);
             });
+
+            // Guarda monto, comisión, IGV, neto y cursos; registra Tesorería
+            // si el pago ya está aprobado (idempotente con el webhook).
+            try {
+                $paymentService->registerGatewayPayment($payment, $prepared);
+            } catch (\Throwable $e) {
+                Log::warning('[Commercial] No se registró el pago de MercadoPago de la negociación', [
+                    'negotiation_id' => $negotiation->id,
+                    'provider_payment_id' => $payment->id ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+            }
 
             return response()->json([
                 'status' => $payment->status,

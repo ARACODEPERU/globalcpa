@@ -228,6 +228,7 @@ class TreasuryTransactionOriginService
             TreasurySourceMovement::SOURCE_SALE => $this->saleDetail($bridge),
             TreasurySourceMovement::SOURCE_PURCHASE_DOCUMENT => $this->purchaseDetail($bridge),
             'onli_sale' => $this->onlineSaleDetail($bridge),
+            TreasurySourceMovement::SOURCE_MERCADOPAGO_PAYMENT => $this->mercadoPagoDetail($bridge),
             'payment_order' => $this->paymentOrderDetail($bridge),
             default => [],
         };
@@ -701,6 +702,73 @@ class TreasuryTransactionOriginService
             ? route('saledocuments_list')
             : (Route::has('onlineshop_sales') ? route('onlineshop_sales') : null);
         $detail['url_label'] = $document ? 'Ver comprobante' : 'Ver pedidos online';
+
+        return $detail;
+    }
+
+    /**
+     * Pago cobrado con MercadoPago (negociación o carrito): ingreso por el bruto
+     * o egreso por la comisión y su IGV, con los cursos pagados.
+     *
+     * @return array<string, mixed>
+     */
+    private function mercadoPagoDetail(TreasurySourceMovement $bridge): array
+    {
+        $payment = \Modules\Integrationhub\Entities\MercadoPagoPayment::find((int) $bridge->source_id);
+
+        if (! $payment) {
+            return [];
+        }
+
+        $onliSale = $payment->origin_type === 'onli_sale' && $payment->origin_id
+            ? OnliSale::with(['details.item', 'person'])->find((int) $payment->origin_id)
+            : null;
+        $negotiation = $payment->origin_type === 'negotiation' && $payment->origin_id
+            ? \Modules\Commercial\Entities\CommercialNegotiation::with(['items', 'client'])->find((int) $payment->origin_id)
+            : null;
+        $sale = $onliSale?->nota_sale_id ? Sale::find((int) $onliSale->nota_sale_id) : null;
+        $document = $sale?->documents()->orderByDesc('id')->first();
+
+        $isFee = $bridge->operation === 'mp_fee';
+        $tipo = $isFee ? 'Comisión MercadoPago' : 'Pago MercadoPago';
+        $detail = $this->build(
+            tipo: $tipo,
+            document: $document,
+            dueDate: $document?->invoice_due_date,
+            bridge: $bridge,
+        );
+
+        $currency = strtoupper((string) ($payment->currency ?: 'PEN')) ?: 'PEN';
+        $client = $onliSale?->clie_full_name
+            ?: $onliSale?->person?->full_name
+            ?: $negotiation?->client?->full_name
+            ?: data_get($negotiation?->client_data, 'name')
+            ?: $payment->payer_email;
+        $items = $payment->itemsLabel();
+
+        $meta = [
+            ['label' => 'Pago MercadoPago', 'value' => $payment->provider_payment_id ? '#' . $payment->provider_payment_id : null],
+            ['label' => 'Origen', 'value' => $payment->originLabel()],
+            ['label' => 'Cliente', 'value' => $client],
+            ['label' => 'Cursos', 'value' => $items !== '—' ? $items : null],
+            ['label' => 'Monto bruto', 'value' => $payment->gross_amount !== null ? $this->money($payment->gross_amount, $currency) : null],
+            ['label' => 'Comisión', 'value' => $this->money($payment->mp_fee, $currency)],
+            ['label' => 'IGV de la comisión', 'value' => $this->money($payment->mp_fee_igv, $currency)],
+            ['label' => 'Neto recibido', 'value' => $payment->net_received_amount !== null ? $this->money($payment->net_received_amount, $currency) : null],
+            ['label' => 'Cuenta destino', 'value' => $bridge->account?->displayName()],
+        ];
+
+        $detail['cliente'] = $detail['cliente'] ?: $client;
+        $detail['concepto'] = $items !== '—' ? $items : $payment->originLabel();
+        $detail['metodo'] = $detail['metodo'] ?: 'MercadoPago' . ($payment->payment_method_id ? ' (' . strtoupper($payment->payment_method_id) . ')' : '');
+        $detail['referencia'] = $detail['referencia'] ?: $bridge->reference;
+        $detail['total'] = $isFee
+            ? round((float) $bridge->amount, 2)
+            : ($payment->gross_amount !== null ? round((float) $payment->gross_amount, 2) : $detail['total']);
+        $detail['moneda'] = $detail['moneda'] ?: $currency;
+        $detail['meta'] = array_values(array_filter($meta, fn (array $row) => filled($row['value'])));
+        $detail['url'] = Route::has('treasury_integration_index') ? route('treasury_integration_index') : null;
+        $detail['url_label'] = 'Ver pagos MercadoPago';
 
         return $detail;
     }
