@@ -7,7 +7,6 @@
     import { Link, router, useForm } from '@inertiajs/vue3';
     import { Dropdown, Menu, MenuItem, Input, Select, Textarea } from 'ant-design-vue';
     import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
->>>>>>> a1036bed0bb4b07e426af508e620b67a0327d112
     import Navigation from '@/Components/vristo/layout/Navigation.vue';
     import iconSearch from '@/Components/vristo/icon/icon-search.vue';
     import iconPlus from '@/Components/vristo/icon/icon-plus.vue';
