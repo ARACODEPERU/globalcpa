@@ -175,7 +175,7 @@
         }
     });
 
-    const confirmAndAct = async (title, text, url, payload = {}) => {
+    const confirmAndAct = async (title, text, url, payload = {}, method = 'post') => {
         const result = await window.alertaSistema(title, text, 'warning', {
             duration: 0,
             showCancelButton: true,
@@ -185,7 +185,7 @@
 
         if (!result?.isConfirmed) return;
 
-        router.post(url, payload, {
+        router[method](url, payload, {
             preserveScroll: true,
             onSuccess: notifyFlash,
             onError: () => window.alertaSistema('No se pudo completar', 'Revisa los datos e inténtalo otra vez.', 'error'),
@@ -495,7 +495,9 @@
     const removeSupplier = (supplier) => confirmAndAct(
         'Desactivar proveedor',
         `Si ${supplier.name} tiene órdenes o gastos, se desactivará en lugar de eliminarse.`,
-        route('treasury_suppliers_destroy', supplier.id)
+        route('treasury_suppliers_destroy', supplier.id),
+        {},
+        'delete'
     );
 
     // ---------------- Recurrentes ----------------
@@ -587,7 +589,9 @@
     const removeRecurring = (expense) => confirmAndAct(
         'Desactivar gasto recurrente',
         `Si «${expense.concept}» ya tiene ejecuciones, se desactivará en lugar de eliminarse.`,
-        route('treasury_recurring_destroy', expense.id)
+        route('treasury_recurring_destroy', expense.id),
+        {},
+        'delete'
     );
 
     const pendingApproval = computed(() => props.orders.filter((o) => o.status === 'pending_approval').length);
