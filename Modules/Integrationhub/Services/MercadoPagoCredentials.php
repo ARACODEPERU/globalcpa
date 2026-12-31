@@ -29,6 +29,7 @@ class MercadoPagoCredentials
         'webhook_secret' => ['label' => 'Clave secreta del webhook', 'fallback' => 'webhook_secret', 'type' => 'password', 'required' => true],
         'test_public_key' => ['label' => 'Public Key de prueba', 'fallback' => 'test_public_key', 'type' => 'text', 'required' => false],
         'test_access_token' => ['label' => 'Access Token de prueba', 'fallback' => 'test_token', 'type' => 'password', 'required' => false],
+        'forward_webhook_url' => ['label' => 'URL del webhook de destino', 'fallback' => 'forward_webhook', 'type' => 'text', 'required' => false],
     ];
 
     public function __construct(private IntegrationCredentialResolver $resolver)
@@ -92,6 +93,22 @@ class MercadoPagoCredentials
     }
 
     /**
+     * URL de otro sistema que recibe el reenvío del webhook de pagos.
+     */
+    public function forwardWebhookUrl(): ?string
+    {
+        return $this->value('forward_webhook_url');
+    }
+
+    /**
+     * El reenvío solo funciona con todos los datos necesarios completos.
+     */
+    public function forwardWebhookReady(): bool
+    {
+        return $this->canCharge() && $this->webhookConfigured() && filled($this->forwardWebhookUrl());
+    }
+
+    /**
      * URL pública que se pega en el panel de Webhooks de MercadoPago.
      */
     public function webhookUrl(): string
@@ -142,6 +159,12 @@ class MercadoPagoCredentials
             'webhook_configured' => $this->webhookConfigured(),
             'webhook_url' => $this->webhookUrl(),
             'panel_url' => $this->panelUrl(),
+            'forward' => [
+                'base_ready' => $this->canCharge() && $this->webhookConfigured(),
+                'configured' => filled($this->forwardWebhookUrl()),
+                'active' => $this->forwardWebhookReady(),
+                'url' => $this->forwardWebhookUrl(),
+            ],
         ];
     }
 

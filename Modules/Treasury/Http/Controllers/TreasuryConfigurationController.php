@@ -107,6 +107,48 @@ class TreasuryConfigurationController extends Controller
     }
 
     /**
+     * Guarda la URL de otro sistema que recibe el reenvío del webhook de
+     * MercadoPago. Solo se permite si las credenciales y la clave secreta
+     * están completas: sin ellas el reenvío no puede funcionar.
+     */
+    public function updateMercadoPagoForward(
+        Request $request,
+        MercadoPagoCredentials $credentials,
+        TreasuryAuditService $audit,
+    ) {
+        $this->authorizePermission('treasury_configuracion');
+
+        $data = $request->validate([
+            'webhook_url' => ['required', 'string', 'max:1500', 'url:http,https'],
+        ]);
+
+        if (! $credentials->canCharge() || ! $credentials->webhookConfigured()) {
+            return back()->with('error', 'Completa primero Public Key, Access Token y la clave secreta del webhook.');
+        }
+
+        $before = $credentials->forwardWebhookUrl();
+        $changed = $credentials->save(['forward_webhook_url' => $data['webhook_url']]);
+
+        if ($changed === []) {
+            return back()->with('error', 'No se cambió la URL del webhook de destino.');
+        }
+
+        $audit->log(
+            'mercadopago_forward_webhook',
+            $credentials->summary()['integration_id'] ?? null,
+            'updated',
+            ['webhook_url' => $before],
+            ['webhook_url' => $credentials->forwardWebhookUrl()],
+            [
+                'critical' => true,
+                'note' => 'URL de reenvío del webhook de MercadoPago actualizada desde Tesorería → Configuración',
+            ]
+        );
+
+        return back()->with('success', 'URL del webhook de destino guardada.');
+    }
+
+    /**
      * Guarda la configuración. Crítico: contraseña del usuario y auditoría.
      */
     public function update(Request $request)

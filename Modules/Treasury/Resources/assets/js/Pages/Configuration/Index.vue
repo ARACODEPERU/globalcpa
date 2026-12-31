@@ -21,7 +21,7 @@
         settings: { type: Object, required: true },
         history: { type: Array, default: () => [] },
         canManage: { type: Boolean, default: false },
-        mercadopago: { type: Object, default: () => ({ fields: {}, webhook_url: '', panel_url: '' }) },
+        mercadopago: { type: Object, default: () => ({ fields: {}, webhook_url: '', panel_url: '', forward: { base_ready: false, configured: false, active: false, url: null } }) },
     });
 
     const fecha = (value) => {
@@ -61,6 +61,54 @@
 
     const urlCopiada = ref(false);
     const borrandoCampo = ref('');
+
+    const forwardBaseReady = computed(() => Boolean(props.mercadopago.forward?.base_ready));
+    const forwardActive = computed(() => Boolean(props.mercadopago.forward?.active));
+
+    const fwForm = useForm({
+        webhook_url: props.mercadopago.forward?.url || '',
+    });
+
+    const guardarForward = async () => {
+        if (fwForm.processing || !props.canManage || !forwardBaseReady.value) return;
+
+        const persist = () => new Promise((resolve, reject) => {
+            fwForm.post(route('treasury_configuration_mercadopago_forward'), {
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    const flash = page?.props?.flash || {};
+                    if (flash.error) {
+                        reject(new Error(flash.error));
+                        return;
+                    }
+                    resolve(flash.success || 'URL del webhook de destino guardada.');
+                },
+                onError: (errors) => reject(new Error(Object.values(errors || {})[0] || 'Revisa la URL ingresada.')),
+            });
+        });
+
+        const result = await window.alertaSistema(
+            'Guardar webhook de destino',
+            'Desde ahora, cada notificación de pago recibida de MercadoPago se reenviará a esta URL junto con los cursos y la persona que pagó. ¿Continuar?',
+            'question',
+            {
+                duration: 0,
+                showCancelButton: true,
+                confirmButtonText: 'Sí, guardar',
+                cancelButtonText: 'Cancelar',
+                loadingText: 'Guardando URL...',
+                successMessage: 'URL del webhook de destino guardada.',
+                errorMessage: 'No se pudo guardar la URL.',
+                showLoaderOnConfirm: true,
+                onConfirm: async () => ({ message: await persist(), type: 'success' }),
+                preConfirm: () => persist(),
+            }
+        );
+
+        if (!result?.isConfirmed) return;
+        if (window.alertaSistema.enAracodito?.()) return;
+        if (result.value) window.alertaSistema('URL guardada', result.value, 'success');
+    };
 
     const mpInputs = [
         {
@@ -498,6 +546,67 @@
                     </p>
                     <PrimaryButton :disabled="!canManage || mpForm.processing" @click="guardarMercadoPago">
                         Guardar credenciales de MercadoPago
+                    </PrimaryButton>
+                </div>
+            </div>
+
+            <!-- Reenvío del webhook de MercadoPago a otro sistema -->
+            <div class="panel p-5">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                    <div class="flex items-start gap-3">
+                        <font-awesome-icon :icon="faArrowUpRightFromSquare" class="mt-1 text-primary" />
+                        <div>
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white">Reenvío del webhook de MercadoPago a otro sistema</h2>
+                            <p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
+                                URL de otro sistema que recibirá los datos del webhook de MercadoPago, más el nombre de la
+                                persona que pagó y el curso o cursos pagados. Solo funciona con todos los datos anteriores completos.
+                            </p>
+                        </div>
+                    </div>
+                    <span
+                        class="rounded-md px-2.5 py-1 text-xs font-medium h-fit"
+                        :class="forwardActive ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'"
+                    >
+                        <font-awesome-icon :icon="forwardActive ? faCircleCheck : faTriangleExclamation" class="mr-1" />
+                        {{ forwardActive ? 'Reenvío activo' : 'Reenvío inactivo' }}
+                    </span>
+                </div>
+
+                <div v-if="!forwardBaseReady" class="mt-4 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-gray-700 dark:text-gray-200">
+                    <font-awesome-icon :icon="faTriangleExclamation" class="mr-1 text-warning" />
+                    Faltan datos de MercadoPago (Public Key, Access Token o clave secreta del webhook). Completa y guarda primero esos datos para poder configurar el reenvío.
+                </div>
+                <div v-else-if="!forwardActive" class="mt-4 rounded-lg border border-info/40 bg-info/5 p-3 text-sm text-gray-700 dark:text-gray-200">
+                    <font-awesome-icon :icon="faCircleInfo" class="mr-1 text-info" />
+                    Falta la URL de destino: el reenvío se activa al guardarla.
+                </div>
+
+                <div class="mt-5">
+                    <InputLabel value="URL del webhook de destino *" class="mb-1.5" />
+                    <input
+                        v-model="fwForm.webhook_url"
+                        type="url"
+                        class="form-input w-full"
+                        placeholder="https://tu-sistema.com/webhook/mercadopago"
+                        autocomplete="off"
+                        spellcheck="false"
+                        :disabled="!canManage || !forwardBaseReady || fwForm.processing"
+                    />
+                    <InputError :message="fwForm.errors.webhook_url" class="mt-1" />
+                    <p class="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                        Se envía un POST en JSON con <code>webhook</code> (datos recibidos de MercadoPago),
+                        <code>pago</code> (monto, comisión, IGV, neto y estado), <code>persona</code> (nombre, correo,
+                        documento y teléfono) y <code>cursos</code> (id y nombre de cada curso). El campo
+                        <code>evento_id</code> permite a tu sistema evitar duplicados si MercadoPago reintenta el aviso.
+                    </p>
+                </div>
+
+                <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="max-w-xl text-xs text-gray-500 dark:text-gray-400">
+                        El envío ocurre en el mismo momento en que llega el webhook de MercadoPago. Si tu sistema no responde, se anota en el log y no afecta el registro del pago ni de Tesorería.
+                    </p>
+                    <PrimaryButton :disabled="!canManage || !forwardBaseReady || !fwForm.webhook_url || fwForm.processing" @click="guardarForward">
+                        Guardar webhook de destino
                     </PrimaryButton>
                 </div>
             </div>

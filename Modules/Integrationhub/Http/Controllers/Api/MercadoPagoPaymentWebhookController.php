@@ -12,6 +12,7 @@ use Modules\Integrationhub\Entities\MercadoPagoWebhookEvent;
 use Modules\Integrationhub\Services\MercadoPagoCredentials;
 use Modules\Integrationhub\Services\MercadoPagoPaymentGateway;
 use Modules\Integrationhub\Services\MercadoPagoPaymentService;
+use Modules\Integrationhub\Services\MercadoPagoWebhookForwarder;
 
 /**
  * Webhook de pagos de MercadoPago (negociaciones y carrito de compras).
@@ -105,6 +106,10 @@ class MercadoPagoPaymentWebhookController extends Controller
         try {
             $payload = app(MercadoPagoPaymentGateway::class)->find($dataId);
             $payment = app(MercadoPagoPaymentService::class)->registerGatewayPayment($payload, null, true);
+
+            // Reenvío a otro sistema con los datos recibidos más la persona
+            // y los cursos. Solo ocurre si Tesorería tiene todo configurado.
+            app(MercadoPagoWebhookForwarder::class)->forward($request, $payment, (int) $evento->id);
 
             $evento->forceFill(['processed_at' => now()])->save();
 

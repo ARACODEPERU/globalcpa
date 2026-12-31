@@ -252,4 +252,8 @@ Route::middleware(['auth', 'verified', 'user_activity_log'])->prefix('treasury')
     Route::middleware(['middleware' => 'permission:treasury_configuracion', 'throttle:12,1'])
         ->post('configuration/mercadopago', [TreasuryConfigurationController::class, 'updateMercadoPago'])
         ->name('treasury_configuration_mercadopago_update');
+    // URL de reenvío del webhook de pagos de MercadoPago a otro sistema.
+    Route::middleware(['middleware' => 'permission:treasury_configuracion', 'throttle:12,1'])
+        ->post('configuration/mercadopago/forward', [TreasuryConfigurationController::class, 'updateMercadoPagoForward'])
+        ->name('treasury_configuration_mercadopago_forward');
 });
