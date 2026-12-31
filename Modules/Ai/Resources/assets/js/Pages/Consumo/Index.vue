@@ -62,6 +62,26 @@ const etiqueta = (label) =>
         .replace('Next', 'Siguiente');
 </script>
 
+<style scoped>
+/* La respuesta del agente llega en HTML: se le da formato legible dentro de la tabla. */
+.respuesta-ia :deep(p) { margin-bottom: 0.5rem; }
+.respuesta-ia :deep(h1),
+.respuesta-ia :deep(h2),
+.respuesta-ia :deep(h3),
+.respuesta-ia :deep(h4) { font-weight: 600; margin: 0.75rem 0 0.25rem; }
+.respuesta-ia :deep(h1) { font-size: 1rem; }
+.respuesta-ia :deep(h2) { font-size: 0.95rem; }
+.respuesta-ia :deep(h3) { font-size: 0.9rem; }
+.respuesta-ia :deep(h4) { font-size: 0.85rem; }
+.respuesta-ia :deep(ul),
+.respuesta-ia :deep(ol) { margin: 0.25rem 0 0.5rem 1.25rem; list-style: disc; }
+.respuesta-ia :deep(ol) { list-style: decimal; }
+.respuesta-ia :deep(table) { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+.respuesta-ia :deep(th),
+.respuesta-ia :deep(td) { border: 1px solid #d1d5db; padding: 0.25rem 0.5rem; text-align: left; }
+.respuesta-ia :deep(strong) { font-weight: 600; }
+</style>
+
 <template>
     <AppLayout title="Consumo de IA">
         <Head title="Consumo de IA">
@@ -287,7 +307,10 @@ const etiqueta = (label) =>
                                     <details>
                                         <summary class="cursor-pointer text-xs text-primary">Ver pregunta y respuesta</summary>
                                         <p class="mt-2 whitespace-pre-line text-xs text-gray-600 dark:text-gray-300"><strong>Pregunta:</strong> {{ fila.pregunta }}</p>
-                                        <p class="mt-1 whitespace-pre-line text-xs text-gray-600 dark:text-gray-300"><strong>Respuesta:</strong> {{ fila.respuesta }}</p>
+                                        <div class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                                            <strong>Respuesta:</strong>
+                                            <div class="respuesta-ia mt-1" v-html="fila.respuesta"></div>
+                                        </div>
                                     </details>
                                 </td>
                                 <td class="p-4 text-right">{{ número(fila.total_tokens) }}</td>

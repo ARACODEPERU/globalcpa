@@ -150,13 +150,13 @@ class OpenAiAssistantService
      *
      * @return array{text: string, source: string, agent_used: bool, notice: ?string, error: ?string}
      */
-    public function sendPromptWithAgentCredentials(int|string $userId, string $message, string $agentId, ?string $apiKey = null, ?string $customInstructions = null): array
+    public function sendPromptWithAgentCredentials(int|string $userId, string $message, string $agentId, ?string $apiKey = null, ?string $customInstructions = null, ?string $userName = null): array
     {
         if (trim($message) === '') {
             throw new RuntimeException('El mensaje para OpenAI no puede estar vacio.');
         }
 
-        $answer = $this->requestAgent($userId, $message, $customInstructions, $agentId, $apiKey);
+        $answer = $this->requestAgent($userId, $message, $customInstructions, $agentId, $apiKey, $userName);
         $text = trim($answer['text']);
 
         if ($text === '') {
@@ -209,7 +209,7 @@ class OpenAiAssistantService
      * usuario: la primera consulta crea la sesion y las siguientes reutilizan
      * el mismo hilo mientras la sesion siga activa.
      */
-    private function requestAgent(int|string $userId, string $message, ?string $customInstructions = null, ?string $agentId = null, ?string $apiKey = null): array
+    private function requestAgent(int|string $userId, string $message, ?string $customInstructions = null, ?string $agentId = null, ?string $apiKey = null, ?string $userName = null): array
     {
         // El agente puede tardar varios minutos: el limite de ejecucion de PHP
         // (30-60 s por defecto) cortaria la espera antes que la configuracion.
@@ -247,7 +247,7 @@ class OpenAiAssistantService
             $payload = [
                 'agent_id' => $agentId,
                 'environment' => ['type' => 'none'],
-                'input' => $this->agentInput($message),
+                'input' => $this->agentInput($message, $userName),
                 // La consulta usa solo el ID del agente y su API Key. Se quitan
                 // las herramientas del agente (por ejemplo un MCP con vault):
                 // sin esto, OpenAI rechaza la sesión con un error 400.
@@ -279,7 +279,7 @@ class OpenAiAssistantService
                     'events' => [
                         [
                             'type' => 'agent.session.input.message',
-                            'input' => $this->agentInput($message),
+                            'input' => $this->agentInput($message, $userName),
                         ],
                     ],
                 ])
@@ -453,21 +453,34 @@ class OpenAiAssistantService
     }
 
     /**
-     * @return array<int, array{role: string, content: array<int, array{type: string, text: string}>}>
+     * Entrada del agente. Si se conoce el nombre de quien pregunta, se envia
+     * primero un mensaje de tipo developer con ese dato.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    private function agentInput(string $message): array
+    private function agentInput(string $message, ?string $userName = null): array
     {
-        return [
-            [
-                'role' => 'user',
-                'content' => [
-                    [
-                        'type' => 'input_text',
-                        'text' => $message,
-                    ],
+        $input = [];
+        $userName = trim((string) $userName);
+
+        if ($userName !== '') {
+            $input[] = [
+                'role' => 'developer',
+                'content' => 'Nombre del usuario: ' . $userName,
+            ];
+        }
+
+        $input[] = [
+            'role' => 'user',
+            'content' => [
+                [
+                    'type' => 'input_text',
+                    'text' => $message,
                 ],
             ],
         ];
+
+        return $input;
     }
 
     private function agentClient(?string $apiKey = null): PendingRequest

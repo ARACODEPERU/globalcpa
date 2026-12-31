@@ -81,6 +81,38 @@ class OpenAiAgentsServiceTest extends TestCase
         });
     }
 
+    public function test_specialized_agent_sends_the_user_name_as_developer_message(): void
+    {
+        Http::fake([
+            'api.openai.com/v1/agents/sessions' => Http::response(['id' => 'sess_1']),
+            'api.openai.com/v1/agents/sessions/sess_1/items*' => Http::response([
+                'data' => [$this->finalAnswer('msg_1', 'Respuesta del agente')],
+            ]),
+            'api.openai.com/v1/agents/sessions/sess_1' => Http::response(['status' => 'idle']),
+        ]);
+
+        $result = app(OpenAiAssistantService::class)->sendPromptWithAgentCredentials(
+            7,
+            '¿Cómo retiro dinero de mi SAC?',
+            'agent_contable',
+            'sk-agent',
+            null,
+            'Ana'
+        );
+
+        $this->assertSame('Respuesta del agente', $result['text']);
+
+        Http::assertSent(function ($request) {
+            return str_ends_with($request->url(), '/v1/agents/sessions')
+                && $request->header('Authorization')[0] === 'Bearer sk-agent'
+                && $request['input'][0]['role'] === 'developer'
+                && $request['input'][0]['content'] === 'Nombre del usuario: Ana'
+                && $request['input'][1]['role'] === 'user'
+                && $request['input'][1]['content'][0]['type'] === 'input_text'
+                && $request['input'][1]['content'][0]['text'] === '¿Cómo retiro dinero de mi SAC?';
+        });
+    }
+
     public function test_reuses_the_agent_session_for_the_next_question(): void
     {
         Http::fake([

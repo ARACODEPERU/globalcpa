@@ -80,7 +80,9 @@ class AskSpecializedAgent implements ShouldQueue
                 $this->userId,
                 $this->question,
                 $agentId,
-                $agent->apiKey()
+                $agent->apiKey(),
+                null,
+                $this->userName()
             );
 
             $this->saveAnswer($agent, $result['text'], $result['usage'] ?? []);
@@ -98,6 +100,43 @@ class AskSpecializedAgent implements ShouldQueue
                 $exception->getMessage()
             );
         }
+    }
+
+    /**
+     * Nombre de la persona que hace la consulta. Solo los nombres, sin
+     * apellidos. Sale del mensaje del chat y, si falta, de la ficha del
+     * usuario que preguntó.
+     */
+    private function userName(): ?string
+    {
+        $message = CrmMessage::with('person')->find($this->messageId);
+        $name = $this->firstName($message?->person);
+
+        if ($name !== null) {
+            return $name;
+        }
+
+        $user = User::with('person')->find($this->userId);
+        $name = $this->firstName($user?->person);
+
+        return $name ?? ($user?->name ?: null);
+    }
+
+    /**
+     * Nombres de la persona, sin apellidos. Si la ficha no tiene el campo
+     * `names`, se usa `short_name`, que también guarda solo los nombres.
+     */
+    private function firstName(?object $person): ?string
+    {
+        foreach (['names', 'short_name'] as $field) {
+            $value = trim((string) ($person?->{$field} ?? ''));
+
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
     }
 
     /**
